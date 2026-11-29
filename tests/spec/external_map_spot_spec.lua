@@ -4,7 +4,8 @@
 
 local engine = loader.read("Carbonite/Modules/Map/MapEngine.lua")
 
-local function load()
+local function load(opts)
+    opts = opts or {}
     local s = engine:find("local EXTERNAL_SPOT_SECS", 1, true)
     local e = engine:find("local function hookJournal", 1, true)
     local chunk = assert(loadstring(engine:sub(s, e - 1)))
@@ -18,7 +19,10 @@ local function load()
     function map:MaxSize() calls.max = (calls.max or 0) + 1; win.max = true end
     function map:SetTargetXY(mid, x, y, name) calls.target[#calls.target + 1] = { mid, x, y, name } end
     function map:CenterMap(mid) calls.center[#calls.center + 1] = mid end
-    local Nx = { Map = {} }
+    local Nx = { Map = { WMFOnShow = true }, db = { profile = { Map = { MaxOverride = opts.override ~= false } } } }
+    local wmf = { alpha = 1 }
+    function wmf:SetAlpha(a) self.alpha = a end
+    calls.wmf = wmf
     function Nx.Map:GetMap() return map end
     function Nx.Map:ToggleSize(mode)
         calls.toggle[#calls.toggle + 1] = mode or "toggle"
@@ -28,7 +32,11 @@ local function load()
     local env = setmetatable({
         Nx = Nx,
         GetTime = function() return clock.t end,
-        C_Timer = { After = function(_, f) f() end },
+        IsAltKeyDown = function() return opts.alt == true end,
+        WorldMapFrame = wmf,
+        C_Timer = { After = function(_, f)
+            if opts.timers then opts.timers[#opts.timers + 1] = f else f() end
+        end },
     }, { __index = _G })
     setfenv(chunk, env)
     chunk()
@@ -56,6 +64,25 @@ describe("Ver mapa do ForeverDungeonJournal (#298)", function()
         expect(calls.max).toBe(1)
         expect(win.shown).toBe(true)
         expect(win.max).toBe(true)
+    end)
+
+    it("deixa o mapa do jogo invisível enquanto redireciona e o devolve depois", function()
+        local timers = {}
+        local Nx, calls = load({ timers = timers })
+        Nx.Map:NoteExternalSpot({ mapID = 1412, x = 0.5, y = 0.5 })
+        expect(calls.wmf.alpha).toBe(0)
+        Nx.Map:OpenExternalSpot()
+        expect(calls.wmf.alpha).toBe(0)       -- still while the journal reopens it
+        for _, f in ipairs(timers) do f() end
+        expect(calls.wmf.alpha).toBe(1)
+        expect(#calls.target).toBe(1)
+    end)
+
+    it("com o mapa do jogo escolhido (Alt) não esconde o mapa do jogo", function()
+        local Nx, calls = load({ alt = true })
+        Nx.Map:NoteExternalSpot({ mapID = 1412, x = 0.5, y = 0.5 })
+        expect(Nx.Map.BlizzMapFlashHidden).toBe(nil)
+        expect(calls.wmf.alpha).toBe(1)
     end)
 
     it("as reaberturas seguintes não fecham o mapa nem repetem o alvo", function()

@@ -4858,6 +4858,34 @@ function Nx.Map:NoteExternalSpot(spot)
         name = spot.questTitle or spot.targetName or spot.label,
         at = GetTime(),
     }
+    -- The game's map the journal opens next only flashed before Carbonite's:
+    -- it stays invisible while it is redirected (not with Alt, or when the
+    -- game's map is the one chosen to open).
+    local redirect = Nx.db and Nx.db.profile.Map.MaxOverride
+    if IsAltKeyDown() then
+        redirect = not redirect
+    end
+    if redirect and Nx.Map.WMFOnShow then
+        Nx.Map:HideBlizzMapFlash()
+    end
+end
+
+function Nx.Map:HideBlizzMapFlash()
+    if not Nx.Map.BlizzMapFlashHidden then
+        Nx.Map.BlizzMapFlashHidden = true
+        WorldMapFrame:SetAlpha(0)
+    end
+    -- Back in any case, the journal may not open it at all.
+    C_Timer.After(EXTERNAL_SPOT_SECS, function()
+        Nx.Map:RestoreBlizzMapFlash()
+    end)
+end
+
+function Nx.Map:RestoreBlizzMapFlash()
+    if Nx.Map.BlizzMapFlashHidden then
+        Nx.Map.BlizzMapFlashHidden = nil
+        WorldMapFrame:SetAlpha(1)
+    end
 end
 
 -- The journal opens the game's map again for half a second; each opening
@@ -4884,6 +4912,7 @@ local function showExternalSpot(spot)
         map:MaxSize()
     end
     map:SetTargetXY(spot.mapId, spot.x * 100, spot.y * 100, spot.name)
+    Nx.Map:RestoreBlizzMapFlash()
     -- After the full map has taken its size and view.
     C_Timer.After(0.1, function()
         map:CenterMap(spot.mapId)
