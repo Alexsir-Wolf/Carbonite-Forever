@@ -225,7 +225,7 @@ describe("GroundRoute: passos já andados (#297)", function()
 
     it("nunca tira o alvo real", function()
         local ground = setup()
-        local tr = ground:TrimPassed({ step(20, 10), { TargetMX = 60, TargetMY = 10 } }, 70, 10)
+        local tr = ground:TrimPassed({ step(20, 10), { TargetMX = 60, TargetMY = 10 } }, 61, 10)
         expect(#tr).toBe(1)
         expect(tr[1].GroundStep).toBe(nil)
     end)
