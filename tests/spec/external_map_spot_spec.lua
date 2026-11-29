@@ -10,9 +10,12 @@ local function load()
     local chunk = assert(loadstring(engine:sub(s, e - 1)))
     local clock = { t = 100 }
     local calls = { toggle = {}, target = {}, center = {} }
-    local win = { shown = false }
+    local win = { shown = false, max = false }
     function win:IsShown() return self.shown end
+    function win:IsSizeMax() return self.max end
+    function win:Show() self.shown = true end
     local map = { Win = win }
+    function map:MaxSize() calls.max = (calls.max or 0) + 1; win.max = true end
     function map:SetTargetXY(mid, x, y, name) calls.target[#calls.target + 1] = { mid, x, y, name } end
     function map:CenterMap(mid) calls.center[#calls.center + 1] = mid end
     local Nx = { Map = {} }
@@ -20,6 +23,7 @@ local function load()
     function Nx.Map:ToggleSize(mode)
         calls.toggle[#calls.toggle + 1] = mode or "toggle"
         win.shown = not win.shown
+        win.max = win.shown
     end
     local env = setmetatable({
         Nx = Nx,
@@ -41,6 +45,17 @@ describe("Ver mapa do ForeverDungeonJournal (#298)", function()
         expect(math.abs(calls.target[1][2] - 27) < 1e-9).toBe(true)
         expect(calls.target[1][4]).toBe("E lá vamos nós!")
         expect(calls.center[1]).toBe(1434)
+    end)
+
+    it("com a janela pequena aberta (minimapa), maximiza sem fechar", function()
+        local Nx, calls, _, win = load()
+        win.shown = true
+        Nx.Map:NoteExternalSpot({ mapID = 1412, x = 0.5, y = 0.5 })
+        expect(Nx.Map:OpenExternalSpot()).toBe(true)
+        expect(#calls.toggle).toBe(0)
+        expect(calls.max).toBe(1)
+        expect(win.shown).toBe(true)
+        expect(win.max).toBe(true)
     end)
 
     it("as reaberturas seguintes não fecham o mapa nem repetem o alvo", function()

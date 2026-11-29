@@ -4871,8 +4871,17 @@ function Nx.Map:OpenExternalSpot()
     if not map or not map.Win then
         return false
     end
-    if not map.Win:IsShown() then
-        Nx.Map:ToggleSize(1)
+    -- The window is often already shown at its small size (the minimap
+    -- inside it); the spot needs the full map, never a toggle that closes it.
+    local win = map.Win
+    if not win:IsShown() then
+        if win:IsSizeMax() then
+            win:Show()
+        else
+            Nx.Map:ToggleSize(1)
+        end
+    elseif not win:IsSizeMax() then
+        map:MaxSize()
     end
     if not spot.done then
         spot.done = true
