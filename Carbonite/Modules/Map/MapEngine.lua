@@ -4825,8 +4825,135 @@ WorldMapFrame:HookScript("OnShow", function()
 
         -- Redirect to Carbonite map
         HideUIPanel(WorldMapFrame)
-        Nx.Map:ToggleSize()
+        if not Nx.Map:OpenExternalSpot() then
+            Nx.Map:ToggleSize()
+        end
     end)
+end)
+
+-------------------------------------------------------------------------------
+-- A spot another addon opens the world map on (#298)
+--
+-- ForeverDungeonJournal's Show on Map opens the game's map on a quest giver
+-- and opens it again four times in the next half second. Redirected, each
+-- opening toggled Carbonite's map (open, closed, open...) on the player's
+-- zone. The spot is announced first, through the journal's waypoint arrow;
+-- while it is recent, Carbonite's map opens (never closes) with the spot as
+-- its target.
+-------------------------------------------------------------------------------
+
+local EXTERNAL_SPOT_SECS = 1.5
+Nx.Map.EXTERNAL_SPOT_SECS = EXTERNAL_SPOT_SECS
+
+function Nx.Map:NoteExternalSpot(spot)
+    if type(spot) ~= "table" then
+        return
+    end
+    local mapId, x, y = tonumber(spot.mapID), tonumber(spot.x), tonumber(spot.y)
+    if not (mapId and x and y) then
+        return
+    end
+    Nx.Map.ExternalSpot = {
+        mapId = mapId, x = x, y = y,
+        name = spot.questTitle or spot.targetName or spot.label,
+        at = GetTime(),
+    }
+    -- The game's map the journal opens next only flashed before Carbonite's:
+    -- it stays invisible while it is redirected (not with Alt, or when the
+    -- game's map is the one chosen to open).
+    local redirect = Nx.db and Nx.db.profile.Map.MaxOverride
+    if IsAltKeyDown() then
+        redirect = not redirect
+    end
+    if redirect and Nx.Map.WMFOnShow then
+        Nx.Map:HideBlizzMapFlash()
+    end
+end
+
+function Nx.Map:HideBlizzMapFlash()
+    if not Nx.Map.BlizzMapFlashHidden then
+        Nx.Map.BlizzMapFlashHidden = true
+        WorldMapFrame:SetAlpha(0)
+    end
+    -- Back in any case, the journal may not open it at all.
+    C_Timer.After(EXTERNAL_SPOT_SECS, function()
+        Nx.Map:RestoreBlizzMapFlash()
+    end)
+end
+
+function Nx.Map:RestoreBlizzMapFlash()
+    if Nx.Map.BlizzMapFlashHidden then
+        Nx.Map.BlizzMapFlashHidden = nil
+        WorldMapFrame:SetAlpha(1)
+    end
+end
+
+-- The journal opens the game's map again for half a second; each opening
+-- closes Carbonite's full map (the game's map closes the other windows).
+-- Carbonite's map opens once that is over.
+local EXTERNAL_SPOT_SETTLE = 0.7
+Nx.Map.EXTERNAL_SPOT_SETTLE = EXTERNAL_SPOT_SETTLE
+
+local function showExternalSpot(spot)
+    local map = Nx.Map:GetMap(1)
+    if not map or not map.Win then
+        return
+    end
+    -- The window is often already shown at its small size (the minimap
+    -- inside it); the spot needs the full map, never a toggle that closes it.
+    local win = map.Win
+    if not win:IsShown() then
+        if win:IsSizeMax() then
+            win:Show()
+        else
+            Nx.Map:ToggleSize(1)
+        end
+    elseif not win:IsSizeMax() then
+        map:MaxSize()
+    end
+    map:SetTargetXY(spot.mapId, spot.x * 100, spot.y * 100, spot.name)
+    Nx.Map:RestoreBlizzMapFlash()
+    -- After the full map has taken its size and view.
+    C_Timer.After(0.1, function()
+        map:CenterMap(spot.mapId)
+    end)
+end
+
+-- Takes the game's map opening for the recent spot; false when there is none.
+function Nx.Map:OpenExternalSpot()
+    local spot = Nx.Map.ExternalSpot
+    if not spot or GetTime() - spot.at > EXTERNAL_SPOT_SECS then
+        Nx.Map.ExternalSpot = nil
+        return false
+    end
+    if not spot.scheduled then
+        spot.scheduled = true
+        C_Timer.After(EXTERNAL_SPOT_SETTLE, function()
+            showExternalSpot(spot)
+        end)
+    end
+    return true
+end
+
+local function hookJournal()
+    local fdj = rawget(_G, "ForeverDungeonJournal_NS")
+    if Nx.Map.JournalHooked or type(fdj) ~= "table" or type(fdj.SetWaypointArrow) ~= "function" then
+        return
+    end
+    Nx.Map.JournalHooked = true
+    hooksecurefunc(fdj, "SetWaypointArrow", function(spot)
+        Nx.Map:NoteExternalSpot(spot)
+    end)
+end
+
+local journalWatch = CreateFrame("Frame")
+journalWatch:RegisterEvent("ADDON_LOADED")
+journalWatch:RegisterEvent("PLAYER_LOGIN")
+journalWatch:SetScript("OnEvent", function()
+    hookJournal()
+    if Nx.Map.JournalHooked then
+        journalWatch:UnregisterAllEvents()
+    end
 end)
 
 local function SetCarboniteKeyOverrides(owner, command, buttonName, carboniteOnPlainKey, originalCommand)

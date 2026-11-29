@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Ver mapa do Diário de Masmorras:** o botão Ver mapa do ForeverDungeonJournal abre o mapa grande do Carbonite centralizado no local da missão, com o local marcado como alvo. Antes o mapa do Carbonite abria e fechava na zona do jogador e o mapa do jogo piscava na tela.
+
 ## v1.5.8
 
 ### Correções
