@@ -197,6 +197,46 @@ describe("GroundRoute: o que sobra do caminho", function()
     end)
 end)
 
+describe("GroundRoute: passos já andados (#297)", function()
+    local function step(x, y) return { GroundStep = true, TargetMX = x, TargetMY = y } end
+    local function route()
+        return { step(20, 10), step(40, 10), step(40, 30), { TargetMX = 60, TargetMY = 30, TargetName = "Alvo" } }
+    end
+
+    it("tira os passos que o jogador já passou", function()
+        local ground = setup()
+        local tr = ground:TrimPassed(route(), 41, 15)
+        expect(#tr).toBe(2)
+        expect(tr[1].TargetMY).toBe(30)
+    end)
+
+    it("mantém o passo da frente", function()
+        local ground = setup()
+        local tr = ground:TrimPassed(route(), 10, 10)
+        expect(#tr).toBe(4)
+    end)
+
+    it("tira o passo ao chegar nele", function()
+        local ground = setup()
+        local tr = ground:TrimPassed(route(), 19.5, 10)
+        expect(#tr).toBe(3)
+        expect(tr[1].TargetMX).toBe(40)
+    end)
+
+    it("nunca tira o alvo real", function()
+        local ground = setup()
+        local tr = ground:TrimPassed({ step(20, 10), { TargetMX = 60, TargetMY = 10 } }, 70, 10)
+        expect(#tr).toBe(1)
+        expect(tr[1].GroundStep).toBe(nil)
+    end)
+
+    it("não mexe quando o jogador está longe do caminho", function()
+        local ground = setup()
+        local tr = ground:TrimPassed(route(), 30, 40)
+        expect(#tr).toBe(4)
+    end)
+end)
+
 describe("GroundRoute: integração", function()
     local engine = loader.read("Carbonite/Modules/Map/MapEngine.lua")
 

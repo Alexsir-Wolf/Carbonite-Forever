@@ -552,6 +552,29 @@ function GroundRoute:Remaining(points, srcX, srcY, px, py, dstX, dstY)
     return out
 end
 
+-- Drop the leading walking steps the player already passed (#297). The route
+-- is worked out again only every few map updates; in between, the steps stay
+-- fixed and the line ran back to a corner behind the player. A step is passed
+-- when the player is next to it, or already along the segment after it.
+function GroundRoute:TrimPassed(tracking, px, py)
+    if not (tracking and px and py) then
+        return tracking
+    end
+    while #tracking > 1 and tracking[1].GroundStep do
+        local step, nxt = tracking[1], tracking[2]
+        local passed = distYd(px, py, step.TargetMX, step.TargetMY) <= PASSED_YD
+        if not passed then
+            local d, t = segDistYd(px, py, step.TargetMX, step.TargetMY, nxt.TargetMX, nxt.TargetMY)
+            passed = t > 0 and d <= OFF_PATH_YD
+        end
+        if not passed then
+            break
+        end
+        table.remove(tracking, 1)
+    end
+    return tracking
+end
+
 local function legKey(fromPlayer, sx, sy, dx, dy)
     local dst = format("%.1f:%.1f", dx, dy)
     if fromPlayer then
