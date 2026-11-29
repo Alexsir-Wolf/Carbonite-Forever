@@ -4860,16 +4860,16 @@ function Nx.Map:NoteExternalSpot(spot)
     }
 end
 
--- Opens Carbonite's map on the recent spot; false when there is none.
-function Nx.Map:OpenExternalSpot()
-    local spot = Nx.Map.ExternalSpot
-    if not spot or GetTime() - spot.at > EXTERNAL_SPOT_SECS then
-        Nx.Map.ExternalSpot = nil
-        return false
-    end
+-- The journal opens the game's map again for half a second; each opening
+-- closes Carbonite's full map (the game's map closes the other windows).
+-- Carbonite's map opens once that is over.
+local EXTERNAL_SPOT_SETTLE = 0.7
+Nx.Map.EXTERNAL_SPOT_SETTLE = EXTERNAL_SPOT_SETTLE
+
+local function showExternalSpot(spot)
     local map = Nx.Map:GetMap(1)
     if not map or not map.Win then
-        return false
+        return
     end
     -- The window is often already shown at its small size (the minimap
     -- inside it); the spot needs the full map, never a toggle that closes it.
@@ -4883,11 +4883,24 @@ function Nx.Map:OpenExternalSpot()
     elseif not win:IsSizeMax() then
         map:MaxSize()
     end
-    if not spot.done then
-        spot.done = true
-        map:SetTargetXY(spot.mapId, spot.x * 100, spot.y * 100, spot.name)
-        C_Timer.After(0, function()
-            map:CenterMap(spot.mapId)
+    map:SetTargetXY(spot.mapId, spot.x * 100, spot.y * 100, spot.name)
+    -- After the full map has taken its size and view.
+    C_Timer.After(0.1, function()
+        map:CenterMap(spot.mapId)
+    end)
+end
+
+-- Takes the game's map opening for the recent spot; false when there is none.
+function Nx.Map:OpenExternalSpot()
+    local spot = Nx.Map.ExternalSpot
+    if not spot or GetTime() - spot.at > EXTERNAL_SPOT_SECS then
+        Nx.Map.ExternalSpot = nil
+        return false
+    end
+    if not spot.scheduled then
+        spot.scheduled = true
+        C_Timer.After(EXTERNAL_SPOT_SETTLE, function()
+            showExternalSpot(spot)
         end)
     end
     return true
