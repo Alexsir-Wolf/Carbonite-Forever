@@ -4825,8 +4825,84 @@ WorldMapFrame:HookScript("OnShow", function()
 
         -- Redirect to Carbonite map
         HideUIPanel(WorldMapFrame)
-        Nx.Map:ToggleSize()
+        if not Nx.Map:OpenExternalSpot() then
+            Nx.Map:ToggleSize()
+        end
     end)
+end)
+
+-------------------------------------------------------------------------------
+-- A spot another addon opens the world map on (#298)
+--
+-- ForeverDungeonJournal's Show on Map opens the game's map on a quest giver
+-- and opens it again four times in the next half second. Redirected, each
+-- opening toggled Carbonite's map (open, closed, open...) on the player's
+-- zone. The spot is announced first, through the journal's waypoint arrow;
+-- while it is recent, Carbonite's map opens (never closes) with the spot as
+-- its target.
+-------------------------------------------------------------------------------
+
+local EXTERNAL_SPOT_SECS = 1.5
+Nx.Map.EXTERNAL_SPOT_SECS = EXTERNAL_SPOT_SECS
+
+function Nx.Map:NoteExternalSpot(spot)
+    if type(spot) ~= "table" then
+        return
+    end
+    local mapId, x, y = tonumber(spot.mapID), tonumber(spot.x), tonumber(spot.y)
+    if not (mapId and x and y) then
+        return
+    end
+    Nx.Map.ExternalSpot = {
+        mapId = mapId, x = x, y = y,
+        name = spot.questTitle or spot.targetName or spot.label,
+        at = GetTime(),
+    }
+end
+
+-- Opens Carbonite's map on the recent spot; false when there is none.
+function Nx.Map:OpenExternalSpot()
+    local spot = Nx.Map.ExternalSpot
+    if not spot or GetTime() - spot.at > EXTERNAL_SPOT_SECS then
+        Nx.Map.ExternalSpot = nil
+        return false
+    end
+    local map = Nx.Map:GetMap(1)
+    if not map or not map.Win then
+        return false
+    end
+    if not map.Win:IsShown() then
+        Nx.Map:ToggleSize(1)
+    end
+    if not spot.done then
+        spot.done = true
+        map:SetTargetXY(spot.mapId, spot.x * 100, spot.y * 100, spot.name)
+        C_Timer.After(0, function()
+            map:CenterMap(spot.mapId)
+        end)
+    end
+    return true
+end
+
+local function hookJournal()
+    local fdj = rawget(_G, "ForeverDungeonJournal_NS")
+    if Nx.Map.JournalHooked or type(fdj) ~= "table" or type(fdj.SetWaypointArrow) ~= "function" then
+        return
+    end
+    Nx.Map.JournalHooked = true
+    hooksecurefunc(fdj, "SetWaypointArrow", function(spot)
+        Nx.Map:NoteExternalSpot(spot)
+    end)
+end
+
+local journalWatch = CreateFrame("Frame")
+journalWatch:RegisterEvent("ADDON_LOADED")
+journalWatch:RegisterEvent("PLAYER_LOGIN")
+journalWatch:SetScript("OnEvent", function()
+    hookJournal()
+    if Nx.Map.JournalHooked then
+        journalWatch:UnregisterAllEvents()
+    end
 end)
 
 local function SetCarboniteKeyOverrides(owner, command, buttonName, carboniteOnPlainKey, originalCommand)
