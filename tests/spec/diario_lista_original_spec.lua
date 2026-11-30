@@ -60,7 +60,7 @@ describe("diário original: escopo", function()
         expect(QList.FitColumns(l, 600)).toBe(true)
         expect(w[1]).toBe(26)
         expect(w[4]).toBe(QList.GAME_TAG_W)
-        expect(w[2]).toBe(600 - 26 - QList.GAME_TAG_W - QList.GAME_CHECK_W - 10 - 4)
+        expect(w[2]).toBe(600 - 26 - QList.GAME_TAG_W - QList.GAME_CHECK_W - QList.GAME_TRASH_W - 10 - 4)
         expect(QList.FitColumns(l, 600)).toBe(false)
         -- Nos outros temas a linha continua com etiqueta e XP.
         l.NxGameRows = nil

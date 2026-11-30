@@ -94,6 +94,14 @@ end)
 local function loadDialogs()
     local function frame(name)
         local f = W.frame(name)
+        -- The mock answers any missing key with a method; the dialog's own
+        -- fields (NxDone, NxGameFrame, ...) must read nil until set.
+        local mt = getmetatable(f)
+        local base = mt.__index
+        mt.__index = function(t, k)
+            if type(k) == "string" and k:sub(1, 2) == "Nx" then return nil end
+            return base(t, k)
+        end
         rawset(f, "CreateFontString", function() return frame() end)
         rawset(f, "CreateTexture", function() return frame() end)
         rawset(f, "SetText", function(self, t) rawset(self, "text", t) end)
