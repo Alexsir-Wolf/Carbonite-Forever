@@ -158,7 +158,8 @@ function Nx.Quest.List.FitColumns (list, width)
     local QList = Nx.Quest.List
     local butW, tagW, rightW = BUTTON_COLUMN_W, TAG_COLUMN_W, 0
     if list.NxGameRows then
-        butW, tagW, rightW = QList.GameIconColumnW (list), QList.GAME_TAG_W, QList.GAME_CHECK_W
+        butW, tagW = QList.GameIconColumnW (list), QList.GAME_TAG_W
+        rightW = QList.GAME_CHECK_W + QList.GAME_TRASH_W
     end
     local sliderW = list.Slider and list.Slider.Frm:GetWidth() or 10
     local nameW = max (100, width - butW - tagW - rightW - sliderW - 4)
@@ -182,6 +183,10 @@ local QList = Nx.Quest.List
 
 QList.GAME_TAG_W = 130          -- "(Masmorra)" plus room for Play on its left
 QList.GAME_CHECK_W = 26         -- watch check box column, right of the tag
+QList.GAME_TRASH_W = 22         -- abandon (trash) button, left of the check box (#300)
+QList.GAME_HDR_H = 24           -- list header: the "watch all" check box (#300)
+QList.TRASH_TEX = "Interface\\AddOns\\Carbonite\\Gfx\\Skin\\ButTrash"
+QList.TRASH_TEX_FALLBACK = "Interface\\Buttons\\UI-GroupLoot-Pass-Up"
 QList.GAME_LINE_PAD = 8         -- 14 px title -> ~22 px rows
 QList.GAME_ICON = 20            -- round state icon
 QList.GAME_HDR_X = 8            -- zone name inset in its strip
@@ -256,6 +261,16 @@ function Nx.Quest.List:ApplyRowStyle()
         list.LineHPad = pad
     end
 
+    -- The header row holds the "watch all" check box in the game's layout.
+    local hdrH = game and QList.GAME_HDR_H or 6
+    if list.HdrH ~= hdrH then
+        list.HdrH = hdrH
+        if list.Slider then
+            list.Slider:SetTLOff (hdrH)
+        end
+        changed = true
+    end
+
     -- Icons are 15 px at BaseLineH (the watch's round icons): scale to ~20 px.
     local base = game and list:GetLineH() * 15 / QList.GAME_ICON or 12
     changed = changed or list.BaseLineH ~= base
@@ -280,15 +295,105 @@ local function CreateCheck (qlist, parent)
         b:SetChecked (b.NxWatched)      -- the rebuilt list shows the real state
         qlist:ToggleWatchMembership (b.NxQId, b.NxQi)
     end)
+    c:SetScript ("OnEnter", function (b)
+        GameTooltip:SetOwner (b, "ANCHOR_LEFT")
+        GameTooltip:SetText (b.NxWatched and L["Stop watching quest"] or L["Watch quest"])
+        GameTooltip:Show()
+    end)
+    c:SetScript ("OnLeave", function () GameTooltip:Hide() end)
+    return c
+end
+
+-- Abandon button of one row (#300): a trash can in the log's ink, red under
+-- the mouse; the quest is abandoned after the theme's confirmation.
+local function CreateTrash (qlist, parent)
+    local b = CreateFrame ("Button", nil, parent)
+    b:SetSize (QList.GAME_ICON - 4, QList.GAME_ICON - 4)
+    local t = b:CreateTexture (nil, "ARTWORK")
+    t:SetAllPoints (b)
+    -- A texture file added after the client started is unknown until a full
+    -- restart; the game's own pass button stands in meanwhile.
+    if t:SetTexture (QList.TRASH_TEX) == false then
+        t:SetTexture (QList.TRASH_TEX_FALLBACK)
+    end
+    t:SetVertexColor (1, .82, 0, 1)         -- the game's gold, as the check marks
+    b.NxTex = t
+    b:SetScript ("OnEnter", function (self)
+        self.NxTex:SetVertexColor (1, .25, .2, 1)
+        GameTooltip:SetOwner (self, "ANCHOR_LEFT")
+        GameTooltip:SetText (L["Abandon Quest"])
+        GameTooltip:Show()
+    end)
+    b:SetScript ("OnLeave", function (self)
+        self.NxTex:SetVertexColor (1, .82, 0, 1)         -- the game's gold, as the check marks
+        GameTooltip:Hide()
+    end)
+    b:SetScript ("OnClick", function (self)
+        Nx.Quest:Abandon (self.NxQi, self.NxQId)
+    end)
+    return b
+end
+
+--- True when every quest of the log is on the watch list.
+function Nx.Quest.List:AllWatched()
+    local Quest = Nx.Quest
+    local any = false
+    for _, cur in ipairs (Quest.CurQ or {}) do
+        local id = (cur.QId or 0) > 0 and cur.QId or cur.Title
+        if id then
+            any = true
+            if Quest:GetQuest (id) ~= "W" then
+                return false
+            end
+        end
+    end
+    return any
+end
+
+--- Put every quest of the log on the watch list (on) or take them all off.
+function Nx.Quest.List:SetAllWatched (on)
+    local Quest = Nx.Quest
+    if not Quest.Watch then
+        return
+    end
+    for i, cur in ipairs (Quest.CurQ or {}) do
+        local id = (cur.QId or 0) > 0 and cur.QId or cur.Title
+        local watched = id and Quest:GetQuest (id) == "W"
+        if id and on and not watched then
+            Quest.Watch:Add (i)
+        elseif id and not on and watched then
+            Quest.Watch:RemoveWatch (cur.QId, cur.QI)
+        end
+    end
+    Quest.Watch:Update()
+    self:Update()
+end
+
+-- The "watch all" check box in the list header, over the column of checks.
+local function CreateCheckAll (qlist, parent)
+    local c = CreateCheck (qlist, parent)
+    c:SetScript ("OnClick", function (b)
+        local on = not b.NxAll
+        b:SetChecked (b.NxAll)          -- the rebuilt list shows the real state
+        qlist:SetAllWatched (on)
+    end)
+    c:SetScript ("OnEnter", function (b)
+        GameTooltip:SetOwner (b, "ANCHOR_LEFT")
+        GameTooltip:SetText (b.NxAll and L["Stop watching all quests"] or L["Watch all quests"])
+        GameTooltip:Show()
+    end)
+    c:SetScript ("OnLeave", function () GameTooltip:Hide() end)
     return c
 end
 
 --- Lay the widgets of the game's layout over the visible rows: objective
---- fonts, watch check boxes and Spoken's Play left of the tag.
+--- fonts, watch check boxes, abandon buttons and Spoken's Play left of the tag.
 --- Runs after every Nx.List.Update of this list (also when it scrolls).
 function Nx.Quest.List:DecorateRows (list)
     local checks = self.Checks or {}
     self.Checks = checks
+    local trashes = self.Trashes or {}
+    self.Trashes = trashes
     local rows = self.RowInfo or {}
     local game = list.NxGameRows
     local vis, top = list.Vis or 0, list.Top or 1
@@ -320,11 +425,38 @@ function Nx.Quest.List:DecorateRows (list)
             c:SetPoint ("CENTER", list.Frm, "TOPRIGHT", -(sliderW + QList.GAME_CHECK_W / 2 + 2),
                 -(row * lineH + hdrH + lineH / 2))
             c:Show()
+
+            local t = trashes[used] or CreateTrash (self, list.Frm)
+            trashes[used] = t
+            t.NxQId, t.NxQi = info.QId, info.Qi
+            t:SetFrameLevel (list.Frm:GetFrameLevel() + 3)
+            t:ClearAllPoints()
+            t:SetPoint ("CENTER", list.Frm, "TOPRIGHT",
+                -(sliderW + QList.GAME_CHECK_W + QList.GAME_TRASH_W / 2 + 2),
+                -(row * lineH + hdrH + lineH / 2))
+            t:Show()
         end
     end
 
     for i = used + 1, #checks do
         checks[i]:Hide()
+    end
+    for i = used + 1, #trashes do
+        trashes[i]:Hide()
+    end
+
+    local all = self.CheckAll
+    if game then
+        all = all or CreateCheckAll (self, list.Frm)
+        self.CheckAll = all
+        all.NxAll = self:AllWatched()
+        all:SetChecked (all.NxAll)
+        all:SetFrameLevel (list.Frm:GetFrameLevel() + 3)
+        all:ClearAllPoints()
+        all:SetPoint ("CENTER", list.Frm, "TOPRIGHT", -(sliderW + QList.GAME_CHECK_W / 2 + 2), -hdrH / 2)
+        all:Show()
+    elseif all then
+        all:Hide()
     end
 
     local SP = Nx.Quest.SpokenPlay

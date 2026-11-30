@@ -4,6 +4,9 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ## Em desenvolvimento
 
+### Novidades
+- **Diário de missões, aba Atual:** uma caixa no topo da coluna de seleção acompanha ou deixa de acompanhar todas as missões de uma vez, e cada caixa de seleção mostra um tooltip com o que faz. Ao lado de cada caixa há uma lixeira que abandona a missão depois de uma confirmação no visual do tema.
+
 ### Correções
 - **Ver mapa do Diário de Masmorras:** o botão Ver mapa do ForeverDungeonJournal abre o mapa grande do Carbonite centralizado no local da missão, com o local marcado como alvo. Antes o mapa do Carbonite abria e fechava na zona do jogador e o mapa do jogo piscava na tela.
 

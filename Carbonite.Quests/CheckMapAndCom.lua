@@ -275,7 +275,22 @@ function Nx.Quest:Abandon (qIndex, qId)
                 text = format(ABANDON_QUEST_CONFIRM_WITH_ITEMS, title, items);
             end
 
-            Nx:ShowMessage (
+            -- In the theme's own dialog when there is one (#300).
+            local Dialogs = Carbonite and Carbonite.UI and Carbonite.UI.Dialogs
+            local ask = function (msg, yesText, onYes, noText, onNo)
+                Nx:ShowMessage (msg, yesText, onYes, noText, onNo)
+            end
+            if Dialogs and Dialogs.Confirm then
+                ask = function (msg, _, onYes, _, onNo)
+                    Dialogs:Confirm ({
+                        title = L["Abandon Quest"], text = msg,
+                        accept = L["Abandon"], cancel = CANCEL,
+                        onAccept = onYes, onCancel = onNo,
+                    })
+                end
+            end
+
+            ask (
                 text,
                 YES,
                 function(self)
