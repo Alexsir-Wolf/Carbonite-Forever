@@ -9557,6 +9557,12 @@ function Nx.Map:UpdateTracking()
 
     self.UpdateTrackingDelay = delay
 
+    -- Steps already walked past leave the line at once (#297).
+    local ground = Carbonite.Modules.Map.GroundRoute
+    if ground and ground.TrimPassed then
+        ground:TrimPassed(self.Tracking, self.PlyrX, self.PlyrY)
+    end
+
     self.Level = self.Level + 2
 
     local dist1
