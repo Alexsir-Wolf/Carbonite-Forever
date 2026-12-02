@@ -108,9 +108,10 @@ end
 
 -- Curated routes (#272, Nx.DungeonRoutes): ForeverDungeonRoutes' dungeons
 -- in ForeverDungeonJournal's layout. The art of a floor: the journal's for
--- the same game map, else MapUtils', else the client's minimap pictures
--- (always on the picture floors of the new dungeons, whose route points
--- are in the minimap pictures' frame).
+-- the same game map, else MapUtils', else the client's minimap pictures.
+-- On the picture floors of the new dungeons the route points are in the
+-- frame of Santiago Reyes' maps (FDR Pictures.lua), the art MapUtils ships:
+-- its art there, the minimap pictures only without it (#304).
 function DC.RouteMap(key)
     local R = Nx.DungeonRoutes
     local d = R and R:Dungeon(key)
@@ -123,15 +124,13 @@ function DC.RouteMap(key)
     for i, floor in ipairs(d.floors or {}) do
         local fl = { fdr = floor, uiMapID = floor, label = R:FloorName(floor), key = R.PinFloorKey(floor),
             minimap = rd.MinimapArt and rd.MinimapArt[floor] }
-        if not R.PictureMap(floor) then
-            local djfl = dj and djFloorByMapID(dj, floor)
-            if djfl then
-                fl.texture, fl.texRight, fl.texBottom = djfl.texture, djfl.texRight, djfl.texBottom
-                fl.tiles, fl.patches, fl.djFloor = djfl.tiles, djfl.patches, djfl
-            elseif mu and P and P.pins[tostring(floor)] then
-                fl.texture = MU_MEDIA .. floor
-                fl.texBottom = (P.heights and P.heights[tostring(floor)] or 683) / 1024
-            end
+        local djfl = not R.PictureMap(floor) and dj and djFloorByMapID(dj, floor)
+        if djfl then
+            fl.texture, fl.texRight, fl.texBottom = djfl.texture, djfl.texRight, djfl.texBottom
+            fl.tiles, fl.patches, fl.djFloor = djfl.tiles, djfl.patches, djfl
+        elseif mu and P and fl.key then
+            fl.texture = MU_MEDIA .. fl.key
+            fl.texBottom = (P.heights and P.heights[fl.key] or 683) / 1024
         end
         data.floors[i] = fl
     end
@@ -597,7 +596,7 @@ end
 local function drawDJArt(view, dj, fl, w, h)
     for _, t in ipairs(view.Tiles) do t:Hide() end
     for _, t in ipairs(view.MiniTiles or {}) do t:Hide() end
-    if fl.minimap and (not (fl.texture or fl.tiles) or Nx.DungeonRoutes and Nx.DungeonRoutes.PictureMap(fl.fdr)) then
+    if fl.minimap and not (fl.texture or fl.tiles) then
         local back = tile(view, 1)
         back:SetAllPoints(view.Canvas)
         back:SetColorTexture(0, 0, 0, 1)
