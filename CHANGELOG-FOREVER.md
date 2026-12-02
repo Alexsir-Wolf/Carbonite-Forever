@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Mapas das masmorras novas com rota:** City of Dalaran, A Cidade Afogada, Fortaleza de Krol'Dok, Prisão de Alcaz, Sítio de Escavação, Ruínas de Lordaeron, Salão dos Thanes e O Terraço do Moldador aparecem com o mapa desenhado do MapUtils, no mesmo estilo das outras masmorras, em vez das fotos do minimapa com faixas pretas. O andar dos Esgotos de Dalaran, que ficava todo preto, ganha mapa, e os pinos de missão do MapUtils aparecem também em Dalaran, Lordaeron, Escavação e Thanes. Sem o MapUtils, continuam as fotos do minimapa.
+
 ## v1.5.9
 
 ### Novidades
