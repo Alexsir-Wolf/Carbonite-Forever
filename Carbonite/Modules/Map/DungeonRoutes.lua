@@ -197,7 +197,8 @@ function DR.PictureMap(floor)
 end
 
 -- The DungeonPins key of a floor (Carbonite's quest pins): the uiMapID for the
--- classic floors, the stand-in floor of MapUtils for the new dungeons.
+-- classic floors, the stand-in floor of MapUtils for the new dungeons, else
+-- the floor of the dungeon's own id (City of Dalaran, Ruins of Lordaeron...).
 function DR.PinFloorKey(floor)
     local P = Nx.DungeonPins
     if not P then return nil end
@@ -207,10 +208,12 @@ function DR.PinFloorKey(floor)
         return P.pins[key] and key or nil
     end
     local DG = Nx.DungeonGuide
-    local standIn = DG and DG.FOREVER_PIN_KEYS[mapID]
-    local inst = standIn and P.instances[standIn]
+    local standIn = DG and DG.FOREVER_PIN_KEYS[mapID] or mapID
+    local inst = P.instances[standIn]
     local fl = inst and inst.floors and inst.floors[level]
-    return fl and fl.key or nil
+    -- A floor with a game map is another floor: Upper Blackrock's picture
+    -- floors (map 229, levels 5-7) are not Lower Blackrock's maps 254, 255.
+    return fl and not fl.map and fl.key or nil
 end
 
 --------------------------------------------------------------------------------
