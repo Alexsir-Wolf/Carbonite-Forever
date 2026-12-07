@@ -363,5 +363,5 @@ L["How the service points (mailbox, inn, bank, trainers) look on the map. The Ma
 L["Current Blizzard icons"] = true
 L["The game's current icons where it has them; the other points without the old frame."] = true
 L["The framed item icons of older versions."] = true
-L["The icons of the HandyNotes: MapNotes addon on the Carbonite map. Carbonite's own service points are hidden so they do not repeat."] = true
+L["The icons of the HandyNotes: MapNotes addon on the Carbonite map, one per character. Carbonite's own service points are hidden so they do not repeat, and MapNotes stops grouping a town's points into one icon, on the game's world map too."] = true
 L["The points of HandyNotes plugins, such as MapNotes, on the Carbonite map."] = true

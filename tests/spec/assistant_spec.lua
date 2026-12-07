@@ -16,6 +16,7 @@ local function load(over)
             Open = function() calls.options = calls.options + 1 end,
         },
     }
+    calls.env = env
     if over.noDb then env.Nx.db = nil end
     env.Carbonite.Core.SlashCommands = {
         Register = function(_, cmd, fn, help) calls.slash[cmd] = { fn = fn, help = help } end,
@@ -358,6 +359,76 @@ describe("assistente: ícones do mapa (#247)", function()
         expect(profile.Map.ShowPOI).toBe(false)
         expect(profile.Map.ClassicIcons).toBe(false)
         expect(A:Get("icons")).toBe("mapnotes")
+    end)
+
+    -- A copy of MapNotes' option tree: the root's get/set, the option in the
+    -- Zones tab with its own set (it saves and rebuilds the nodes).
+    local function mapNotes(on)
+        local db = { showZoneMapNotesIcons = on }
+        local log = { full = 0, paths = {} }
+        local opts = {
+            get = function(info) return db[info[#info]] end,
+            set = function(info, v) db[info[#info]] = v end,
+            args = {
+                GeneralTab = { args = { other = {} } },
+                ZoneTab = { args = {
+                    showZoneMapNotesIcons = { set = function(info, v)
+                        db[info[#info]] = v
+                        log.full = log.full + 1
+                        log.paths[#log.paths + 1] = table.concat(info, ".")
+                    end },
+                } },
+            },
+        }
+        return opts, db, log
+    end
+    local BOTH = { HandyNotes = true, HandyNotes_MapNotes = true }
+
+    it("MapNotes desliga o ícone agrupado das vilas, pelo setter do MapNotes (#306)", function()
+        local A, _, calls = load({ addons = BOTH })
+        local opts, db, log = mapNotes(true)
+        A.MapNotesOptions = function() return opts end
+        A.NotesProfile = function() return {} end
+        calls.env.Nx.Notes = { HandyNotesLastMapId = 1411 }
+        A:Open(1)
+        A:Choose("icons", "mapnotes")
+        expect(db.showZoneMapNotesIcons).toBe(false)
+        expect(log.full).toBe(1)
+        expect(log.paths[1]).toBe("ZoneTab.showZoneMapNotesIcons")
+        expect(calls.env.Nx.Notes.HandyNotesLastMapId).toBeNil()
+    end)
+
+    it("a opção já desligada não é gravada de novo (#306)", function()
+        local A = load({ addons = BOTH })
+        local opts, db, log = mapNotes(false)
+        A.MapNotesOptions = function() return opts end
+        expect(A.UngroupMapNotes()).toBe(true)
+        expect(db.showZoneMapNotesIcons).toBe(false)
+        expect(log.full).toBe(0)
+    end)
+
+    it("concluir com MapNotes desliga o agrupado; com Blizzard não toca no MapNotes (#306)", function()
+        local A, profile = load({ addons = BOTH })
+        local opts, db = mapNotes(true)
+        A.MapNotesOptions = function() return opts end
+        A.NotesProfile = function() return {} end
+        A:Open(1)
+        A:Finish(false)
+        expect(db.showZoneMapNotesIcons).toBe(true)
+        profile.Map.ShowPOI = false
+        A:Open(1)
+        A:Finish(false)
+        expect(db.showZoneMapNotesIcons).toBe(false)
+    end)
+
+    it("sem a tabela de opções do MapNotes, escolher MapNotes não quebra (#306)", function()
+        local A, profile = load({ addons = BOTH })
+        A.NotesProfile = function() return {} end
+        A:Open(1)
+        A:Choose("icons", "mapnotes")
+        expect(profile.Map.ShowPOI).toBe(false)
+        A.MapNotesOptions = function() return { args = {} } end
+        expect(A.UngroupMapNotes()).toBe(false)
     end)
 
     it("MapNotes desinstalado depois: a escolha lida volta aos ícones do Carbonite", function()

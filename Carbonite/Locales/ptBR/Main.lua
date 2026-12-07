@@ -377,5 +377,5 @@ L["How the service points (mailbox, inn, bank, trainers) look on the map. The Ma
 L["Current Blizzard icons"] = "Ícones atuais da Blizzard"
 L["The game's current icons where it has them; the other points without the old frame."] = "Os ícones atuais do jogo onde ele os tem; os outros pontos sem a moldura antiga."
 L["The framed item icons of older versions."] = "Os ícones de item emoldurados das versões antigas."
-L["The icons of the HandyNotes: MapNotes addon on the Carbonite map. Carbonite's own service points are hidden so they do not repeat."] = "Os ícones do addon HandyNotes: MapNotes no mapa do Carbonite. Os pontos de serviço do próprio Carbonite ficam ocultos para não repetir."
+L["The icons of the HandyNotes: MapNotes addon on the Carbonite map, one per character. Carbonite's own service points are hidden so they do not repeat, and MapNotes stops grouping a town's points into one icon, on the game's world map too."] = "Os ícones do addon HandyNotes: MapNotes no mapa do Carbonite, um por personagem. Os pontos de serviço do próprio Carbonite ficam ocultos para não repetir, e o MapNotes deixa de juntar os pontos de cada vila num ícone só, também no mapa-múndi do jogo."
 L["The points of HandyNotes plugins, such as MapNotes, on the Carbonite map."] = "Os pontos dos plugins do HandyNotes, como o MapNotes, no mapa do Carbonite."
