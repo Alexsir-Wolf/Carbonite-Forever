@@ -398,6 +398,24 @@ describe("assistente: ícones do mapa (#247)", function()
         expect(calls.env.Nx.Notes.HandyNotesLastMapId).toBeNil()
     end)
 
+    it("pede a tabela do MapNotes com um nome de UI que o AceConfigRegistry aceita (#306)", function()
+        local A, _, calls = load({ addons = BOTH })
+        local asked
+        local opts = mapNotes(true)
+        calls.env.LibStub = function(name)
+            expect(name).toBe("AceConfigRegistry-3.0")
+            return { GetOptionsTable = function(_, app, uiType, uiName)
+                asked = { app, uiType, uiName }
+                -- The registry's own check (AceConfigRegistry-3.0, ValidateOptionsTable caller).
+                if not string.match(uiName, "[A-Za-z]%-[0-9]") then error("badly formatted") end
+                return opts
+            end }
+        end
+        expect(A.MapNotesOptions()).toBe(opts)
+        expect(asked[1]).toBe("MapNotes")
+        expect(asked[2]).toBe("dialog")
+    end)
+
     it("a opção já desligada não é gravada de novo (#306)", function()
         local A = load({ addons = BOTH })
         local opts, db, log = mapNotes(false)

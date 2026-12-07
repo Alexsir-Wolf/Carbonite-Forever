@@ -357,11 +357,14 @@ function Assistant.MapNotesLoaded()
 end
 
 -- The options table of HandyNotes: MapNotes (AceConfig app "MapNotes"), or nil.
+-- AceConfigRegistry wants the asking UI's name with a version ("MyLib-1.2").
+Assistant.OPTIONS_UI = "Carbonite-1.0"
+
 function Assistant.MapNotesOptions()
     local stub = _G.LibStub
     local ok, reg = pcall(stub, "AceConfigRegistry-3.0", true)
     if not ok or type(reg) ~= "table" or type(reg.GetOptionsTable) ~= "function" then return nil end
-    local got, opts = pcall(reg.GetOptionsTable, reg, "MapNotes", "dialog", "Carbonite-Forever")
+    local got, opts = pcall(reg.GetOptionsTable, reg, "MapNotes", "dialog", Assistant.OPTIONS_UI)
     return got and type(opts) == "table" and opts or nil
 end
 
