@@ -8,8 +8,9 @@
 --   theme        - the game's look (Blizzard) or the dark one
 --   icons        - map icons: current Blizzard ones, classic framed ones or
 --                  those of HandyNotes: MapNotes, shown through the
---                  HandyNotes integration (#247); MapNotes not installed is
---                  shown but cannot be picked
+--                  HandyNotes integration (#247), one icon per character
+--                  (MapNotes' grouped town icon goes off, #306); MapNotes
+--                  not installed is shown but cannot be picked
 --   givers       - quest givers on the map: all, or only the quests the
 --                  player can take now
 --   navigator    - who guides to the destinations: Carbonite, TomTom or
@@ -45,6 +46,7 @@
 --   Assistant:Choose(id, value)     - write a choice to its option key
 --   Assistant:Skip() / :Finish(openOptions)
 --   Assistant:Integrations()        - { { addon, what, active } } in order
+--   Assistant.UngroupMapNotes()     - turn MapNotes' grouped town icons off
 
 local Carbonite = _G.Carbonite
 local L = LibStub("AceLocale-3.0"):GetLocale("Carbonite")
@@ -107,7 +109,7 @@ Assistant.PAGES = {
             { value = "classic", label = L["Classic icons"],
               desc = L["The framed item icons of older versions."] },
             { value = "mapnotes", label = "MapNotes", addon = "HandyNotes_MapNotes",
-              desc = L["The icons of the HandyNotes: MapNotes addon on the Carbonite map. Carbonite's own service points are hidden so they do not repeat."] },
+              desc = L["The icons of the HandyNotes: MapNotes addon on the Carbonite map, one per character. Carbonite's own service points are hidden so they do not repeat, and MapNotes stops grouping a town's points into one icon, on the game's world map too."] },
         },
     },
     {
@@ -314,6 +316,7 @@ function setters.icons(value)
     if value == "mapnotes" then
         local notes = Assistant.NotesProfile()
         if notes then notes.HandyNotes = true end
+        Assistant.UngroupMapNotes()
     end
 end
 
@@ -351,6 +354,56 @@ end
 
 function Assistant.MapNotesLoaded()
     return addonLoaded("HandyNotes") and addonLoaded("HandyNotes_MapNotes")
+end
+
+-- The options table of HandyNotes: MapNotes (AceConfig app "MapNotes"), or nil.
+-- AceConfigRegistry wants the asking UI's name with a version ("MyLib-1.2").
+Assistant.OPTIONS_UI = "Carbonite-1.0"
+
+function Assistant.MapNotesOptions()
+    local stub = _G.LibStub
+    local ok, reg = pcall(stub, "AceConfigRegistry-3.0", true)
+    if not ok or type(reg) ~= "table" or type(reg.GetOptionsTable) ~= "function" then return nil end
+    local got, opts = pcall(reg.GetOptionsTable, reg, "MapNotes", "dialog", Assistant.OPTIONS_UI)
+    return got and type(opts) == "table" and opts or nil
+end
+
+-- The option `key` under `group`: its node, its AceConfig info path and the
+-- get/set it uses (its own or the nearest group's).
+local function findOption(group, key, path, get, set)
+    get, set = group.get or get, group.set or set
+    for name, node in pairs(group.args or {}) do
+        if type(node) == "table" then
+            local p = {}
+            for i, v in ipairs(path) do p[i] = v end
+            p[#p + 1] = name
+            if name == key then return node, p, node.get or get, node.set or set end
+            local n, np, ng, ns = findOption(node, key, p, get, set)
+            if n then return n, np, ng, ns end
+        end
+    end
+end
+
+-- MapNotes groups the points of each town into one "MN" icon on zone maps
+-- by default (its option "MapNotes +", showZoneMapNotesIcons); its icon per
+-- NPC are only on the minimap. In the MapNotes mode the Guide leaves those
+-- points to MapNotes, so the option goes off (#306), through MapNotes' own
+-- setter: it saves, rebuilds its nodes and tells HandyNotes. Returns true
+-- when the option is off afterwards.
+function Assistant.UngroupMapNotes()
+    if not Assistant.MapNotesLoaded() then return false end
+    local opts = Assistant.MapNotesOptions()
+    if not opts then return false end
+    local node, path, get, set = findOption(opts, "showZoneMapNotesIcons", {})
+    if not node then return false end
+    if type(get) == "function" then
+        local ok, on = pcall(get, path)
+        if ok and on == false then return true end
+    end
+    if type(set) ~= "function" or not pcall(set, path, false) then return false end
+    local Notes = _G.Nx and _G.Nx.Notes
+    if Notes then Notes.HandyNotesLastMapId = nil end
+    return true
 end
 
 function Assistant:Integrations()
@@ -402,6 +455,8 @@ function Assistant:Finish(openOptions)
         -- the assistant does not ask again on every login.
         local nav = navigator()
         if nav and nav:SavedUnavailable() then nav:Set("carbonite") end
+        -- Who picked MapNotes before #306 gets the separate icons too.
+        if self:Get("icons") == "mapnotes" then Assistant.UngroupMapNotes() end
         self:MarkSeen()
         if self.frame then self.frame:Hide() end
         local minimapChanged = self.startMinimap ~= nil and self:Get("minimap") ~= self.startMinimap
