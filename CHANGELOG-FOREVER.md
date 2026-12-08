@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.5.10
 
 ### Correções
 - **Ícones do MapNotes no mapa:** no modo MapNotes do assistente, cada vila mostrava um único ícone "MN" no lugar dos treinadores e serviços, porque o MapNotes junta esses pontos no mapa da zona. Ao escolher MapNotes (ou concluir o assistente com ele escolhido), o Carbonite desliga a opção "MapNotes +" do MapNotes, e cada personagem volta a ter o próprio ícone. A opção é do MapNotes, então o mapa-múndi do jogo também passa a mostrar os ícones separados.
