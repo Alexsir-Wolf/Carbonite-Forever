@@ -4234,14 +4234,7 @@ function Nx.Map:MinimapDetachFrms()
 
                         elseif dock.MMFrms then
 
-                            local excludeFrame = false
-                            local excludeFrames = {'HandyNotesPin', 'QuestieFrame'}
-
-                            for k, exF in ipairs (excludeFrames) do
-                                if c:GetName() and Nx.strpos(c:GetName(), exF) then excludeFrame = true end
-                            end
-
-                            if not excludeFrame then
+                            if not dock:IsMapPin (c) then
                                 self.MMOwnedFrms[c] = 0
                                 tinsert (dock.MMFrms, c)
 
@@ -4260,7 +4253,7 @@ function Nx.Map:MinimapDetachFrms()
                                         if c:IsShown() then
                                             if c:IsObjectType ("Frame") then
                                                 local pt, relTo = c:GetPoint()
-                                                if relTo == mm then
+                                                if relTo == mm and not dock:IsMapPin (c) then
                                                     tinsert (dock.MMFrms, c)
     --                                                Nx.prt ("MMCC %s", c:GetName())
                                                 end
@@ -16679,6 +16672,30 @@ end
 -------------------------------------------------------------------------------
 
 ---
+-- Map pins drawn on the minimap are not buttons (#313). HereBeDragons-Pins
+-- parents its pins to Minimap, usually without a name, and lists them in
+-- minimapPins; RestedXP, GatherLite, GatherMate2, TomTom and others use it.
+-- Taking them into the Dock filled it with one cell per pin.
+local DOCK_PIN_NAMES = { "HandyNotesPin", "QuestieFrame" }
+
+function Nx.Map.Dock:IsMapPin (f)
+    local hbdp = LibStub and LibStub ("HereBeDragons-Pins-2.0", true)
+    if hbdp and hbdp.minimapPins and hbdp.minimapPins[f] then
+        return true
+    end
+    local name = f.GetName and f:GetName()
+    if name then
+        for _, pin in ipairs (DOCK_PIN_NAMES) do
+            if string.find (name, pin, 1, true) then
+                return true
+            end
+        end
+    end
+    return false
+end
+-- end DockPin
+
+---
 -- Create the minimap button dock window
 -- Initializes window and schedules button scanning
 --
@@ -16787,7 +16804,7 @@ function Nx.Map.Dock:MinimapOwnInit()
                 if relTo == mm then
 
                     local parent = f:GetParent()
-                    if parent ~= mm and parent ~= mapf then
+                    if parent ~= mm and parent ~= mapf and not self:IsMapPin (f) then
     --                    Nx.prtFrame ("Dock Scan", f)
                         found[f] = 1
                     end
