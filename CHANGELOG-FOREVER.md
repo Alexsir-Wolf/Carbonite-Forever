@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Ervas e minérios do GatherLite repetidos no mapa:** o banco embutido do GatherLite traz o mesmo ponto várias vezes, a poucos milésimos de distância, e o mapa mostrava dois ou três ícones iguais empilhados (em Sendas do Rio, quase metade dos ícones). O Carbonite agora junta os pontos do mesmo recurso que o próprio GatherLite considera o mesmo nó e desenha um ícone só. Recursos diferentes no mesmo lugar continuam com um ícone cada.
+
 ## v1.5.10
 
 ### Correções
