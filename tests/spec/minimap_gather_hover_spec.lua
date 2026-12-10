@@ -236,3 +236,65 @@ describe("Nx.Notes:GatherLiteTipAt", function()
         expect(N:GatherLiteTipAt(1426, 50, 50, 2)).toBe(nil)
     end)
 end)
+
+-- The Minimap's own OnEnter (#284) shows the game's tooltip for the blip
+-- under Carbonite's: one tooltip only (#319).
+describe("tooltip do jogo junto com o do Carbonite", function()
+    local function gameTip(t, owner)
+        local tt = { shown = true, owner = owner }
+        function tt:IsShown() return self.shown end
+        function tt:GetOwner() return self.owner end
+        function tt:Hide() self.shown = false end
+        function tt:Show() self.shown = true; if self.onShow then self.onShow(self) end end
+        function tt:HookScript(name, fn) if name == "OnShow" then self.onShow = fn end end
+        t.env.GameTooltip = tt
+        return tt
+    end
+
+    it("esconde o tooltip do jogo preso ao minimapa quando o Carbonite mostra o dele", function()
+        local t = setup(true)
+        t.env.Minimap = {}
+        local tt = gameTip(t, t.env.Minimap)
+        t.map.IconStaticFrms = pool(icon("Peacebloom", 100, 100, true))
+        t.MM:OnEnter({})
+        t.tick()
+        expect(tt.shown).toBe(false)
+        tt:Show()                       -- the game shows it again
+        expect(tt.shown).toBe(false)
+    end)
+
+    it("sem tooltip do Carbonite, o do jogo fica", function()
+        local t = setup(true)
+        t.env.Minimap = {}
+        local tt = gameTip(t, t.env.Minimap)
+        t.MM:OnEnter({})
+        t.tick()
+        expect(tt.shown).toBe(true)
+        tt:Show()
+        expect(tt.shown).toBe(true)
+    end)
+
+    it("não mexe no tooltip de outro dono", function()
+        local t = setup(true)
+        t.env.Minimap = {}
+        local tt = gameTip(t, { other = true })
+        t.map.IconStaticFrms = pool(icon("Peacebloom", 100, 100, true))
+        t.MM:OnEnter({})
+        t.tick()
+        expect(tt.shown).toBe(true)
+    end)
+
+    it("depois de sair do ponto, o tooltip do jogo volta a aparecer", function()
+        local t = setup(true)
+        t.env.Minimap = {}
+        local tt = gameTip(t, t.env.Minimap)
+        local herb = icon("Peacebloom", 100, 100, true)
+        t.map.IconStaticFrms = pool(herb)
+        t.MM:OnEnter({})
+        t.tick()
+        herb.IsMouseOver = function() return false end
+        t.tick()
+        tt:Show()
+        expect(tt.shown).toBe(true)
+    end)
+end)
