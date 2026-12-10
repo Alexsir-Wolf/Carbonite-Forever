@@ -5,6 +5,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 ## Em desenvolvimento
 
 ### Correções
+- **Dois quadros na área da missão:** no local de uma missão rastreada apareciam dois quadros pintados, o azul do jogo e o cinza do Carbonite. Agora, quando o jogo mostra a área da missão, o Carbonite não desenha a dele; os marcadores numerados continuam. Missões sem área do jogo, ou com essa opção desligada no menu do mapa, continuam com o quadro do Carbonite.
 - **Rota da missão no voo:** durante o voo a linha ia reta do personagem até a missão. Agora ela vai em amarelo até o ponto de pouso, com o ícone do pouso, e de lá segue até a missão.
 
 ## v1.5.13
