@@ -1460,6 +1460,12 @@ function Nx.Quest:UpdateIcons (map)
                 local objectiveStates = Quest:BuildObjectiveRenderState(
                     quest, cur, resolvedQuestID or trackId)
 
+                -- The game paints this quest's area already (#322): the
+                -- catalog areas stay off; the numbered markers remain.
+                local blobOwnsArea = Nx.Quest.BlobOwnsArea
+                    and (Nx.Quest:BlobOwnsArea(cur and cur.QId)
+                        or Nx.Quest:BlobOwnsArea(resolvedQuestID)) or false
+
                 for n = 1, 15 do
 
                     local obj = quest["Objectives"]
@@ -1562,7 +1568,8 @@ function Nx.Quest:UpdateIcons (map)
                                     viewMapID
                                 )
 
-                            -- Spans always render when this objective has any
+                            -- Spans render unless the game paints the quest's
+                            -- own area (#322). Otherwise they render when this objective has any
                             -- POI data. The original gating (only draw on
                             -- hover / explicit-track / drawAll-areas) was a
                             -- perf hint for the all-quests overview render —
@@ -1570,7 +1577,7 @@ function Nx.Quest:UpdateIcons (map)
                             -- icon and an area blob, the user's intent is
                             -- to see both at once. Hover/tracking still
                             -- override the *color* via existing branches.
-                            local drawSpans = true
+                            local drawSpans = not blobOwnsArea
                             local areaVC
                             if hover then
                                 areaVC = { hovR, hovG, hovB, tonumber(hovA) or 1 }
@@ -1739,17 +1746,19 @@ function Nx.Quest:UpdateIcons (map)
                                     if GetQuestRenderMapID(amap, viewMapID) == amap then
                                         local wx1, wy1 = map:GetWorldPos(amap, area.x1, area.y1)
                                         local wx2, wy2 = map:GetWorldPos(amap, area.x2, area.y2)
-                                        local ao = AREA_OPTS
-                                        ao.tip         = tip
-                                        ao.tex         = areaTex
-                                        ao.color       = (not areaTex) and areaVC or nil
-                                        ao.NXType      = 9000 + n
-                                        ao.NXData      = cur
-                                        ao.mapID       = amap
-                                        ao.w           = wx2 - wx1
-                                        ao.h           = wy2 - wy1
-                                        ao.vertexColor = areaTex and areaVC or nil
-                                        Nx.Quest:AddArea(wx1, wy1, ao)
+                                        if not blobOwnsArea then
+                                            local ao = AREA_OPTS
+                                            ao.tip         = tip
+                                            ao.tex         = areaTex
+                                            ao.color       = (not areaTex) and areaVC or nil
+                                            ao.NXType      = 9000 + n
+                                            ao.NXData      = cur
+                                            ao.mapID       = amap
+                                            ao.w           = wx2 - wx1
+                                            ao.h           = wy2 - wy1
+                                            ao.vertexColor = areaTex and areaVC or nil
+                                            Nx.Quest:AddArea(wx1, wy1, ao)
+                                        end
                                         if not hasLiveQuestPin then
                                             local cx, cy = map:GetWorldPos(amap, area.cx, area.cy)
                                             Nx.Quest:AddPOI(cx, cy, Quest.StyleMapIcon("objective", {
