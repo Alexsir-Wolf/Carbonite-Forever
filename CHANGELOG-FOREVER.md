@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Dois quadros na área da missão:** no local de uma missão rastreada apareciam dois quadros pintados, o azul do jogo e o cinza do Carbonite. Agora, quando o jogo mostra a área da missão, o Carbonite não desenha a dele; os marcadores numerados continuam. Missões sem área do jogo, ou com essa opção desligada no menu do mapa, continuam com o quadro do Carbonite.
+
 ## v1.5.13
 
 ### Correções

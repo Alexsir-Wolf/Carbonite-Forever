@@ -133,6 +133,19 @@ local function questBlobMap()
     return QMap
 end
 
+-- The game's own area is shown for this quest (#322): Carbonite's catalog
+-- area for the same quest stays off, or both were painted (blue and grey).
+-- QuestBlobFor survives the hide while zooming or dragging, so the
+-- catalog area does not flash in meanwhile.
+function Nx.Quest:BlobOwnsArea (qId)
+    if not qId then return false end
+    local opts = Nx.db and Nx.db.char and Nx.db.char.Map
+    if not (opts and opts.ShowQuestBlobs) then return false end
+    local QMap = _G.NxMap1 and _G.NxMap1.NxMap
+    return QMap ~= nil and QMap.QuestBlobFor == qId
+end
+-- end BlobOwnsArea
+
 -- mapId: the quest target's map; the displayed zone when absent.
 function Nx.Quest:UpdateQuestBlob (qId, mapId)
 
@@ -166,6 +179,7 @@ function Nx.Quest:UpdateQuestBlob (qId, mapId)
             tostring(mapOpts and mapOpts.ShowQuestBlobs),
             tostring(_G.GetCVarBool and _G.GetCVarBool("questPOI")),
             tostring(logIdx), tostring(QMap.QuestBlobQId))
+        QMap.QuestBlobFor = nil
         if QMap.QuestBlobQId then
             QMap.QuestWin:DrawNone()
             QMap.QuestWin:Hide()
@@ -175,6 +189,7 @@ function Nx.Quest:UpdateQuestBlob (qId, mapId)
     end
 
     QMap.QuestWin:DrawNone()
+    QMap.QuestBlobFor = qId
 
     local isZooming = abs (QMap.ScaleDraw - QMap.Scale) > 0.001
     if isZooming or QMap.Scrolling then
@@ -666,7 +681,8 @@ function Nx.Quest:TrackOnMap (qId, qObj, useEnd, target, skipSame)
         -- The blob goes with the quest even when another destination took
         -- the map target meanwhile (#294).
         local QMapOff = _G.NxMap1 and _G.NxMap1.NxMap
-        if tbits == 0 and QMapOff and QMapOff.QuestBlobQId == qId then
+        if tbits == 0 and QMapOff and (QMapOff.QuestBlobQId == qId
+            or QMapOff.QuestBlobFor == qId) then
             Quest:UpdateQuestBlob (nil)
         end
         return
