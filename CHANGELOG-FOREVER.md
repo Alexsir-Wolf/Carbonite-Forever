@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.5.13
 
 ### Correções
 - **Tooltip duplicado no minimapa:** com o rastreamento de ervas ou minérios ligado, passar o mouse num ponto do minimapa integrado mostrava dois tooltips sobrepostos, o do Carbonite e o do jogo. Agora aparece só o do Carbonite, com o nome, a profissão e a origem. Nos pontos que só o jogo conhece, como os do rastreamento de caçador, o tooltip do jogo continua.
