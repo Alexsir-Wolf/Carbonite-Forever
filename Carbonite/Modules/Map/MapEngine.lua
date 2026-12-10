@@ -9635,6 +9635,13 @@ function Nx.Map:CalcTracking()
         and Nx.db.profile.Map.RouteUse and not UnitOnTaxi("player")
         and not IsInInstance()
 
+    -- On a flight the route runs to the landing first (#323).
+    local landing = self:TaxiLanding(self.Targets[1])
+    if landing then
+        tinsert(tr, landing)
+        srcX, srcY = landing.TargetMX, landing.TargetMY
+    end
+
     for n, tar in ipairs(self.Targets) do
         local plan = n == 1 and canTeleport and Teleports:Plan(
             function(...) return Travel:MakePath(...) end,
@@ -9663,6 +9670,28 @@ function Nx.Map:CalcTracking()
         self.Tracking = ground:Expand(self, tr)
     end
 end
+
+---
+-- The flight's landing as the first stop of the route (#323): no path is
+-- worked out on a taxi, and the line ran straight from the flight to the
+-- target. Nil when not on a taxi or the landing is unknown.
+-- @param first  First route target (its type names the stop for the HUD)
+--
+function Nx.Map:TaxiLanding(first)
+    local x, y = Nx.Map.TaxiX, Nx.Map.TaxiY
+    if not (first and x and y and UnitOnTaxi("player")) then
+        return nil
+    end
+    return {
+        Mode = "F",
+        TargetType = first.TargetType,
+        TargetName = Nx.Map.TaxiName or first.TargetName,
+        TargetTex = "Interface\\AddOns\\Carbonite\\Gfx\\Ability_mount_wyvern_01",
+        TargetMX = x, TargetMY = y,
+        TargetX1 = x, TargetY1 = y, TargetX2 = x, TargetY2 = y,
+    }
+end
+-- end TaxiLanding
 
 ---
 -- Format large distances with k/m suffixes
