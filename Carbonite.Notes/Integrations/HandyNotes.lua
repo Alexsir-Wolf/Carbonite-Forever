@@ -101,6 +101,9 @@ function Nx.Notes:HandyNotes(mapId)
     map:SetIconTypeChop("!HANDY", true)
     map:SetIconTypeNoDockMinimap("!HANDY", true)
     map:SetIconTypeLevel("!HANDY", 20)
+    -- Fixed size on screen, as on the game's map: growing with the zoom
+    -- they covered the zoomed-in map (#316).
+    if map.SetIconTypeScaleMode then map:SetIconTypeScaleMode("!HANDY", "navigation") end
 
     -- Reuse temp frame instead of creating new ones.
     local tempIcon = getHandyTempFrame()

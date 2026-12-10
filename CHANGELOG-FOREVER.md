@@ -2,6 +2,13 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Ícones do HandyNotes e do Questie:** ficam com o mesmo tamanho na tela em qualquer zoom, como nos próprios addons. Antes cresciam junto com o zoom e cobriam o mapa ampliado. O tamanho continua nos ajustes de cada integração.
+- **Planta da masmorra ao entrar:** se o addon da masmorra ou os dados das rotas demoravam a responder na entrada, a planta não abria e era preciso escolher a masmorra à mão. Agora, com o mapa aberto dentro da instância, o Carbonite procura de novo a cada 2 segundos até reconhecer a masmorra.
+- **Uma rota só na planta:** a planta desenha apenas o caminho principal da rota escolhida. Os caminhos laterais, que pareciam outra rota, aparecem só no editor de rotas.
+
 ## v1.5.11
 
 ### Correções

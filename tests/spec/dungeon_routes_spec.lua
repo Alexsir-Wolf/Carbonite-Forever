@@ -206,6 +206,35 @@ describe("rota curada", function()
         expect(seen.done).toBeNil()
     end)
 
+    it("a planta mostra só os caminhos principais; o editor vê os laterais (#316)", function()
+        local R = load()
+        local route = { stops = { { kind = "boss", floor = 291, x = .9, y = .9 } }, paths = {
+            { kind = "main", floor = 291, t0 = 0, t1 = 1, pts = { .1, .1, .2, .2, .3, .3 } },
+            { kind = "side", floor = 291, pts = { .5, .5, .6, .6 } },
+        } }
+        local function kinds(legs)
+            local k = {}
+            for _, leg in ipairs(legs) do k[leg.kind] = (k[leg.kind] or 0) + 1 end
+            return k
+        end
+        local chart = kinds(R.Legs(route, 291, {}))
+        expect(chart.main).toBe(2)
+        expect(chart.side).toBeNil()
+        local editor = kinds(R.Legs(route, 291, {}, true))
+        expect(editor.side).toBe(1)
+    end)
+
+    it("andar só com caminho lateral: a planta cai nas retas entre os chefes (#316)", function()
+        local R = load()
+        local route = { stops = {
+            { kind = "boss", floor = 292, x = .1, y = .1 },
+            { kind = "boss", floor = 292, x = .4, y = .4 },
+        }, paths = { { kind = "side", floor = 292, pts = { .5, .5, .6, .6 } } } }
+        local legs = R.Legs(route, 292, {})
+        expect(#legs).toBe(1)
+        expect(legs[1].kind).toBe("main")
+    end)
+
     it("todos os chefes mortos: rota toda feita", function()
         local R = load()
         local route = R:ActiveRoute("alcazprison")
