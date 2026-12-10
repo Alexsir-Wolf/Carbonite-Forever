@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.5.11
 
 ### Correções
 - **Dock do minimapa:** os pontos que o RestedXP, o GatherLite e outros addons com a HereBeDragons desenham no minimapa não entram mais no Dock de botões. Antes cada ponto ganhava uma célula, e a grade enchia de ícones; agora eles ficam no minimapa e o Dock mostra só os botões.
