@@ -3625,6 +3625,10 @@ function Nx.Opts:QuickOptsTimer()
     -- one-dialog "quick options" (Version.QuickVer) asked, among others.
     local Assistant = Carbonite.Modules and Carbonite.Modules.Assistant
     if Assistant then
+        -- MapNotes' town icons apart by default, once per character (#329).
+        if Assistant.UngroupMapNotesOnce then
+            pcall(Assistant.UngroupMapNotesOnce, Assistant)
+        end
         Assistant:AutoShow()
     end
 

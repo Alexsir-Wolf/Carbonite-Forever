@@ -47,6 +47,7 @@
 --   Assistant:Skip() / :Finish(openOptions)
 --   Assistant:Integrations()        - { { addon, what, active } } in order
 --   Assistant.UngroupMapNotes()     - turn MapNotes' grouped town icons off
+--   Assistant:UngroupMapNotesOnce() - the same, once per character (login)
 
 local Carbonite = _G.Carbonite
 local L = LibStub("AceLocale-3.0"):GetLocale("Carbonite")
@@ -401,8 +402,30 @@ function Assistant.UngroupMapNotes()
         if ok and on == false then return true end
     end
     if type(set) ~= "function" or not pcall(set, path, false) then return false end
+    -- The open map is drawn again: UpdateIcons reaches HandyNotes only when
+    -- the map it drew changed (DrawMapId, #327).
     local Notes = _G.Nx and _G.Nx.Notes
-    if Notes then Notes.HandyNotesLastMapId = nil end
+    if Notes then
+        Notes.HandyNotesLastMapId = nil
+        Notes.DrawMapId = nil
+    end
+    return true
+end
+
+-- Separate MapNotes icons are the default in every icon mode (#329).
+-- MapNotes keeps its options per character and starts with "MapNotes +" on,
+-- so each character gets the change once, at login; who turns it back on
+-- keeps it. A character without MapNotes is not marked and gets it once
+-- MapNotes is installed.
+function Assistant:UngroupMapNotesOnce()
+    local Nx = _G.Nx
+    local char = Nx and Nx.db and Nx.db.char
+    if type(char) ~= "table" then return false end
+    local mark = char.Assistant
+    if type(mark) == "table" and mark.MapNotesUngrouped then return false end
+    if not Assistant.UngroupMapNotes() then return false end
+    char.Assistant = type(mark) == "table" and mark or {}
+    char.Assistant.MapNotesUngrouped = true
     return true
 end
 
