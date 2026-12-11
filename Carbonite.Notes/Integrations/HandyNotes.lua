@@ -55,6 +55,24 @@ end
 Nx.Notes.HandyNotesLastMapId = nil
 Nx.Notes.HandyNotesLastLevel = nil
 
+-- A plugin's own options (e.g. MapNotes' "MapNotes +", which merges nearby
+-- services into one icon) change its pins and announce it with
+-- HandyNotes_NotifyUpdate. The cache above kept the old pins until the zone
+-- changed (#327): drop it so the next map update rebuilds them.
+local function onHandyNotesUpdate()
+    Nx.Notes.HandyNotesLastMapId = nil
+end
+Nx.Notes.OnHandyNotesUpdate = onHandyNotesUpdate
+do
+    local AceEvent = LibStub and LibStub("AceEvent-3.0", true)
+    if AceEvent then
+        local listener = {}
+        AceEvent:Embed(listener)
+        listener:RegisterMessage("HandyNotes_NotifyUpdate", onHandyNotesUpdate)
+    end
+end
+-- end HandyNotesUpdate
+
 -- Reusable temp frame for tooltip extraction (avoids garbage
 -- collection churn each update).
 local handyTempFrame = nil
