@@ -15,7 +15,7 @@ describe("HandyNotes: atualização ao mudar opção de plugin", function()
                 return target
             end,
         }
-        local Nx = { Notes = { HandyNotesLastMapId = 1411 } }
+        local Nx = { Notes = { HandyNotesLastMapId = 1411, DrawMapId = 1411 } }
         setfenv(chunk, setmetatable({
             Nx = Nx,
             LibStub = function(name, silent)
@@ -33,6 +33,15 @@ describe("HandyNotes: atualização ao mudar opção de plugin", function()
         expect(type(registered.HandyNotes_NotifyUpdate)).toBe("function")
         registered.HandyNotes_NotifyUpdate("HandyNotes_NotifyUpdate", "MapNotes")
         expect(Nx.Notes.HandyNotesLastMapId).toBeNil()
+        -- UpdateIcons sai cedo com o mesmo DrawMapId e não chegaria ao HandyNotes
+        expect(Nx.Notes.DrawMapId).toBeNil()
+    end)
+
+    it("UpdateIcons só chama o HandyNotes depois da checagem de DrawMapId", function()
+        local icons = loader.read("Carbonite.Notes/MapIcons.lua")
+        local check = icons:find("if mapId == self.DrawMapId", 1, true)
+        local call = icons:find("self:HandyNotes(mapId)", 1, true)
+        expect(check ~= nil and call ~= nil and check < call).toBe(true)
     end)
 
     it("sem AceEvent não quebra e mantém o cache", function()

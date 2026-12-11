@@ -58,9 +58,12 @@ Nx.Notes.HandyNotesLastLevel = nil
 -- A plugin's own options (e.g. MapNotes' "MapNotes +", which merges nearby
 -- services into one icon) change its pins and announce it with
 -- HandyNotes_NotifyUpdate. The cache above kept the old pins until the zone
--- changed (#327): drop it so the next map update rebuilds them.
+-- changed (#327): drop it so the next map update rebuilds them. UpdateIcons
+-- only reaches HandyNotes when the map it drew changed (DrawMapId), so that
+-- check is dropped too.
 local function onHandyNotesUpdate()
     Nx.Notes.HandyNotesLastMapId = nil
+    Nx.Notes.DrawMapId = nil
 end
 Nx.Notes.OnHandyNotesUpdate = onHandyNotesUpdate
 do
