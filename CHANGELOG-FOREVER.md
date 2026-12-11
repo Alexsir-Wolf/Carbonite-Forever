@@ -7,6 +7,9 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 ### Melhorias
 - **Ícones do MapNotes separados por padrão:** o MapNotes vem com a opção "MapNotes +", que junta num ícone só os serviços de cada vila. Agora o Carbonite desliga essa opção uma vez em cada personagem, no login, e o mapa mostra um ícone por serviço, no lugar do NPC. Quem preferir o ícone unificado pode religar em `/mno` → Zonas, e a escolha é mantida.
 
+### Correções
+- **Opções dos plugins do HandyNotes:** mudar uma opção de um plugin, como desligar o "MapNotes +" que junta serviços próximos num ícone só, não mudava o mapa do Carbonite até trocar de zona ou dar `/reload`. Agora o mapa se atualiza na hora.
+
 ## v1.5.14
 
 ### Correções
