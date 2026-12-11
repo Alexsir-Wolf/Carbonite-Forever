@@ -439,6 +439,37 @@ describe("assistente: ícones do mapa (#247)", function()
         expect(db.showZoneMapNotesIcons).toBe(false)
     end)
 
+    it("no login desliga o agrupado uma vez por personagem, em qualquer modo de ícones (#329)", function()
+        local A, _, calls = load({ addons = BOTH })
+        local opts, db, log = mapNotes(true)
+        A.MapNotesOptions = function() return opts end
+        calls.env.Nx.db.char = {}
+        calls.env.Nx.Notes = { HandyNotesLastMapId = 1411, DrawMapId = 1411 }
+        expect(A:UngroupMapNotesOnce()).toBe(true)
+        expect(db.showZoneMapNotesIcons).toBe(false)
+        expect(calls.env.Nx.db.char.Assistant.MapNotesUngrouped).toBe(true)
+        expect(calls.env.Nx.Notes.DrawMapId).toBeNil()
+        -- religado pelo jogador: não desliga de novo
+        db.showZoneMapNotesIcons = true
+        expect(A:UngroupMapNotesOnce()).toBe(false)
+        expect(db.showZoneMapNotesIcons).toBe(true)
+        expect(log.full).toBe(1)
+    end)
+
+    it("sem o MapNotes não marca o personagem (#329)", function()
+        local A, _, calls = load({ addons = {} })
+        calls.env.Nx.db.char = {}
+        expect(A:UngroupMapNotesOnce()).toBe(false)
+        expect(calls.env.Nx.db.char.Assistant).toBeNil()
+    end)
+
+    it("as opções chamam o ajuste antes do assistente, protegido (#329)", function()
+        local src = loader.read("Carbonite/Modules/Options/OptionsEngine.lua")
+        local once = src:find("pcall(Assistant.UngroupMapNotesOnce, Assistant)", 1, true)
+        local show = src:find("Assistant:AutoShow()", 1, true)
+        expect(once ~= nil and show ~= nil and once < show).toBe(true)
+    end)
+
     it("sem a tabela de opções do MapNotes, escolher MapNotes não quebra (#306)", function()
         local A, profile = load({ addons = BOTH })
         A.NotesProfile = function() return {} end
