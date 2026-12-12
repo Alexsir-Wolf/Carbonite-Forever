@@ -11,10 +11,10 @@
 --   map still sits at the dungeon entrance, and its icons (city NPCs,
 --   POIs) would otherwise show around the minimap.
 -- * The window title names the instance instead of the fallback world map.
--- * With the window maximized (M), DungeonChart.lua's dungeon map opens by
---   itself when there is one (#103), and DungeonGuide.lua's panel with the
---   boss route takes the right side. The docked window keeps the live
---   minimap alone.
+-- * DungeonChart.lua's dungeon map opens by itself when there is one, in
+--   the maximized window (M, #103) and in the docked one (#334). Maximized,
+--   DungeonGuide.lua's panel with the boss route takes the right side.
+--   Closing the dungeon map leaves the live minimap alone.
 -- * The dungeon map replaces the black cover: same strata as the map, level
 --   above the outdoor icons. The live minimap, one strata above, then goes
 --   small to the bottom left corner, still showing the player's position.

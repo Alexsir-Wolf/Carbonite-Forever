@@ -275,20 +275,25 @@ function DC:Refresh()
     self.Dirty = true
 end
 
+-- Closing the chart counts for the window it was closed in, until another
+-- dungeon: the docked one can keep the live minimap and M the chart.
+local function windowMode()
+    local map = Nx.Map.Maps and Nx.Map.Maps[1]
+    return map and map.IsWindowMaximized and map:IsWindowMaximized() and "max" or "docked"
+end
+
 function DC:Current(src)
     if self.Browse then
         return self.Browse.src == src and self.Browse.value or nil
     end
     if self.Native then return nil end
-    -- Without a game map for the dungeon, the docked window shows the live
-    -- minimap (UnmappedInstance.lua); the maximized one (M) opens the chart
-    -- (#103). The map menu opens it in both.
-    local map = Nx.Map.Maps and Nx.Map.Maps[1]
-    if map and map.UInstViewActive and not (map.IsWindowMaximized and map:IsWindowMaximized()) then
-        return nil
-    end
+    -- The chart opens by itself in the docked window too (#334), not only in
+    -- the maximized one (#103); the live minimap goes to its corner.
     local here = self.Here and self.Here[src]
-    if here and not self.Dismissed and prefs().DungeonChartAuto then return here end
+    if here and not (self.Dismissed and self.Dismissed[windowMode()])
+        and prefs().DungeonChartAuto then
+        return here
+    end
 end
 
 function DC:Open(src, value)
@@ -300,7 +305,8 @@ function DC:Close()
     if self.Browse then
         self.Browse = nil
     else
-        self.Dismissed = true
+        self.Dismissed = self.Dismissed or {}
+        self.Dismissed[windowMode()] = true
     end
     self.Dirty = true
 end

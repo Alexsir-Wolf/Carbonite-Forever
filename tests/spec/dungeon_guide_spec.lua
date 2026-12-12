@@ -201,11 +201,21 @@ describe("DungeonChart: planta do MapUtils e rota", function()
         expect(legs[3].x1).toBe(.2)
     end)
 
-    it("na instância sem mapa abre sozinha só com a janela maximizada", function()
+    it("na instância sem mapa abre sozinha na janela acoplada e na maximizada (#334)", function()
         local map = { UInstViewActive = true, IsWindowMaximized = function(self) return self.max end }
         local DC = loadChart(map)
         DC.Here = { mu = 36 }
         map.max = false
+        expect(DC:Current("mu")).toBe(36)
+        map.max = true
+        expect(DC:Current("mu")).toBe(36)
+    end)
+
+    it("fechar vale só para a janela em que foi fechada (#334)", function()
+        local map = { UInstViewActive = true, max = false, IsWindowMaximized = function(self) return self.max end }
+        local DC = loadChart(map)
+        DC.Here = { mu = 36 }
+        DC:Close()
         expect(DC:Current("mu")).toBeNil()
         map.max = true
         expect(DC:Current("mu")).toBe(36)
