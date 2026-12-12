@@ -248,6 +248,24 @@ describe("navegador: Shortest Path Forever (#222)", function()
         expect(#calls.routes).toBe(1)          -- not sent again
     end)
 
+    it("chegada: a missão continua como destino e o resto sai (#333)", function()
+        local nav, map, calls = spf()
+        local quest = target(2, 10, 20)
+        quest.TargetType = "Q"
+        map.Targets = { target(1, 42, 65), quest }
+        nav:Sync()
+        calls.current, calls.ended = nil, "arrived"
+        calls.subscriber({ ended = true })
+        expect(#map.Targets).toBe(1)
+        expect(map.Targets[1]).toBe(quest)
+        expect(nav:HidesCarbArrow()).toBe(false)    -- Carbonite leads inside the area
+        nav:Sync()
+        expect(#calls.routes).toBe(1)               -- the place reached is not sent again
+        quest.TargetMX = 30                         -- next objective
+        nav:Sync()
+        expect(#calls.routes).toBe(2)
+    end)
+
     it("o próprio Cancel do Carbonite não limpa os destinos", function()
         local nav, map, calls = spf()
         map.Targets = { target(1, 42, 65) }

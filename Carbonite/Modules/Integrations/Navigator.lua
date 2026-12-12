@@ -345,6 +345,18 @@ function Navigator:OnSPFChange()
     local why = api.Ended(self.OWNER)
     if SPF_ENDS[why] then
         state.spfSent, state.handed, state.retry = false, false, false
+        local map = primaryMap()
+        local quests, others = {}, {}
+        for _, tar in ipairs(map and map.Targets or {}) do
+            table.insert(tar.TargetType == "Q" and quests or others, tar)
+        end
+        if why == "arrived" and #quests > 0 then
+            -- A quest stays the destination at its place, as when Carbonite
+            -- leads (MapEngine): without it the route and the area go away.
+            for _, tar in ipairs(others) do removeTarget(tar.UniqueId) end
+            state.sig = signature(map.Targets, Navigator.MAX_STOPS)
+            return
+        end
         clearTargets()
         state.sig = ""
     end
