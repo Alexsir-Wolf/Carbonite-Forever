@@ -15,6 +15,10 @@
 --
 --   BP:Desired()  uiMapID, x, y (0..1) of the target the pin should mark, or nil
 --   BP:Sync()     place, move or clear the pin to match
+--   BP:Yield()    take our pin away before another guide uses the waypoint
+--
+-- With Shortest Path Forever guiding (Navigator.lua) the waypoint is SPF's:
+-- no pin is placed, and the ones SPF puts down are not the player's (#333).
 
 local Carbonite = _G.Carbonite
 local Nx = _G.Nx
@@ -59,6 +63,11 @@ end
 local function Blocked()
     local worldMap = _G.WorldMapFrame
     return InCombatLockdown() or (worldMap and worldMap:IsShown())
+end
+
+local function navigator()
+    local integrations = Carbonite.Modules.Integrations
+    return integrations and integrations.Navigator
 end
 
 -- The user waypoint listener takes the waypoint now in place as already seen.
@@ -130,9 +139,12 @@ local function StillOurs()
 end
 
 -- Whether the user waypoint in place now is the pin this module put down
--- (SuperTrack.lua then does not take it for one the player dropped).
+-- (SuperTrack.lua then does not take it for one the player dropped),
+-- or the one Shortest Path Forever moves along the route Carbonite gave it.
 function BP:OwnsWaypoint()
     if setting then return true end
+    local nav = navigator()
+    if nav and nav:OwnsWaypoint() then return true end
     return Available() and StillOurs() or false
 end
 
@@ -150,10 +162,21 @@ local function Clear()
     end
 end
 
+function BP:Yield()
+    if Available() and not Blocked() then Clear() end
+end
+
 function BP:Sync()
     if not Available() or Blocked() then return end
+    local nav = navigator()
+    if nav and nav:TakesWaypoint() then
+        -- Forgotten, not cleared: the waypoint in place may be SPF's by now.
+        placed, seen = nil, nil
+        return
+    end
     local mapId, x, y
-    if Enabled() then mapId, x, y = self:Desired() end
+    -- SPF makes a route to any new pin: ours would bring a second one.
+    if Enabled() and not (nav and nav:SPFRoutesPins()) then mapId, x, y = self:Desired() end
     if not mapId then
         Clear()
         return

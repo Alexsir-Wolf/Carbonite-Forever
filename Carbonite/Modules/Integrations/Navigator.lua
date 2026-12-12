@@ -10,7 +10,9 @@
 --   tomtom     the current destination becomes a TomTom waypoint and TomTom's
 --              arrow leads; Carbonite still draws its route line.
 --   spf        the destinations go to ShortestPathForever.API.NavigateRoute;
---              SPF plans by time and guides with its own arrow and line.
+--              SPF plans by time and guides with its own arrow and 3D
+--              waypoint. It draws its line only on the game's map and the
+--              minimap, so Carbonite's map draws SPF's journey (#333).
 --
 -- The global TomTom is set at load time, so a new choice takes a reload.
 -- A saved choice whose addon is no longer enabled falls back to carbonite.
@@ -24,7 +26,13 @@
 --   Navigator:SPFApi()           SPF's API table when usable, else nil
 --   Navigator:ShouldEmulateTomTom()
 --   Navigator:HidesCarbArrow()   another addon leads the current destination
---   Navigator:HidesCarbRoute()   SPF leads: no Carbonite path or trail
+--   Navigator:SPFLeads()         SPF leads the current destinations
+--   Navigator:SPFJourney()       its legs to the current stop and that stop's
+--                                Carbonite target, or nil when not ready
+--   Navigator:TakesWaypoint()    SPF is to guide: the 3D waypoint is not ours
+--   Navigator:OwnsWaypoint()     the 3D waypoint now in place is SPF's
+--   Navigator:SPFDrawsMinimap()  SPF leads and draws its line on the minimap
+--   Navigator:SPFRoutesPins()    SPF would start a route of its own to a pin
 --   Navigator:Sync()             hand the destinations over (ticker)
 --   Navigator:Start()            start the ticker when another addon guides
 
@@ -166,6 +174,9 @@ local state = {
     tomUid = nil,     -- TomTom waypoint made for the current destination
     tomTarget = nil,  -- UniqueId of the Carbonite target it stands for
     spfSent = false,  -- SPF has a journey owned by Carbonite
+    spfStops = nil,   -- the Carbonite target of each stop handed over
+    sending = false,  -- inside NavigateRoute: waypoint events are SPF's
+    refused = false,  -- SPF refused the last route: Carbonite guides
     retry = false,    -- SPF refused in combat: send again after it
     warned = false,   -- refusal message already shown
 }
@@ -175,8 +186,52 @@ function Navigator:HidesCarbArrow()
     return state.handed and true or false
 end
 
-function Navigator:HidesCarbRoute()
+function Navigator:SPFLeads()
     return state.handed and state.guide == "spf" or false
+end
+
+-- SPF's journey as it guides now: the legs from the current one to the stop
+-- under way ({ mode, text, from, to }) and that stop's Carbonite target. Nil
+-- while SPF does not lead, is still planning or leads someone else's route.
+function Navigator:SPFJourney()
+    if not self:SPFLeads() then return nil end
+    local api = self:SPFApi()
+    if not api or type(api.Journey) ~= "function" or type(api.CurrentStop) ~= "function" then
+        return nil
+    end
+    local ok, journey = pcall(api.Journey)
+    if not ok or type(journey) ~= "table" or journey.owner ~= self.OWNER
+        or type(journey.legs) ~= "table" or #journey.legs == 0 then
+        return nil
+    end
+    local okStop, stop = pcall(api.CurrentStop, self.OWNER)
+    local target = okStop and stop and state.spfStops and state.spfStops[stop]
+    if not target then return nil end
+    return journey.legs, target
+end
+
+-- The client has one user waypoint, and SPF moves it along its journey.
+function Navigator:TakesWaypoint()
+    return self:Active() == "spf" and self:SPFApi() ~= nil and not state.refused
+end
+
+function Navigator:OwnsWaypoint()
+    return state.sending or self:SPFLeads()
+end
+
+-- One route at a time: SPF's options, read from its saved table (on unless
+-- turned off, as in its Core.lua).
+local function spfOption(name)
+    local db = _G.ShortestPathForeverDB
+    return type(db) ~= "table" or db[name] ~= false
+end
+
+function Navigator:SPFDrawsMinimap()
+    return self:SPFLeads() and spfOption("minimapLine")
+end
+
+function Navigator:SPFRoutesPins()
+    return self:SPFEnabled() and spfOption("journey") and spfOption("mapPinRoutes")
 end
 
 local function primaryMap()
@@ -307,6 +362,18 @@ function Navigator:OnSPFChange()
     local why = api.Ended(self.OWNER)
     if SPF_ENDS[why] then
         state.spfSent, state.handed, state.retry = false, false, false
+        local map = primaryMap()
+        local quests, others = {}, {}
+        for _, tar in ipairs(map and map.Targets or {}) do
+            table.insert(tar.TargetType == "Q" and quests or others, tar)
+        end
+        if why == "arrived" and #quests > 0 then
+            -- A quest stays the destination at its place, as when Carbonite
+            -- leads (MapEngine): without it the route and the area go away.
+            for _, tar in ipairs(others) do removeTarget(tar.UniqueId) end
+            state.sig = signature(map.Targets, Navigator.MAX_STOPS)
+            return
+        end
         clearTargets()
         state.sig = ""
     end
@@ -333,30 +400,38 @@ local function spfSync(map, targets)
 
     if #targets == 0 then
         spfCancel()
-        state.handed = false
+        state.handed, state.refused = false, false
         return
     end
 
-    local stops = {}
+    local stops, stopTargets = {}, {}
     for i = 1, math.min(#targets, Navigator.MAX_STOPS) do
         local tar = targets[i]
         local m, x, y = placeOf(map, tar)
         if m then
             stops[#stops + 1] = { map = m, x = x, y = y, title = tar.TargetName }
+            stopTargets[#stops] = tar
         end
     end
     if #stops == 0 then
         spfCancel()
-        state.handed = false
+        state.handed, state.refused = false, true
         return
     end
 
+    -- Carbonite's own 3D pin goes first: SPF keeps the waypoint it finds and
+    -- puts it back when the journey ends.
+    local pin = Carbonite.Modules.Map and Carbonite.Modules.Map.BlizzardPin
+    if pin and pin.Yield then pin:Yield() end
+    state.sending = true
     local ok, accepted = pcall(api.NavigateRoute, Navigator.OWNER, stops)
+    state.sending = false
     if ok and accepted == true then
-        state.spfSent, state.handed = true, true
+        state.spfSent, state.handed, state.refused = true, true, false
+        state.spfStops = stopTargets
         return
     end
-    state.handed = false
+    state.handed, state.refused = false, true
     if combat then
         state.retry = true
     elseif not state.warned then
@@ -374,6 +449,7 @@ function Navigator:Release()
     if state.guide == "tomtom" then tomRemove() end
     if state.guide == "spf" then spfCancel() end
     state.guide, state.sig, state.handed, state.retry = nil, nil, false, false
+    state.refused = false
 end
 
 function Navigator:Sync()

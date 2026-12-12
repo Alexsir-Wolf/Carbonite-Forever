@@ -3437,7 +3437,8 @@ function Nx.Map:MinimapSyncBreadcrumbFrame(frame, minimapLevel)
         return false
     end
 
-    if not self:MinimapIsVisibleSurface() then
+    -- SPF draws its own line on the minimap: ours stays under it (#333).
+    if self.SPFMinimapLine or not self:MinimapIsVisibleSurface() then
         if frame.NxBreadcrumbRaised then
             local strata = self.Frm and self.Frm:GetFrameStrata()
             if strata and frame:GetFrameStrata() ~= strata then
@@ -7040,7 +7041,7 @@ function Nx.Map:Update (elapsed)
     end
     -- Cover and title around the live minimap of an unmapped instance
     -- (UnmappedInstance.lua); hides itself everywhere else. Runs before
-    -- DungeonChart:Update, which here opens only in the maximized window.
+    -- DungeonChart:Update.
     if self.UpdateUnmappedInstanceView then
         self:UpdateUnmappedInstanceView()
     end
@@ -9609,12 +9610,30 @@ function Nx.Map:CalcTracking()
     local tr = {}
     self.Tracking = tr
 
-    -- Shortest Path Forever plans and draws the route (#222): Carbonite keeps
-    -- only its destinations, for their pins and the arrival check.
+    -- Shortest Path Forever leads (#222): its journey is the only route
+    -- (#333). Other stops, and all of them until its plan is ready, show
+    -- their marker without a path of Carbonite's.
     local Navigator = Carbonite.Modules.Integrations and Carbonite.Modules.Integrations.Navigator
-    if Navigator and Navigator:HidesCarbRoute() then
+    local spfLeads = Navigator and Navigator:SPFLeads()
+    local spfSteps, spfStop
+    self.SPFMinimapLine = spfLeads and Navigator:SPFDrawsMinimap() or nil
+    if spfLeads then
+        spfSteps, spfStop = self:SPFSteps(Navigator)
         for _, tar in ipairs(self.Targets) do
-            tinsert(tr, tar)
+            if spfSteps and tar == spfStop then
+                -- Stops SPF already passed leave the line.
+                wipe(tr)
+                for _, entry in ipairs(spfSteps) do
+                    tinsert(tr, entry)
+                end
+                tinsert(tr, tar)
+            else
+                tinsert(tr, setmetatable({ Mode = "T" }, { __index = tar, __newindex = tar }))
+            end
+        end
+        local ground = Carbonite.Modules.Map.GroundRoute
+        if spfSteps and ground then
+            self.Tracking = ground:Expand(self, tr)
         end
         return
     end
@@ -9670,6 +9689,47 @@ function Nx.Map:CalcTracking()
         self.Tracking = ground:Expand(self, tr)
     end
 end
+
+---
+-- Shortest Path Forever's journey as tracking entries (#333): one per leg up
+-- to the stop under way, whose own entry is the Carbonite target. Walking
+-- legs get their bends from GroundRoute like any other. A teleport or portal
+-- jump ("T") draws no trail; the other rides are drawn like a flight ("F").
+-- @param navigator  Integrations.Navigator
+-- @return entries, target of the stop under way; nil when SPF has no plan yet
+--
+function Nx.Map:SPFSteps(navigator)
+    local legs, tar = navigator:SPFJourney()
+    local ground = Carbonite.Modules.Map.GroundRoute
+    if not legs or not ground then
+        return nil
+    end
+    local jump = { teleport = true, portal = true, passage = true }
+    local maps = { tar.MapId, self:GetDisplayableMapForPlayer() }
+    local out = {}
+    for n, leg in ipairs(legs) do
+        local walk = leg.mode == "walk"
+        -- The last walk ends on the target itself.
+        if not (walk and n == #legs) then
+            local mapId, x, y = ground:PlaceToWorld(leg.to, maps)
+            if mapId then
+                local after = legs[n + 1]
+                tinsert(out, {
+                    Mode = not walk and (jump[leg.mode] and "T" or "F") or nil,
+                    TargetType = tar.TargetType,
+                    TargetName = leg.text or tar.TargetName,
+                    TargetTex = (leg.mode == "flight" or after and after.mode == "flight")
+                        and "Interface\\AddOns\\Carbonite\\Gfx\\Ability_mount_wyvern_01" or nil,
+                    MapId = mapId,
+                    TargetMX = x, TargetMY = y,
+                    TargetX1 = x, TargetY1 = y, TargetX2 = x, TargetY2 = y,
+                })
+            end
+        end
+    end
+    return out, tar
+end
+-- end SPFSteps
 
 ---
 -- The flight's landing as the first stop of the route (#323): no path is
@@ -9829,12 +9889,6 @@ function Nx.Map:DrawTracking(srcX, srcY, dstX, dstY, mode, target)
 
         -- The hearthstone or teleport jump (#37) is not travelled: no trail.
         if mode == "T" then
-            return
-        end
-
-        -- Shortest Path Forever draws its own route line (#222).
-        local Navigator = Carbonite.Modules.Integrations and Carbonite.Modules.Integrations.Navigator
-        if Navigator and Navigator:HidesCarbRoute() then
             return
         end
 
