@@ -205,6 +205,19 @@ describe("navegador: Shortest Path Forever (#222)", function()
         expect(nav:OwnsWaypoint()).toBe(true)
     end)
 
+    it("uma rota só: linha do minimapa e pinos conforme as opções do SPF (#333)", function()
+        local nav, map, _, env = spf({ enabled = { ShortestPathForever = true } })
+        expect(nav:SPFDrawsMinimap()).toBe(false)   -- not leading yet
+        map.Targets = { target(1, 42, 65) }
+        nav:Sync()
+        expect(nav:SPFDrawsMinimap()).toBe(true)
+        expect(nav:SPFRoutesPins()).toBe(true)
+        env.ShortestPathForeverDB = { minimapLine = false, mapPinRoutes = false }
+        expect(nav:SPFDrawsMinimap()).toBe(false)
+        expect(nav:SPFRoutesPins()).toBe(false)
+        expect(load({}):SPFRoutesPins()).toBe(false)
+    end)
+
     it("recusado, o waypoint 3D volta a ser do Carbonite (#333)", function()
         local nav, map = spf({ refuse = true })
         map.Targets = { target(1, 42, 65) }

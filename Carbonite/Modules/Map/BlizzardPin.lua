@@ -175,7 +175,8 @@ function BP:Sync()
         return
     end
     local mapId, x, y
-    if Enabled() then mapId, x, y = self:Desired() end
+    -- SPF makes a route to any new pin: ours would bring a second one.
+    if Enabled() and not (nav and nav:SPFRoutesPins()) then mapId, x, y = self:Desired() end
     if not mapId then
         Clear()
         return

@@ -182,6 +182,22 @@ describe("pino 3D: eventos do próprio pino", function()
 end)
 
 describe("pino 3D: com o Shortest Path Forever guiando (#333)", function()
+    it("com o Carbonite guiando, não põe pino que viraria outra rota no SPF", function()
+        local BP, map, state, env = load()
+        local routes = true
+        env.Carbonite.Modules.Integrations = { Navigator = {
+            TakesWaypoint = function() return false end,
+            OwnsWaypoint = function() return false end,
+            SPFRoutesPins = function() return routes end,
+        } }
+        map.Targets[1] = target(1429, 42, 65)
+        BP:Sync()
+        expect(state.sets).toBe(0)
+        routes = false
+        BP:Sync()
+        expect(state.sets).toBe(1)
+    end)
+
     it("cede o waypoint, não põe outro e não apaga o do SPF", function()
         local BP, map, state, env = load()
         map.Targets[1] = target(1429, 42, 65)

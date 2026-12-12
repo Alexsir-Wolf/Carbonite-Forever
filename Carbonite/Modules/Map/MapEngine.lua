@@ -3437,7 +3437,8 @@ function Nx.Map:MinimapSyncBreadcrumbFrame(frame, minimapLevel)
         return false
     end
 
-    if not self:MinimapIsVisibleSurface() then
+    -- SPF draws its own line on the minimap: ours stays under it (#333).
+    if self.SPFMinimapLine or not self:MinimapIsVisibleSurface() then
         if frame.NxBreadcrumbRaised then
             local strata = self.Frm and self.Frm:GetFrameStrata()
             if strata and frame:GetFrameStrata() ~= strata then
@@ -9609,13 +9610,32 @@ function Nx.Map:CalcTracking()
     local tr = {}
     self.Tracking = tr
 
-    -- Shortest Path Forever leads (#222): its journey is the route up to the
-    -- stop under way (#333). Until its plan is ready, Carbonite's path shows.
+    -- Shortest Path Forever leads (#222): its journey is the only route
+    -- (#333). Other stops, and all of them until its plan is ready, show
+    -- their marker without a path of Carbonite's.
     local Navigator = Carbonite.Modules.Integrations and Carbonite.Modules.Integrations.Navigator
     local spfLeads = Navigator and Navigator:SPFLeads()
     local spfSteps, spfStop
+    self.SPFMinimapLine = spfLeads and Navigator:SPFDrawsMinimap() or nil
     if spfLeads then
         spfSteps, spfStop = self:SPFSteps(Navigator)
+        for _, tar in ipairs(self.Targets) do
+            if spfSteps and tar == spfStop then
+                -- Stops SPF already passed leave the line.
+                wipe(tr)
+                for _, entry in ipairs(spfSteps) do
+                    tinsert(tr, entry)
+                end
+                tinsert(tr, tar)
+            else
+                tinsert(tr, setmetatable({ Mode = "T" }, { __index = tar, __newindex = tar }))
+            end
+        end
+        local ground = Carbonite.Modules.Map.GroundRoute
+        if spfSteps and ground then
+            self.Tracking = ground:Expand(self, tr)
+        end
+        return
     end
 
     local srcX = self.PlyrX
@@ -9630,12 +9650,12 @@ function Nx.Map:CalcTracking()
     -- From the player, the route may start with the hearthstone or a mage
     -- teleport when that arrives sooner (#37).
     local Teleports = Carbonite.Modules.Travel and Carbonite.Modules.Travel.Teleports
-    local canTeleport = not spfLeads and Teleports and Travel and Travel.MakePath
+    local canTeleport = Teleports and Travel and Travel.MakePath
         and Nx.db.profile.Map.RouteUse and not UnitOnTaxi("player")
         and not IsInInstance()
 
     -- On a flight the route runs to the landing first (#323).
-    local landing = not spfSteps and self:TaxiLanding(self.Targets[1])
+    local landing = self:TaxiLanding(self.Targets[1])
     if landing then
         tinsert(tr, landing)
         srcX, srcY = landing.TargetMX, landing.TargetMY
@@ -9645,13 +9665,7 @@ function Nx.Map:CalcTracking()
         local plan = n == 1 and canTeleport and Teleports:Plan(
             function(...) return Travel:MakePath(...) end,
             srcMapId, srcX, srcY, tar.MapId, tar.TargetMX, tar.TargetMY, tar.TargetType)
-        if spfSteps and tar == spfStop then
-            -- Stops SPF already passed leave the line.
-            wipe(tr)
-            for _, entry in ipairs(spfSteps) do
-                tinsert(tr, entry)
-            end
-        elseif plan then
+        if plan then
             for _, entry in ipairs(plan) do
                 tinsert(tr, entry)
             end

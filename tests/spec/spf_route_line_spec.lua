@@ -32,6 +32,7 @@ describe("linha do mapa com o Shortest Path Forever guiando", function()
             },
             Integrations = { Navigator = {
                 SPFLeads = function() return true end,
+                SPFDrawsMinimap = function() return true end,
                 SPFJourney = function() if journey then return journey.legs, journey.target end end,
             } },
         } }
@@ -61,7 +62,10 @@ describe("linha do mapa com o Shortest Path Forever guiando", function()
         expect(map.Tracking[1].Mode).toBeNil()
         expect(map.Tracking[2].Mode).toBe("F")
         expect(map.Tracking[2].TargetMX).toBe(80)
-        expect(built[#built]).toBe(95)              -- later stops: Carbonite's own path
+        expect(map.SPFMinimapLine).toBe(true)
+        expect(#built).toBe(0)                      -- no path of Carbonite's mixed in
+        expect(map.Tracking[4].Mode).toBe("T")      -- later stop: marker, no trail
+        expect(C.Mode).toBeNil()
     end)
 
     it("teleporte não desenha trilha; etapa sem lugar conhecido é pulada", function()
@@ -77,11 +81,16 @@ describe("linha do mapa com o Shortest Path Forever guiando", function()
         expect(map.Tracking[2]).toBe(A)
     end)
 
-    it("sem plano do SPF ainda, usa o caminho do Carbonite", function()
+    it("sem plano do SPF ainda, só o marcador: nenhuma rota do Carbonite", function()
         local map, built = load(nil)
         map.Targets = { A }
         map:CalcTracking()
-        expect(#built).toBe(1)
-        expect(map.Tracking[1]).toBe(A)
+        expect(#built).toBe(0)
+        expect(#map.Tracking).toBe(1)
+        expect(map.Tracking[1].Mode).toBe("T")
+        expect(map.Tracking[1].TargetMX).toBe(10)
+        map.Tracking[1].dist = 5                    -- the target list reads it
+        expect(A.dist).toBe(5)
+        A.dist = nil
     end)
 end)

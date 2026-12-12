@@ -31,6 +31,8 @@
 --                                Carbonite target, or nil when not ready
 --   Navigator:TakesWaypoint()    SPF is to guide: the 3D waypoint is not ours
 --   Navigator:OwnsWaypoint()     the 3D waypoint now in place is SPF's
+--   Navigator:SPFDrawsMinimap()  SPF leads and draws its line on the minimap
+--   Navigator:SPFRoutesPins()    SPF would start a route of its own to a pin
 --   Navigator:Sync()             hand the destinations over (ticker)
 --   Navigator:Start()            start the ticker when another addon guides
 
@@ -215,6 +217,21 @@ end
 
 function Navigator:OwnsWaypoint()
     return state.sending or self:SPFLeads()
+end
+
+-- One route at a time: SPF's options, read from its saved table (on unless
+-- turned off, as in its Core.lua).
+local function spfOption(name)
+    local db = _G.ShortestPathForeverDB
+    return type(db) ~= "table" or db[name] ~= false
+end
+
+function Navigator:SPFDrawsMinimap()
+    return self:SPFLeads() and spfOption("minimapLine")
+end
+
+function Navigator:SPFRoutesPins()
+    return self:SPFEnabled() and spfOption("journey") and spfOption("mapPinRoutes")
 end
 
 local function primaryMap()
