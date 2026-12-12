@@ -7,6 +7,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 ### Correções
 - **Ícones do RareScanner:** ficam com o mesmo tamanho na tela em qualquer zoom, como os do HandyNotes e do Questie. O tamanho continua nos ajustes da integração.
 - **Shortest Path Forever como guia:** o mapa do Carbonite volta a mostrar a linha da rota, com as etapas planejadas pelo Shortest Path Forever. O waypoint 3D fica só com ele, e os destinos do Carbonite não mudam mais sozinhos nas rotas com várias paradas. A missão também não perde mais o destino e a área no mapa quando o Shortest Path Forever encerra, troca ou conclui a rota.
+- **Destino da missão:** quando resta um só objetivo e o ponto do jogo está mais perto que o do catálogo, a rota vai até ele. Nas zonas novas, ela podia levar para fora da área da missão.
 - **Planta da masmorra na janela acoplada:** a planta abre sozinha também com o mapa acoplado, não só com o mapa maximizado (M), e o minimapa ao vivo fica no canto. Para voltar ao minimapa grande, feche a planta; isso vale só para aquela janela, até a próxima masmorra.
 
 ## v1.5.15
