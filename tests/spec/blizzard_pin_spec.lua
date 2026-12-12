@@ -180,3 +180,25 @@ describe("pino 3D: eventos do próprio pino", function()
         expect(BP:OwnsWaypoint()).toBe(true)
     end)
 end)
+
+describe("pino 3D: com o Shortest Path Forever guiando (#333)", function()
+    it("cede o waypoint, não põe outro e não apaga o do SPF", function()
+        local BP, map, state, env = load()
+        map.Targets[1] = target(1429, 42, 65)
+        BP:Sync()
+        BP:Yield()
+        expect(state.clears).toBe(1)
+        env.Carbonite.Modules.Integrations = { Navigator = {
+            TakesWaypoint = function() return true end,
+            OwnsWaypoint = function() return true end,
+        } }
+        state.waypoint = { uiMapID = 1429, position = { x = 0.3, y = 0.3 } }
+        BP:Sync()
+        map.Targets[1] = nil
+        BP:Sync()
+        expect(state.sets).toBe(1)
+        expect(state.clears).toBe(1)
+        expect(state.waypoint.position.x).toBe(0.3)
+        expect(BP:OwnsWaypoint()).toBe(true)        -- not a pin the player dropped
+    end)
+end)

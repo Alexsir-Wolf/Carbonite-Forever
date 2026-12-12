@@ -37,7 +37,7 @@ describe("rota no voo passa pelo pouso", function()
     end)
 
     it("CalcTracking põe o pouso antes dos alvos e parte dele", function()
-        local a = src:find("local landing = self:TaxiLanding(self.Targets[1])", 1, true)
+        local a = src:find("local landing = not spfSteps and self:TaxiLanding(self.Targets[1])", 1, true)
         local b = src:find("srcX, srcY = landing.TargetMX, landing.TargetMY", 1, true)
         local loop = src:find("for n, tar in ipairs(self.Targets) do", a or 1, true)
         expect(a ~= nil and b ~= nil and loop ~= nil and a < b and b < loop).toBe(true)
