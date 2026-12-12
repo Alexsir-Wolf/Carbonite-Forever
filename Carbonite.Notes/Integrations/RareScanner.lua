@@ -375,6 +375,8 @@ function Nx.Notes:RareScanner(mapId)
     map:SetIconTypeChop("!RSR", true)
     map:SetIconTypeNoDockMinimap("!RSR", true)
     map:SetIconTypeLevel("!RSR", 20)
+    -- Fixed size on screen, like the HandyNotes and Questie icons (#316, #332).
+    if map.SetIconTypeScaleMode then map:SetIconTypeScaleMode("!RSR", "navigation") end
 
     for _, e in ipairs(entries) do
         local wx, wy = Nx.Map:GetWorldPos(e.mapId, e.nx * 100, e.ny * 100)
