@@ -326,6 +326,27 @@ local function reproject(p, maps)
     return firstMap, firstX, firstY
 end
 
+-- A place SPF names (uiMapID and 0-1 fractions) -> the map it is placed on
+-- and its Carbonite world point; nil when no map places it.
+function GroundRoute:PlaceToWorld(p, maps)
+    local c = coords()
+    if not c or type(p) ~= "table" or not (p.map and p.x and p.y) then
+        return nil
+    end
+    local mapId, x, y = p.map, p.x, p.y
+    if c.HasMap and not c:HasMap(mapId) then
+        mapId, x, y = reproject(p, maps or {})
+    end
+    if not mapId then
+        return nil
+    end
+    local wx, wy = c:WorldFromZone(mapId, x * 100, y * 100)
+    if not wx then
+        return nil
+    end
+    return mapId, wx, wy
+end
+
 local function spfToWorld(waypoints, legMaps)
     local c = coords()
     if not c then

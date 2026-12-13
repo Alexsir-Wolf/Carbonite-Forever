@@ -54,12 +54,14 @@ local function load(opts)
             version = opts.spfVersion or 2,
             NavigateRoute = function(owner, stops)
                 calls.routes[#calls.routes + 1] = { owner = owner, stops = stops }
+                if calls.onRoute then calls.onRoute() end
                 if opts.refuse then return false end
                 calls.current = 1
                 return true
             end,
             Cancel = function(owner) calls.cancels = calls.cancels + 1; calls.current = nil; return owner == "Carbonite" end,
             CurrentStop = function() return calls.current end,
+            Journey = function() return calls.journey end,
             Ended = function() return calls.ended end,
             Subscribe = function(cb) calls.subscriber = cb; return function() end end,
         }
@@ -129,7 +131,7 @@ describe("navegador: TomTom (#223)", function()
         expect(calls.added[1][4].title).toBe("Alvo 1")
         expect(calls.added[1][4].from).toBe("Carbonite")
         expect(nav:HidesCarbArrow()).toBe(true)
-        expect(nav:HidesCarbRoute()).toBe(false)
+        expect(nav:SPFLeads()).toBe(false)
         nav:Sync()
         expect(#calls.added).toBe(1)          -- nothing changed, nothing sent
     end)
@@ -175,7 +177,56 @@ describe("navegador: Shortest Path Forever (#222)", function()
         return load(opts)
     end
 
-    it("manda os destinos em ordem para NavigateRoute e esconde seta e linha do Carbonite", function()
+    it("entrega a jornada do SPF e o destino da parada atual (#333)", function()
+        local nav, map, calls = spf()
+        expect(nav:SPFJourney()).toBeNil()
+        map.Targets = { target(1, 42, 65), target(2, 10, 20) }
+        nav:Sync()
+        expect(nav:SPFJourney()).toBeNil()          -- still planning
+        calls.journey = { owner = "Carbonite", legs = { { mode = "walk" } } }
+        calls.current = 2
+        local legs, tar = nav:SPFJourney()
+        expect(#legs).toBe(1)
+        expect(tar.UniqueId).toBe(2)
+        calls.journey.owner = "RestedXP"            -- someone else's route
+        expect(nav:SPFJourney()).toBeNil()
+    end)
+
+    it("o waypoint 3D é do SPF enquanto ele guia, e o pino do Carbonite sai antes (#333)", function()
+        local nav, map, calls, env = spf()
+        local order = {}
+        env.Carbonite.Modules.Map.BlizzardPin = { Yield = function() order[#order + 1] = "yield" end }
+        calls.onRoute = function() order[#order + 1] = nav:OwnsWaypoint() and "rota" or "?" end
+        expect(nav:TakesWaypoint()).toBe(true)
+        expect(nav:OwnsWaypoint()).toBe(false)
+        map.Targets = { target(1, 42, 65) }
+        nav:Sync()
+        expect(table.concat(order, ",")).toBe("yield,rota")
+        expect(nav:OwnsWaypoint()).toBe(true)
+    end)
+
+    it("uma rota só: linha do minimapa e pinos conforme as opções do SPF (#333)", function()
+        local nav, map, _, env = spf({ enabled = { ShortestPathForever = true } })
+        expect(nav:SPFDrawsMinimap()).toBe(false)   -- not leading yet
+        map.Targets = { target(1, 42, 65) }
+        nav:Sync()
+        expect(nav:SPFDrawsMinimap()).toBe(true)
+        expect(nav:SPFRoutesPins()).toBe(true)
+        env.ShortestPathForeverDB = { minimapLine = false, mapPinRoutes = false }
+        expect(nav:SPFDrawsMinimap()).toBe(false)
+        expect(nav:SPFRoutesPins()).toBe(false)
+        expect(load({}):SPFRoutesPins()).toBe(false)
+    end)
+
+    it("recusado, o waypoint 3D volta a ser do Carbonite (#333)", function()
+        local nav, map = spf({ refuse = true })
+        map.Targets = { target(1, 42, 65) }
+        nav:Sync()
+        expect(nav:TakesWaypoint()).toBe(false)
+        expect(nav:OwnsWaypoint()).toBe(false)
+    end)
+
+    it("manda os destinos em ordem para NavigateRoute e esconde a seta do Carbonite", function()
         local nav, map, calls = spf()
         map.Targets = { target(1, 42, 65), target(2, 10, 20) }
         nav:Sync()
@@ -185,7 +236,7 @@ describe("navegador: Shortest Path Forever (#222)", function()
         expect(calls.routes[1].stops[2].title).toBe("Alvo 2")
         expect(math.abs(calls.routes[1].stops[2].y - 0.2) < 1e-9).toBe(true)
         expect(nav:HidesCarbArrow()).toBe(true)
-        expect(nav:HidesCarbRoute()).toBe(true)
+        expect(nav:SPFLeads()).toBe(true)
     end)
 
     it("limpar os destinos no Carbonite cancela a jornada no SPF", function()
@@ -195,7 +246,7 @@ describe("navegador: Shortest Path Forever (#222)", function()
         map.Targets = {}
         nav:Sync()
         expect(calls.cancels).toBe(1)
-        expect(nav:HidesCarbRoute()).toBe(false)
+        expect(nav:SPFLeads()).toBe(false)
     end)
 
     it("jornada encerrada no SPF (limpa, chegou, substituída) limpa os destinos do Carbonite", function()
@@ -208,6 +259,24 @@ describe("navegador: Shortest Path Forever (#222)", function()
         expect(nav:HidesCarbArrow()).toBe(false)
         nav:Sync()
         expect(#calls.routes).toBe(1)          -- not sent again
+    end)
+
+    it("chegada: a missão continua como destino e o resto sai (#333)", function()
+        local nav, map, calls = spf()
+        local quest = target(2, 10, 20)
+        quest.TargetType = "Q"
+        map.Targets = { target(1, 42, 65), quest }
+        nav:Sync()
+        calls.current, calls.ended = nil, "arrived"
+        calls.subscriber({ ended = true })
+        expect(#map.Targets).toBe(1)
+        expect(map.Targets[1]).toBe(quest)
+        expect(nav:HidesCarbArrow()).toBe(false)    -- Carbonite leads inside the area
+        nav:Sync()
+        expect(#calls.routes).toBe(1)               -- the place reached is not sent again
+        quest.TargetMX = 30                         -- next objective
+        nav:Sync()
+        expect(#calls.routes).toBe(2)
     end)
 
     it("o próprio Cancel do Carbonite não limpa os destinos", function()
@@ -262,8 +331,10 @@ describe("navegador: ligação no Carbonite", function()
         local hud = loader.read("Carbonite/Modules/HUD/HUDEngine.lua")
         expect(hud:find("and not navigatorLeads()", 1, true) ~= nil).toBe(true)
         local engine = loader.read("Carbonite/Modules/Map/MapEngine.lua")
-        local _, count = engine:gsub("Navigator:HidesCarbRoute%(%)", "")
-        expect(count).toBe(2)
+        -- The line stays on Carbonite's map when SPF leads (#333).
+        local _, count = engine:gsub("Navigator:SPFLeads%(%)", "")
+        expect(count).toBe(1)
+        expect(engine:find("spfSteps, spfStop = self:SPFSteps(Navigator)", 1, true) ~= nil).toBe(true)
     end)
 
     it("TomTom real é o addon, não o global (que pode ser o shim do SPF)", function()

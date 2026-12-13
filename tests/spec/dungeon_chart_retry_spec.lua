@@ -76,6 +76,8 @@ describe("Ícones do HandyNotes e do Questie com tamanho fixo na tela", function
         expect(handy:find('map:SetIconTypeScaleMode("!HANDY", "navigation")', 1, true) ~= nil).toBe(true)
         expect(questie:find('map:SetIconTypeScaleMode("!QUE", "navigation")', 1, true) ~= nil).toBe(true)
         expect(questie:find('map:SetIconTypeScaleMode("!QUE_T", "navigation")', 1, true) ~= nil).toBe(true)
+        local rare = loader.read("Carbonite.Notes/Integrations/RareScanner.lua")   -- #332
+        expect(rare:find('map:SetIconTypeScaleMode("!RSR", "navigation")', 1, true) ~= nil).toBe(true)
     end)
 
     it("IconTypes grava o modo na classe e o Renderer o respeita", function()

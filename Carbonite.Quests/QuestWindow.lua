@@ -663,7 +663,8 @@ function Nx.Quest.List:Open()
 
                 -- Setting the same id that's already active -> toggle off.
                 if qID == Nx.Quest._stLastSet
-                   and qID == (Nx.Quest.ActiveQID or 0) then
+                   and qID == (Nx.Quest.ActiveQID or 0)
+                   and not Nx.Quest:IsSPFGivingBack() then
                     Nx.Quest:ToggleOffActive(qID)
                 else
                     Nx.Quest._stLastSet = qID

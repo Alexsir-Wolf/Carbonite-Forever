@@ -41,10 +41,10 @@
 --   Assistant:ShouldShow()          - true while this profile has not seen it
 --   Assistant:MarkSeen()
 --   Assistant:AutoShow()            - open it when ShouldShow (login)
---   Assistant:Open(page)            - open it (/carb assistente)
+--   Assistant:Open(page)            - open it (/carb init)
 --   Assistant:Get(id)               - current value of a page's choice
 --   Assistant:Choose(id, value)     - write a choice to its option key
---   Assistant:Skip() / :Finish(openOptions)
+--   Assistant:Skip() / :Done(openOptions) / :Finish(openOptions)
 --   Assistant:Integrations()        - { { addon, what, active } } in order
 --   Assistant.UngroupMapNotes()     - turn MapNotes' grouped town icons off
 --   Assistant:UngroupMapNotesOnce() - the same, once per character (login)
@@ -127,7 +127,7 @@ Assistant.PAGES = {
     {
         id = "navigator",
         title = L["Who guides you to the destination?"],
-        text = L["Carbonite, TomTom or Shortest Path Forever can lead you to your destinations. The map, the quests and the destination list stay in Carbonite. Changing it takes a reload."],
+        text = L["Pick one: only the chosen addon plans and tracks the route to your destinations. The map, the quests and the destination list stay in Carbonite. Changing it takes a reload."],
         choices = {
             { value = "carbonite", label = "Carbonite",
               desc = L["Carbonite's arrow and route line. Guides that use TomTom (RestedXP, Zygor) send their destinations to Carbonite."] },
@@ -448,6 +448,8 @@ function Assistant:Open(page)
         self.active = true
         self.startMinimap = self:Get("minimap")
         self.startNavigator = self:Get("navigator")
+        local nav = navigator()
+        self.startSPFRoutes = nav and nav:SPFRoutesOn()
     end
     self.page = math.max(1, math.min(tonumber(page) or 1, #self.PAGES))
     if not self.frame then self:Build() end
@@ -484,12 +486,15 @@ function Assistant:Finish(openOptions)
         if self.frame then self.frame:Hide() end
         local minimapChanged = self.startMinimap ~= nil and self:Get("minimap") ~= self.startMinimap
         local navigatorChanged = self.startNavigator ~= nil and self:Get("navigator") ~= self.startNavigator
+        -- SPF's routes went on or off with the choice (#333).
+        if nav and nav:SPFRoutesOn() ~= self.startSPFRoutes then navigatorChanged = true end
         if minimapChanged or navigatorChanged then
             local Opts = _G.Nx and _G.Nx.Opts
             if Opts and Opts.NXCmdReload then Opts:NXCmdReload() end
         end
         self.startMinimap = nil
         self.startNavigator = nil
+        self.startSPFRoutes = nil
         local after = self.afterFinish
         self.afterFinish = nil
         if after then after() end
@@ -502,6 +507,14 @@ function Assistant:Finish(openOptions)
             _G.Nx.Opts:Open()
         end
     end
+end
+
+--- "Done" and "Open options": the navigator shown as chosen is confirmed, so
+--- only one addon makes routes (#333). "Skip" and closing confirm nothing.
+function Assistant:Done(openOptions)
+    local nav = navigator()
+    if self.active and nav then nav:Set(nav:Active()) end
+    self:Finish(openOptions)
 end
 
 function Assistant:Skip()
@@ -629,9 +642,9 @@ function Assistant:Build()
     self.nextBut:SetPoint("BOTTOMRIGHT", -16, 14)
     self.backBut = button(f, L["Back"], function() Assistant:GoTo(Assistant.page - 1) end)
     self.backBut:SetPoint("RIGHT", self.nextBut, "LEFT", -8, 0)
-    self.doneBut = button(f, L["Done"], function() Assistant:Finish(false) end)
+    self.doneBut = button(f, L["Done"], function() Assistant:Done(false) end)
     self.doneBut:SetPoint("BOTTOMRIGHT", -16, 14)
-    self.optionsBut = button(f, L["Open options"], function() Assistant:Finish(true) end)
+    self.optionsBut = button(f, L["Open options"], function() Assistant:Done(true) end)
     self.optionsBut:SetPoint("RIGHT", self.doneBut, "LEFT", -8, 0)
 end
 
@@ -676,8 +689,8 @@ function Assistant:Render()
         end
     end
 
-    -- Shortest Path Forever follows some guides by itself: with another
-    -- navigator there would be two arrows.
+    -- Shortest Path Forever makes routes by itself: with another navigator
+    -- there would be two, so the choice turns them off.
     local note = self:Note(page.id)
     shown(self.note, note)
     if note then
@@ -703,7 +716,7 @@ function Assistant:Render()
     end
     shown(self.shortcuts, integrations)
     if integrations then
-        self.shortcuts:SetText(L["Shortcuts: M opens the map, Alt+M the game's world map, /carb lists the commands and /carb assistente opens this assistant again."])
+        self.shortcuts:SetText(L["Shortcuts: M opens the map, Alt+M the game's world map, /carb lists the commands and /carb init opens this assistant again."])
     end
 
     local last = self.page == count
@@ -724,17 +737,19 @@ function Assistant:Note(id)
     if id ~= "navigator" then return nil end
     local nav = navigator()
     if nav and nav:SPFEnabled() and self:Get("navigator") ~= "spf" then
-        return "|cffffd200" .. L["Shortest Path Forever keeps following RestedXP and Guidelime by itself. For a single arrow, turn that off in its options or choose it here."] .. "|r"
+        return "|cffffd200" .. L["With this choice, Shortest Path Forever's own routes are turned off (its Enable journeys option). Choosing it here turns them back on."] .. "|r"
     end
     return nil
 end
 
 -------------------------------------------------------------------------------
--- /carb assistente
+-- /carb init
 -------------------------------------------------------------------------------
 
 local Slash = Carbonite.Core and Carbonite.Core.SlashCommands
 if Slash then
-    Slash:Register("assistente", function() Assistant:Open(1) end, "open the setup assistant")
+    Slash:Register("init", function() Assistant:Open(1) end, "open the setup assistant")
     Slash:Register("setup", function() Assistant:Open(1) end)
+    -- The name up to v1.5.15: still works, not listed.
+    Slash:Register("assistente", function() Assistant:Open(1) end)
 end

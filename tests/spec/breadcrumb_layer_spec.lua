@@ -51,4 +51,13 @@ describe("camada das setas da rota", function()
         sync(map(false, 60), f)
         expect(f.level).toBe(40)
     end)
+
+    it("com o Shortest Path Forever desenhando no minimapa, a seta volta para baixo dele (#333)", function()
+        local f, m = frame(40), map(true, 60)
+        sync(m, f)
+        expect(f.level).toBe(62)
+        m.SPFMinimapLine = true
+        expect(sync(m, f)).toBe(false)
+        expect(f.level).toBe(40)
+    end)
 end)

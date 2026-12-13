@@ -449,13 +449,42 @@ local function LiveTarget(qId)
     }
 end
 
+-- With one objective left, the game's own point for the quest is that
+-- objective's. With more, it could belong to another one.
+local function OneObjectiveLeft(qId)
+    local objectives = C_QuestLog and C_QuestLog.GetQuestObjectives
+        and C_QuestLog.GetQuestObjectives (qId)
+    if type(objectives) ~= "table" then return false end
+    local left = 0
+    for _, objective in ipairs (objectives) do
+        if not objective.finished then left = left + 1 end
+    end
+    return left == 1
+end
+
+-- The catalog may know only part of a place (the new zones' spawns): its
+-- nearest point can be far outside the area the game shows (#336). The
+-- game's point on the same map wins when it is nearer.
+local function NearerLiveTarget(res, qId, px, py)
+    if res.inside or not px or not py or not OneObjectiveLeft (qId) then return res end
+    local live = LiveTarget (qId)
+    if not live or live.mId ~= res.mId then return res end
+    local dCatalog = (res.x1 - px) ^ 2 + (res.y1 - py) ^ 2
+    local dLive = (live.x1 - px) ^ 2 + (live.y1 - py) ^ 2
+    if dLive >= dCatalog then return res end
+    live.name = res.name
+    return live
+end
+
 local function ResolveTrackTarget(self, quest, qId, qObj, useEnd)
     local map = Nx.Map:GetMap (1)
     local res, inDungeon
 
     if qObj > 0 then
         res, inDungeon = CatalogObjective (self, quest, qObj, map.PlyrX, map.PlyrY)
-        if not res then
+        if res then
+            res = NearerLiveTarget (res, qId, map.PlyrX, map.PlyrY)
+        else
             res = LiveTarget (qId)
         end
         if not res and not inDungeon then

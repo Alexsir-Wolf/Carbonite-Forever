@@ -727,6 +727,13 @@ local function CalledFromRXP()
     return type(stack) == "string" and stack:find("RXPGuides", 1, true) ~= nil
 end
 
+-- Shortest Path Forever tracks again the quest that was tracked before its
+-- route, whenever that route ends or is replaced: not a second click (#333).
+function Nx.Quest:IsSPFGivingBack()
+    local stack = debugstack and debugstack(2, 40, 0)
+    return type(stack) == "string" and stack:find("ShortestPathForever", 1, true) ~= nil
+end
+
 function Nx.Quest:NoteSuperTrackSet(qID)
     if IsRXPIntegrationOff() and CalledFromRXP() then
         self.RXPSuperTrackQID = qID
