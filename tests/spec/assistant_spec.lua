@@ -307,7 +307,12 @@ describe("assistente: quem guia até o destino", function()
         profile.Track.Navigator = "spf"
         nav:ApplyOneRoute()
         expect(db.journey).toBe(true)
+        -- "carbonite" is the profile default: alone it is not a choice.
         profile.Track.Navigator = "carbonite"
+        nav:ApplyOneRoute()
+        expect(db.journey).toBe(true)
+        nav:Set("carbonite")
+        db.journey = true                       -- another character's choice
         nav:ApplyOneRoute()
         expect(db.journey).toBe(false)
         local src = loader.read("Carbonite/Modules/Integrations/Navigator.lua")

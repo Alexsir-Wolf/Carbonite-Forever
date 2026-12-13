@@ -137,6 +137,7 @@ function Navigator:Set(choice)
     local t = track()
     if t and VALID[choice] then
         t.Navigator = choice
+        t.NavigatorChosen = true
         self:ApplyOneRoute()
     end
 end
@@ -144,11 +145,13 @@ end
 -- One route at a time (#333): SPF also plans routes of its own (map clicks,
 -- quests, RestedXP, Guidelime), so its "Enable journeys" option follows the
 -- choice. Its saved table is per account and the choice per profile, so this
--- also runs at login. Nothing is touched until the player has chosen.
+-- also runs at login. Nothing is touched until the player has chosen:
+-- "carbonite" alone may be the profile default, so the choice leaves a mark.
 function Navigator:ApplyOneRoute()
     local t = track()
     local db = rawget(_G, "ShortestPathForeverDB")
-    if not (t and VALID[t.Navigator]) or type(db) ~= "table" or not self:SPFEnabled() then
+    local chosen = t and (t.NavigatorChosen or self:Saved() ~= "carbonite")
+    if not chosen or type(db) ~= "table" or not self:SPFEnabled() then
         return
     end
     db.journey = self:Active() == "spf"
