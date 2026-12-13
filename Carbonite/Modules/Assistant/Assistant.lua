@@ -41,7 +41,7 @@
 --   Assistant:ShouldShow()          - true while this profile has not seen it
 --   Assistant:MarkSeen()
 --   Assistant:AutoShow()            - open it when ShouldShow (login)
---   Assistant:Open(page)            - open it (/carb assistente)
+--   Assistant:Open(page)            - open it (/carb init)
 --   Assistant:Get(id)               - current value of a page's choice
 --   Assistant:Choose(id, value)     - write a choice to its option key
 --   Assistant:Skip() / :Done(openOptions) / :Finish(openOptions)
@@ -716,7 +716,7 @@ function Assistant:Render()
     end
     shown(self.shortcuts, integrations)
     if integrations then
-        self.shortcuts:SetText(L["Shortcuts: M opens the map, Alt+M the game's world map, /carb lists the commands and /carb assistente opens this assistant again."])
+        self.shortcuts:SetText(L["Shortcuts: M opens the map, Alt+M the game's world map, /carb lists the commands and /carb init opens this assistant again."])
     end
 
     local last = self.page == count
@@ -743,11 +743,13 @@ function Assistant:Note(id)
 end
 
 -------------------------------------------------------------------------------
--- /carb assistente
+-- /carb init
 -------------------------------------------------------------------------------
 
 local Slash = Carbonite.Core and Carbonite.Core.SlashCommands
 if Slash then
-    Slash:Register("assistente", function() Assistant:Open(1) end, "open the setup assistant")
+    Slash:Register("init", function() Assistant:Open(1) end, "open the setup assistant")
     Slash:Register("setup", function() Assistant:Open(1) end)
+    -- The name up to v1.5.15: still works, not listed.
+    Slash:Register("assistente", function() Assistant:Open(1) end)
 end
