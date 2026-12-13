@@ -96,6 +96,14 @@ end
 -- When the player is in an instance, reject static pins whose recorded source
 -- map does not belong to the active dungeon/raid/delve map family. Dynamic
 -- pins without source-map metadata retain their existing behavior.
+-- Outside an instance every pin is relevant: callers resolve that once per
+-- layer with needsMapCheck instead of asking for each pin (#339).
+local function needsMapCheck(map)
+    if not map.IsMapRelevantToInstance then return false end
+    if not map.IsInstanceDisplayContext then return true end
+    return map:IsInstanceDisplayContext(map.UpdateMapID or map.MapId)
+end
+
 local function isPinMapRelevant(map, pin)
     local sourceMapID = pin.mapID or pin.MapId
     if sourceMapID and map.IsMapRelevantToInstance then
@@ -233,14 +241,28 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
     -- window doesn't apply). Used by Quest area-span pins where
     -- pin.w/h are world units already.
     local rawSize = cls.rawSize
+    -- A flat top-left rectangle that lies fully off the map draws nothing:
+    -- skip it before it takes and resets a pooled frame (#339). The tilted
+    -- view has its own projection and keeps the clip function's answer.
+    local cullRect = rawSize and cls.clipKind == "tl" and not map.View3DActive
+    local viewX1, viewX2 = visMinX + margin, visMaxX - margin
+    local viewY1, viewY2 = visMinY + margin, visMaxY - margin
+    local checkMap = needsMapCheck(map)
     local isGatherLayer = layer.name == "!Ga" or layer.name == "Gather"
     for i = 1, #layer.pins do
         local pin = layer.pins[i]
         local iconX, iconY = pin.x, pin.y
-        if isPinMapRelevant(map, pin)
-            and (rawSize or fixedInstanceCanvas
+        local onScreen
+        if cullRect then
+            local top = iconY + offY
+            onScreen = iconX <= viewX2 and iconX + (pin.w or w) >= viewX1
+                and top <= viewY2 and top + (pin.h or h) >= viewY1
+        else
+            onScreen = rawSize or fixedInstanceCanvas
                 or (iconX >= visMinX and iconX <= visMaxX
-                and iconY >= visMinY and iconY <= visMaxY)) then
+                and iconY >= visMinY and iconY <= visMaxY)
+        end
+        if onScreen and (not checkMap or isPinMapRelevant(map, pin)) then
             local pinLevel = pin.level
             local levelOK = (not pinLevel and dungeonLevel == 0)
                 or pinLevel == dungeonLevel

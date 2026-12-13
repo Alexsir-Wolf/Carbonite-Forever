@@ -423,6 +423,22 @@ local function SetFont(fontString, size)
     fontString:SetFont(path, size, "")
 end
 
+-- An EditBox has no GetStringHeight on every client (#309): measure the text
+-- with a hidden font string of the same width and font.
+local function EditBoxHeight(frame, editBox)
+    local measure = frame.measure
+    if not measure then
+        measure = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        measure:SetJustifyH("LEFT")
+        measure:Hide()
+        frame.measure = measure
+    end
+    measure:SetWidth(CONTENT_WIDTH)
+    SetFont(measure, frame.textSize or 14)
+    measure:SetText(editBox:GetText() or "")
+    return max(1, (measure:GetStringHeight() or 0) + 24)
+end
+
 local function Button(parent, label, width, action)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     button:SetSize(width, 28)
@@ -437,7 +453,9 @@ local function Tooltip(region, text)
         local tooltip = _G.GameTooltip
         if not tooltip then return end
         tooltip:SetOwner(self, "ANCHOR_RIGHT")
-        tooltip:SetText(text, 1, 1, 1, true)
+        -- SetText takes different arguments on each client; AddLine does not.
+        tooltip:ClearLines()
+        tooltip:AddLine(text, 1, 1, 1, true)
         tooltip:Show()
     end)
     region:SetScript("OnLeave", function() if _G.GameTooltip then _G.GameTooltip:Hide() end end)
@@ -598,7 +616,7 @@ function Profiler:RenderDisplay()
     if data.baselineState ~= "none" then frame.baselineClear:Enable() else frame.baselineClear:Disable() end
     if export then
         frame.editBox:SetText(self:BuildReport(data.scope, data))
-        frame.editBox:SetHeight(max(1, frame.editBox:GetStringHeight() + 24))
+        frame.editBox:SetHeight(EditBoxHeight(frame, frame.editBox))
         return
     end
     local canvas = NewCanvas(frame)
@@ -784,7 +802,7 @@ function Profiler:OpenReport(scope, view)
         frame.editBox:SetTextColor(unpack(PRIMARY))
         frame.editBox:SetScript("OnEscapePressed", function() frame:Hide() end)
         frame.editBox:SetScript("OnTextChanged", function(self)
-            self:SetHeight(max(1, self:GetStringHeight() + 24))
+            self:SetHeight(EditBoxHeight(frame, self))
         end)
         frame.exportScroll:SetScrollChild(frame.editBox)
         frame.footer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")

@@ -12891,11 +12891,19 @@ function Nx.Map:HideExtraIcons()
     frms.Used = frms.Next - 1
 
     local frms = self.IconStaticFrms
+    local used = frms.Next - 1
 
     for n = frms.Next, frms.Used do        -- Hide up to last frames used amount
-        frms[n]:Hide()
+        if self.Scrolling and self.ScrollingFrm == frms[n] then
+            -- The mouse is dragging the map by this frame: hiding it would
+            -- lose the button release. It goes on a later pass (#339).
+            frms[n]:SetWidth (.001)
+            used = n
+        else
+            frms[n]:Hide()
+        end
     end
-    frms.Used = frms.Next - 1
+    frms.Used = used
 
     local frms = self.LineFrms
     for n = frms.Next, frms.Used do
