@@ -32,6 +32,8 @@
 --   Navigator:TakesWaypoint()    SPF is to guide: the 3D waypoint is not ours
 --   Navigator:OwnsWaypoint()     the 3D waypoint now in place is SPF's
 --   Navigator:SPFDrawsMinimap()  SPF leads and draws its line on the minimap
+--   Navigator:SPFRoutesOn()      SPF may plan routes (its Enable journeys)
+--   Navigator:ApplyOneRoute()    turn SPF's routes on or off by the choice
 --   Navigator:SPFRoutesPins()    SPF would start a route of its own to a pin
 --   Navigator:Sync()             hand the destinations over (ticker)
 --   Navigator:Start()            start the ticker when another addon guides
@@ -133,7 +135,23 @@ end
 
 function Navigator:Set(choice)
     local t = track()
-    if t and VALID[choice] then t.Navigator = choice end
+    if t and VALID[choice] then
+        t.Navigator = choice
+        self:ApplyOneRoute()
+    end
+end
+
+-- One route at a time (#333): SPF also plans routes of its own (map clicks,
+-- quests, RestedXP, Guidelime), so its "Enable journeys" option follows the
+-- choice. Its saved table is per account and the choice per profile, so this
+-- also runs at login. Nothing is touched until the player has chosen.
+function Navigator:ApplyOneRoute()
+    local t = track()
+    local db = rawget(_G, "ShortestPathForeverDB")
+    if not (t and VALID[t.Navigator]) or type(db) ~= "table" or not self:SPFEnabled() then
+        return
+    end
+    db.journey = self:Active() == "spf"
 end
 
 function Navigator:Available(choice)
@@ -230,8 +248,12 @@ function Navigator:SPFDrawsMinimap()
     return self:SPFLeads() and spfOption("minimapLine")
 end
 
+function Navigator:SPFRoutesOn()
+    return self:SPFEnabled() and spfOption("journey")
+end
+
 function Navigator:SPFRoutesPins()
-    return self:SPFEnabled() and spfOption("journey") and spfOption("mapPinRoutes")
+    return self:SPFRoutesOn() and spfOption("mapPinRoutes")
 end
 
 local function primaryMap()
@@ -492,7 +514,10 @@ end
 
 local bus = Carbonite.Core and Carbonite.Core.EventBus
 if bus and bus.Subscribe then
-    bus:Subscribe("CARBONITE_ENABLE", function() Navigator:Start() end)
+    bus:Subscribe("CARBONITE_ENABLE", function()
+        Navigator:ApplyOneRoute()
+        Navigator:Start()
+    end)
 end
 
 return Navigator
