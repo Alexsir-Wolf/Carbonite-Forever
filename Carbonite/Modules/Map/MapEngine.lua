@@ -12838,28 +12838,30 @@ end
 ------
 -- Reset icons
 
+-- Used only goes back down in HideExtraIcons: a pass stopped by an error never
+-- got there, and the tail of an old route stayed on the map (#333).
 function Nx.Map:ResetIcons()
 
     local frms = self.IconFrms
-    frms.Used = frms.Next - 1        -- Save last frame used
+    frms.Used = max(frms.Used, frms.Next - 1)        -- Save last frame used
     frms.Next = 1
 
     local frms = self.IconNIFrms
-    frms.Used = frms.Next - 1        -- Save last frame used
+    frms.Used = max(frms.Used, frms.Next - 1)        -- Save last frame used
     frms.Next = 1
     wipe(self.BreadcrumbFrms)
     wipe(self.GatherOverlayFrms)
 
     local frms = self.IconStaticFrms
-    frms.Used = frms.Next - 1        -- Save last frame used
+    frms.Used = max(frms.Used, frms.Next - 1)        -- Save last frame used
     frms.Next = 1
 
     local frms = self.LineFrms
-    frms.Used = frms.Next - 1        -- Save last line used
+    frms.Used = max(frms.Used, frms.Next - 1)        -- Save last line used
     frms.Next = 1
 
     local data = self.TextFStrs
-    data.Used = data.Next - 1        -- Save last used
+    data.Used = max(data.Used, data.Next - 1)        -- Save last used
     data.Next = 1
 
     local data = self.IconWQFrms
@@ -12879,30 +12881,35 @@ function Nx.Map:HideExtraIcons()
     for n = frms.Next, frms.Used do        -- Hide up to last frames used amount
         frms[n]:Hide()
     end
+    frms.Used = frms.Next - 1
 
     local frms = self.IconNIFrms
 
     for n = frms.Next, frms.Used do        -- Hide up to last frames used amount
         frms[n]:Hide()
     end
+    frms.Used = frms.Next - 1
 
     local frms = self.IconStaticFrms
 
     for n = frms.Next, frms.Used do        -- Hide up to last frames used amount
         frms[n]:Hide()
     end
+    frms.Used = frms.Next - 1
 
     local frms = self.LineFrms
     for n = frms.Next, frms.Used do
         local line = frms[n]
         if line then line:Hide() end
     end
+    frms.Used = frms.Next - 1
 
     local data = self.TextFStrs
 
     for n = data.Next, data.Used do        -- Hide up to last used amount
         data[n]:Hide()
     end
+    data.Used = data.Next - 1
 
     local data = self.IconWQFrms
     local last = max(data.Used or 0, data.MaxUsed or 0, #data)
