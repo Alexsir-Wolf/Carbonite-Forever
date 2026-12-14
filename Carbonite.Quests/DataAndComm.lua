@@ -1655,6 +1655,7 @@ function Nx.Quest:SetQuest(qId, qStatus, qTime)
     if wasWatched == isWatched then
         return
     end
+    self._iconDirty = true      -- watched quests are drawn on the map (#339)
 
     local watch = self.Watch
     if watch then
