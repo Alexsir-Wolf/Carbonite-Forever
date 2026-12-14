@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.5.18
 
 ### Correções
 - **Erro em loop nos campos de batalha:** na Ravina Brado Guerreiro, sempre que alguém pegava a bandeira, o mapa usava uma função que não existe mais no jogo e gerava cerca de 1.000 erros por minuto. Agora a bandeira aparece no mapa com a posição e o ícone do jogo, sem erro, e só uma vez.
