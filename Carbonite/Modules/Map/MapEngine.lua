@@ -2072,10 +2072,12 @@ end
 
 -- Classic Era based clients (Classic, Forever) assign no UI map to most
 -- dungeon interiors: GetBestMapForUnit("player") returns nil there and
--- MapUtil falls back to the cosmic/world map (947). Carbonite then has
--- neither art nor coordinates for the interior, so Blizzard's live minimap,
--- which still renders the indoor layout and the player arrow, is the only
--- correct surface. Cached per frame: GetTime() is constant within a frame.
+-- MapUtil falls back to the cosmic/world map (947). Some Forever dungeons
+-- report the continent instead (Krol'dok Stronghold: 1415, #344), which is
+-- no map of the interior either. Carbonite then has neither art nor
+-- coordinates for the interior, so Blizzard's live minimap, which still
+-- renders the indoor layout and the player arrow, is the only correct
+-- surface. Cached per frame: GetTime() is constant within a frame.
 local unmappedInstanceTime, unmappedInstanceValue
 
 function Nx.Map:IsUnmappedInstance()
@@ -2090,6 +2092,14 @@ function Nx.Map:IsUnmappedInstance()
         if ok and inInstance then
             local mapOK, mapID = pcall(C_Map.GetBestMapForUnit, "player")
             value = not mapOK or type(mapID) ~= "number" or mapID <= 0
+            if not value and C_Map.GetMapInfo then
+                local infoOK, info = pcall(C_Map.GetMapInfo, mapID)
+                local continent = _G.Enum and _G.Enum.UIMapType
+                    and _G.Enum.UIMapType.Continent or 2
+                value = infoOK and type(info) == "table"
+                    and type(info.mapType) == "number"
+                    and info.mapType <= continent or false
+            end
         end
     end
 

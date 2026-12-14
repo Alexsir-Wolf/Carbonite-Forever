@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Minimapa ao vivo em Krol'dok:** na Fortaleza de Krol'Dok, o jogo informa o mapa do continente em vez de nenhum, e o Carbonite mostrava os Reinos do Leste com o minimapa pequeno. Agora ela abre como as outras masmorras sem mapa: minimapa ao vivo, nome da masmorra no título e, com a planta aberta, o minimapa no canto.
+
 ## v1.5.16
 
 ### Melhorias

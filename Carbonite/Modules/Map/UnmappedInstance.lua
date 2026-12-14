@@ -4,6 +4,7 @@
 -- Classic Era based clients (Forever) report no player position inside
 -- dungeons: UnitPosition, GetBestMapForUnit and GetPlayerMapPosition all
 -- return nil, so only Blizzard's live minimap can show where the player is.
+-- Some report the continent map instead (Krol'dok Stronghold, #344).
 -- MapEngine then shows that minimap full-size and centered
 -- (Nx.Map:IsUnmappedInstance). This module completes the window:
 --
