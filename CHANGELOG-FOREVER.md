@@ -4,6 +4,9 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ## Em desenvolvimento
 
+### Melhorias
+- **Minimapa sobre a planta da masmorra:** na janela acoplada, o minimapa ao vivo no canto da planta ficou redondo, com um anel nas cores do tema, e não se confunde mais com ela. No mapa grande, ele fica na moldura do tema, e o painel de chefes ganhou a mesma moldura, que o separa da planta.
+
 ### Correções
 - **Minimapa ao vivo em Krol'dok:** na Fortaleza de Krol'Dok, o jogo informa o mapa do continente em vez de nenhum, e o Carbonite mostrava os Reinos do Leste com o minimapa pequeno. Agora ela abre como as outras masmorras sem mapa: minimapa ao vivo, nome da masmorra no título e, com a planta aberta, o minimapa no canto.
 - **Minimapa sob os chefes no M:** numa masmorra sem mapa, ao voltar da janela acoplada para o mapa grande, o minimapa ia para o canto da planta e deixava vazio o quadro embaixo da lista de chefes. Agora ele volta para o quadro.

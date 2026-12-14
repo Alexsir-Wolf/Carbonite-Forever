@@ -18,7 +18,9 @@
 --   Closing the dungeon map leaves the live minimap alone.
 -- * The dungeon map replaces the black cover: same strata as the map, level
 --   above the outdoor icons. The live minimap, one strata above, then goes
---   small to the bottom left corner, still showing the player's position.
+--   small to the bottom left corner, still showing the player's position:
+--   round, in a ring of the theme's colors (#346). Maximized, it sits square
+--   in the boss panel, in the theme's frame (DungeonGuide.lua).
 -- * The live minimap sits one strata above the map window, so it is kept
 --   out of the toolbar band at the bottom; otherwise it covers the buttons.
 -- * The tracking arrow (HUD) hides: the player has no position here, and the
@@ -29,7 +31,9 @@
 --
 -- Public (on Nx.Map):
 --   map:UpdateUnmappedInstanceView()    show/hide; sets map.UInstViewActive,
---                                       map.UInstChartFrm, map.UInstPanelW
+--                                       map.UInstChartFrm, map.UInstPanelW,
+--                                       map.UInstMMPlace ("full", "corner",
+--                                       "panel" or nil: where the minimap goes)
 --   map:RaiseUnmappedInstanceView(lvl)  put the cover (or dungeon map) and the
 --                                       guide panel above this frame's outdoor
 --                                       icons; returns the next level
@@ -40,8 +44,67 @@
 local Nx = _G.Nx
 local Map = Nx.Map
 
--- Live minimap in a corner of the dungeon map: part of the area, clamped.
-local CORNER_PART, CORNER_MIN, CORNER_MAX, CORNER_GAP = .3, 110, 200, 8
+-- Live minimap in a corner of the dungeon map: part of the area, clamped,
+-- its ring clear of the window's metal and the toolbar (#346).
+local CORNER_PART, CORNER_MIN, CORNER_MAX, CORNER_GAP = .3, 110, 200, 22
+
+-- Ring of that round minimap (#346): discs of the theme's colors behind it,
+-- largest first, like the boss portraits' rings (DungeonGuide.lua).
+-- { extra diameter over the minimap, theme token, shade }
+local RING = {
+    { 22, "sectionBg", 1 },     -- dark outer rim
+    { 18, "sectionEdge", 1 },   -- bronze band
+    { 8, "title", .8 },         -- gold line
+    { 4, "sectionBg", 1 },      -- dark inner rim
+}
+local ROUND = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
+
+-- Show (or hide) the ring around the live minimap. It shares the minimap's
+-- strata, one level below, so the minimap's round mask leaves only the ring.
+local function LayoutRing(map, show)
+    local ring = map.UInstRingFrm
+    local mm = map.MMFrm
+    if not show or not mm then
+        if ring and ring:IsShown() then ring:Hide() end
+        return
+    end
+    if not ring then
+        ring = CreateFrame("Frame", nil, map.Frm)
+        ring:EnableMouse(false)
+        ring.Discs = {}
+        for i = 1, #RING do
+            local t = ring:CreateTexture(nil, "BACKGROUND", nil, i - 8)
+            t:SetTexture(ROUND)
+            t:SetPoint("CENTER")
+            ring.Discs[i] = t
+        end
+        map.UInstRingFrm = ring
+    end
+    local own = tonumber((ring:GetEffectiveScale())) or 1
+    local d = (tonumber((mm:GetWidth())) or 0) * (tonumber((mm:GetEffectiveScale())) or 1)
+        / (own > 0 and own or 1)
+    if d < 20 then
+        -- The minimap is parked (scaled down): no ring.
+        if ring:IsShown() then ring:Hide() end
+        return
+    end
+    local Skin = _G.Carbonite and _G.Carbonite.UI and _G.Carbonite.UI.Skin
+    for i, disc in ipairs(RING) do
+        local t = ring.Discs[i]
+        t:SetSize(d + disc[1], d + disc[1])
+        local r, g, b, a = 1, 1, 1, 1
+        if Skin and Skin.GetToken then r, g, b, a = Skin:GetToken(disc[2]) end
+        t:SetVertexColor(r * disc[3], g * disc[3], b * disc[3], a)
+    end
+    ring:ClearAllPoints()
+    ring:SetPoint("CENTER", mm, "CENTER")
+    ring:SetSize(d + RING[1][1], d + RING[1][1])
+    local strata = mm:GetFrameStrata()
+    if strata and ring:GetFrameStrata() ~= strata then ring:SetFrameStrata(strata) end
+    local level = math.max((tonumber((mm:GetFrameLevel())) or 1) - 1, 0)
+    if ring:GetFrameLevel() ~= level then ring:SetFrameLevel(level) end
+    if not ring:IsShown() then ring:Show() end
+end
 
 local function LayoutCover(map, x, y, w, h)
     local cover = map.UInstCoverFrm
@@ -91,6 +154,20 @@ function Map:UpdateUnmappedInstanceView()
         DG:UpdatePanel(self, panelW, math.max(h - Band(self), 0))
     end
 
+    -- Where the live minimap goes (#346): square in the boss panel, round
+    -- with a ring over the dungeon map of the docked window, else alone.
+    local place
+    if active then
+        if not chart then
+            place = "full"
+        elseif panelW > 0 and DG and DG.PanelMinimap then
+            place = "panel"
+        else
+            place = "corner"
+        end
+    end
+    self.UInstMMPlace = place
+
     local cover = self.UInstCoverFrm
     if not active or chart then
         -- The chart already covers the window.
@@ -105,6 +182,8 @@ function Map:UpdateUnmappedInstanceView()
         self.UInstBoxSize = size
         if active then self.MMZoomChanged = true end
     end
+
+    LayoutRing(self, place == "corner")
 
     active = active and true or false
     local but = _G.NXMiniMapBut
