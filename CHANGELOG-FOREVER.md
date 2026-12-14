@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.5.17
 
 ### Melhorias
 - **Minimapa sobre a planta da masmorra:** na janela acoplada, o minimapa ao vivo no canto da planta ficou redondo, com um anel nas cores do tema, e não se confunde mais com ela. No mapa grande, ele fica na moldura do tema, e o painel de chefes ganhou a mesma moldura, que o separa da planta.
