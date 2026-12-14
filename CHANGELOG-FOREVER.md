@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Ícones do RareScanner 1.60:** raros, baús e eventos apareciam como blocos com vários desenhos. Agora mostram o próprio ícone, e os locais de surgimento usam a cor certa.
+
 ## v1.5.16
 
 ### Melhorias
