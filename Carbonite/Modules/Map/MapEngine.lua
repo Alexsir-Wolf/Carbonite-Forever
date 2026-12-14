@@ -2393,6 +2393,14 @@ function Nx.Map:OnButToggleEvent (but)
     Nx.UEvents.List:Open()
 end
 
+-- Enemy radar window (Modules/Radar/RadarWindow.lua, #352).
+function Nx.Map:OnButToggleRadar (but)
+    local radar = Carbonite.Modules.Radar
+    if radar and radar.Window then
+        radar.Window:ToggleShow()
+    end
+end
+
 --------
 -- Init static map frames
 

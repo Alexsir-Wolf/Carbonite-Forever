@@ -4472,6 +4472,12 @@ Nx.Button.TypeData = {
         SizeUp = 22,
         SizeDn = 22,
     },
+    -- Enemy radar (#352): the red crosshair of Hunter's Mark, in every client.
+    ["MapRadar"] = {
+        Up = "$Ability_Hunter_SniperShot",
+        SizeUp = 22,
+        SizeDn = 22,
+    },
     -- Drawn by the tool bar: its slot, a "3D" caption and the checked glow.
     ["Map3D"] = {
         Bool = true,

@@ -5,8 +5,9 @@
 -- guild, PvP and when seen) shows in a tooltip with the mouse over a name.
 --
 -- It opens by itself with the first alert (AutoOpen option) and then closes
--- by itself when the list empties; opened by hand, it stays. /carb radar
--- and the minimap button menu open and close it.
+-- by itself when the list empties; opened by hand, it stays. /carb radar,
+-- the minimap button menu and the radar button of the map tool bar open and
+-- close it.
 
 local Carbonite = _G.Carbonite
 local L = LibStub("AceLocale-3.0"):GetLocale("Carbonite")
