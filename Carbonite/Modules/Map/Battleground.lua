@@ -12,6 +12,8 @@
 --   Battleground:GetOverrideMapID(id)  -> overrideMapWorldId or id
 --   Battleground:IsInBG()              -> bool, mirrors Nx.InBG
 --   Battleground:Refresh()             -> recompute Nx.InBG now
+--   Battleground:GetFlag(i, mapID)     -> x, y, texture of a flag, or nil
+--   Battleground:DrawFlags(map, mapID) -> draws the flags on Carbonite's map
 --
 -- Nx.InBG is only a yes/no flag. The map id of the battleground the
 -- player entered is Nx.InBGMapId, kept by Nx.Map:Update (MapEngine).
@@ -74,6 +76,49 @@ function Battleground:IsInBG()
     return _G.Nx and _G.Nx.InBG == true
 end
 
+-- A battleground flag (Warsong Gulch, Eye of the Storm...) on the map
+-- `mapID`: x, y in 0..1 and the texture, or nil when it is not on that map.
+-- Modern clients only have C_PvP.GetBattlefieldFlagPosition(index, uiMapID),
+-- whose texture is a file ID. There the old global GetBattlefieldFlagPosition
+-- does not exist, and calling it threw an error on every map update while a
+-- flag was carried (#349). It stays for the clients that still have it, with
+-- a texture name in Interface\WorldStateFrame. Any failure draws nothing.
+function Battleground:GetFlag(index, mapID)
+    local pvp = _G.C_PvP
+    local ok, x, y, tex
+    if pvp and pvp.GetBattlefieldFlagPosition then
+        if type(mapID) ~= "number" then return nil end
+        ok, x, y, tex = pcall(pvp.GetBattlefieldFlagPosition, index, mapID)
+    elseif _G.GetBattlefieldFlagPosition then
+        ok, x, y, tex = pcall(_G.GetBattlefieldFlagPosition, index)
+        if ok and type(tex) == "string" and tex ~= "" then
+            tex = "Interface\\WorldStateFrame\\" .. tex
+        end
+    end
+    if not ok or type(x) ~= "number" or type(y) ~= "number"
+        or (x == 0 and y == 0) or tex == nil or tex == "" then
+        return nil
+    end
+    return x, y, tex
+end
+
+-- Draws the battleground flags on Carbonite's map (Nx.Map:Update): one icon
+-- per flag, carried or dropped, at its place in the world.
+function Battleground:DrawFlags(map, mapID)
+    local count = _G.GetNumBattlefieldFlagPositions
+    local n = count and tonumber((count())) or 0
+    for i = 1, n do
+        local x, y, tex = self:GetFlag(i, mapID)
+        if x then
+            local icon = map:GetIcon(3)
+            local wx, wy = map:GetWorldPos(mapID, x * 100, y * 100)
+            local size = 32 * (map.ScaleDraw or 1)
+            map:ClipFrameWChop(icon, wx, wy, size, size)
+            icon.texture:SetTexture(tex)
+        end
+    end
+end
+
 -- Recompute Nx.InBG from the live instance type. Called from the
 -- listener registered below; safe to invoke from outside too.
 function Battleground:Refresh()
@@ -102,6 +147,7 @@ local function rewireLegacy()
     m.IsScenario        = function(_, mapID) return Battleground:IsScenario(mapID) end
     m.GetShortName      = function(_, mapID) return Battleground:GetShortName(mapID) end
     m.GCMI_OVERRIDE     = function(_, mapID) return Battleground:GetOverrideMapID(mapID) end
+    m.DrawBattlefieldFlags = function(map, mapID) return Battleground:DrawFlags(map, mapID) end
 end
 
 Carbonite.Core.EventBus:Subscribe("CARBONITE_LOADED", rewireLegacy)

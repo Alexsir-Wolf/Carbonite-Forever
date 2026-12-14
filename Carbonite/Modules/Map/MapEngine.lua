@@ -7512,20 +7512,10 @@ function Nx.Map:Update (elapsed)
         -- pins through the MapProvider system instead, so MapIcons.lua
         -- picks them up automatically and there's nothing to call here.
 
-        -- map BG Flags
+        -- Battleground flags (Battleground.lua, #349)
 
-        if GetNumBattlefieldFlagPositions() > 0 then
-            for fpn = 1, GetNumBattlefieldFlagPositions() do
-                local fpX, fpY, flagIcon = GetBattlefieldFlagPosition(fpn)
-                if fpX and fpY and flagIcon then
-                    local ficon = self:GetIcon(3)
-                    fpX = fpX * 100
-                    fpY = fpY * 100
-                    fpX, fpY = self:GetWorldPos (self.MapId, fpX, fpY)
-                    self:ClipFrameWChop(ficon, fpX, fpY, 32 * self.ScaleDraw, 32 * self.ScaleDraw)
-                    ficon.texture:SetTexture("Interface\\WorldStateFrame\\" .. flagIcon)
-                end
-            end
+        if self.DrawBattlefieldFlags then
+            self:DrawBattlefieldFlags(self.MapId)
         end
 
         -- POI's (Points of interest)
@@ -8250,23 +8240,6 @@ function Nx.Map:Update (elapsed)
     if drawDetail then
         self:UpdateAreaLabels()
         self:UpdateZoneLevelLabels()
-
-        -- Battlefield flags
-
-        local fX, fY, fToken
-        local flagNum = GetNumBattlefieldFlagPositions()
-
-        for i = 1, flagNum do
-
-            fX, fY, fToken = GetBattlefieldFlagPosition (i)
-
-            if fX ~= 0 or fY ~= 0 then
-
-                local f = self:GetIconNI()
-                f.texture:SetTexture (fToken)
-                self:ClipFrameZ (f, (fX or 0) * 100, (fY or 0) * 100, 36, 36, 0)
-            end
-        end
     end
 
     self.Level = self.Level + 1
