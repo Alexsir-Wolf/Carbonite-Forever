@@ -3953,9 +3953,11 @@ function Nx.Map:MinimapUpdateEnd()
 
     -- Position docked minimap
     if self.MMZoomType == 0 then
-        -- In the boss panel of a dungeon chart: square, on the panel's dark
-        -- background (UnmappedInstance.lua, DungeonGuide.lua).
-        self:MinimapUpdateMask("DockSquare", self.UInstChartFrm ~= nil and self:IsUnmappedInstance())
+        -- In the boss panel of a dungeon chart: square, in the theme's frame;
+        -- over the chart of the docked window: round, in its ring
+        -- (UnmappedInstance.lua, DungeonGuide.lua, #346).
+        local place = self.UInstMMPlace
+        self:MinimapUpdateMask("DockSquare", place == "panel", nil, place == "corner")
 
         local iconScale = Nx.db.profile.MiniMap.DockIScale
 
@@ -4129,10 +4131,12 @@ function Nx.Map:MinimapSetScale (scale, iconScale)
     mm:SetScale (iconScale)
 end
 
-function Nx.Map:MinimapUpdateMask (optName, forceSquare, hideTerrain)
+-- forceSquare / forceRound: the shape whatever the player's option is.
+function Nx.Map:MinimapUpdateMask (optName, forceSquare, hideTerrain, forceRound)
 
     local roundMask = MINIMAP_ROUND_MASK
-    local name = (forceSquare or Nx.db.profile.MiniMap[optName]) and "Interface\\Buttons\\White8x8" or roundMask
+    local square = not forceRound and (forceSquare or Nx.db.profile.MiniMap[optName])
+    local name = square and "Interface\\Buttons\\White8x8" or roundMask
     if hideTerrain then
         name = MINIMAP_CLEAR_MASK
     end

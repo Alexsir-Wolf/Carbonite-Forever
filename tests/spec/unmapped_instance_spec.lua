@@ -33,8 +33,9 @@ describe("GetUnmappedInstanceMinimapBox", function()
         local map = load({ MapW = 1000, MapH = 600, ToolBar = toolbar(22, true), UInstChartFrm = {} })
         local size, x, y = map:GetUnmappedInstanceMinimapBox()
         expect(size).toBe(172)
-        expect(x).toBe(8)
-        expect(y).toBe(576 - 172 - 8)
+        -- Clear of the window's metal and the toolbar, with its ring (#346).
+        expect(x).toBe(22)
+        expect(y).toBe(576 - 172 - 22)
     end)
 
     it("sem planta, centraliza na área à esquerda do painel de chefes (#103)", function()
@@ -81,7 +82,10 @@ describe("RaiseUnmappedInstanceView", function()
 
     it("não mexe na camada da planta nem do minimapa", function()
         local src = loader.read("Carbonite/Modules/Map/UnmappedInstance.lua")
-        expect(src:find("SetFrameStrata", 1, true)).toBeNil()
+        -- Only the minimap's ring (#346) follows the minimap's strata.
+        local _, count = src:gsub("SetFrameStrata", "")
+        expect(count).toBe(1)
+        expect(src:find("ring:SetFrameStrata(strata)", 1, true) ~= nil).toBe(true)
     end)
 end)
 

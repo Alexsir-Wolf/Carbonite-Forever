@@ -4,6 +4,9 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ## Em desenvolvimento
 
+### Melhorias
+- **Minimapa sobre a planta da masmorra:** na janela acoplada, o minimapa ao vivo no canto da planta ficou redondo, com um anel nas cores do tema, e não se confunde mais com ela. No mapa grande, ele fica na moldura do tema, e o painel de chefes ganhou a mesma moldura, que o separa da planta.
+
 ### Correções
 - **Desempenho com missões no mapa:** com muitas missões e "Mostrar missões no mapa" ligado, o addon gastava processador demais e travava o jogo por um instante a cada 10 segundos. Agora os pontos de missão são refeitos só quando algo muda, bem mais rápido, e o que está fora da tela não é mais desenhado.
 - **Desempenho com muitos ícones no mapa:** a cada desenho, cada ícone perguntava ao jogo várias vezes se o mapa era de masmorra. Com centenas de pontos de addons como GatherLite, HandyNotes e RareScanner, o mapa grande ficava pesado. Agora a pergunta é feita uma vez por desenho, e o desenho do mapa ficou cerca de 75% mais leve.
