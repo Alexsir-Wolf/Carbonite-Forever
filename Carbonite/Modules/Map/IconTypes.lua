@@ -62,6 +62,13 @@ function IconTypes:SetAlpha(name, alpha, alphaNear)
     Pin.SetClassField(name, "alphaNear", alphaNear)
 end
 
+-- "navigation": a fixed size on screen (IconNavScale), like the quest pins;
+-- nil: the size follows the map zoom (#316).
+function IconTypes:SetScaleMode(name, mode)
+    assertClass(name)
+    Pin.SetClassField(name, "scaleMode", mode)
+end
+
 function IconTypes:SetMinScale(name, scale)
     assertClass(name)
     Pin.SetClassField(name, "atScale", scale)
@@ -201,6 +208,7 @@ local function rewireLegacy()
     NxMap.SetIconTypeAlpha        = function(_, name, a, an) IconTypes:SetAlpha(name, a, an) end
     NxMap.SetIconTypeAtScale      = function(_, name, s)     IconTypes:SetMinScale(name, s) end
     NxMap.SetIconTypeLevel        = function(_, name, l)     IconTypes:SetLevel(name, l) end
+    NxMap.SetIconTypeScaleMode    = function(_, name, m)     IconTypes:SetScaleMode(name, m) end
     NxMap.SetIconTypeChop         = function(_, name, on)    IconTypes:SetChop(name, on) end
     NxMap.SetIconTypeNoDockMinimap= function(_, name, on)    IconTypes:SetNoDockMinimap(name, on) end
     NxMap.AddIconPt               = function(_, name, x, y, lvl, col, tex, tx1, ty1, tx2, ty2)

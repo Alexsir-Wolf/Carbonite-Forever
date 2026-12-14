@@ -63,11 +63,12 @@ describe("assistente: quando abre", function()
         expect(A.frame).toBeNil()
     end)
 
-    it("/carb assistente reabre mesmo depois de visto, na primeira página", function()
+    it("/carb init reabre mesmo depois de visto, na primeira página", function()
         local A, _, calls = load({ profile = { Version = { Assistant = 1 }, Map = {}, MiniMap = {}, Skin = {} } })
-        expect(calls.slash.assistente ~= nil).toBe(true)
-        expect(calls.slash.assistente.help).toBe("open the setup assistant")
-        calls.slash.assistente.fn("")
+        expect(calls.slash.init ~= nil).toBe(true)
+        expect(calls.slash.init.help).toBe("open the setup assistant")
+        expect(calls.slash.assistente.help).toBeNil()
+        calls.slash.init.fn("")
         expect(A.frame.shown).toBe(true)
         expect(calls.rendered).toBe(1)
     end)
@@ -207,6 +208,7 @@ local function loadNav(over)
             GetAddOnEnableState = function(name) return addons[name] and 2 or 0 end,
         },
         UnitGUID = function() return "Player-1" end,
+        ShortestPathForeverDB = over.spfDB,
     })
     local calls = { reload = 0, after = 0 }
     env.Nx = {
@@ -222,6 +224,7 @@ local function loadNav(over)
     local A = env.Carbonite.Modules.Assistant
     A.Build = function(self) self.frame = wow.frame("CarboniteAssistant") end
     A.Render = function() end
+    A.env = env
     return A, env.Nx.db.profile, calls
 end
 
@@ -267,7 +270,56 @@ describe("assistente: quem guia até o destino", function()
         expect(calls.reload).toBe(0)
     end)
 
-    it("avisa das duas setas quando o SPF está instalado e não é o escolhido", function()
+    it("escolher o Carbonite desliga as rotas do SPF; escolher o SPF liga de novo (#333)", function()
+        local db = { journey = true }
+        local A, _, calls = loadNav({ addons = { ShortestPathForever = true }, spfDB = db })
+        A:Open(1)
+        A:Choose("navigator", "carbonite")
+        expect(db.journey).toBe(false)
+        A:Choose("navigator", "spf")
+        expect(db.journey).toBe(true)
+        A:Choose("navigator", "carbonite")
+        A:Finish(false)
+        expect(calls.reload).toBe(1)
+    end)
+
+    it("Concluir confirma o Carbonite já marcado; Pular não mexe no SPF (#333)", function()
+        local db = { journey = true }
+        local A, profile, calls = loadNav({ addons = { ShortestPathForever = true }, spfDB = db })
+        A:Open(1)
+        A:Skip()
+        expect(db.journey).toBe(true)
+        expect(profile.Track.Navigator).toBeNil()
+        expect(calls.reload).toBe(0)
+        A:Open(1)
+        A:Done(false)
+        expect(profile.Track.Navigator).toBe("carbonite")
+        expect(db.journey).toBe(false)
+        expect(calls.reload).toBe(1)
+    end)
+
+    it("no login, as rotas do SPF seguem a escolha do perfil; sem escolha, ficam como estão (#333)", function()
+        local db = { journey = false }
+        local A, profile = loadNav({ addons = { ShortestPathForever = true }, spfDB = db })
+        local nav = A.env.Carbonite.Modules.Integrations.Navigator
+        nav:ApplyOneRoute()
+        expect(db.journey).toBe(false)
+        profile.Track.Navigator = "spf"
+        nav:ApplyOneRoute()
+        expect(db.journey).toBe(true)
+        -- "carbonite" is the profile default: alone it is not a choice.
+        profile.Track.Navigator = "carbonite"
+        nav:ApplyOneRoute()
+        expect(db.journey).toBe(true)
+        nav:Set("carbonite")
+        db.journey = true                       -- another character's choice
+        nav:ApplyOneRoute()
+        expect(db.journey).toBe(false)
+        local src = loader.read("Carbonite/Modules/Integrations/Navigator.lua")
+        expect(src:find("Navigator:ApplyOneRoute%(%)%s+Navigator:Start%(%)") ~= nil).toBe(true)
+    end)
+
+    it("avisa quando o SPF está instalado e não é o escolhido", function()
         local A, profile = loadNav({ addons = { ShortestPathForever = true } })
         expect(A:Note("navigator") ~= nil).toBe(true)
         profile.Track.Navigator = "spf"
@@ -437,6 +489,37 @@ describe("assistente: ícones do mapa (#247)", function()
         A:Open(1)
         A:Finish(false)
         expect(db.showZoneMapNotesIcons).toBe(false)
+    end)
+
+    it("no login desliga o agrupado uma vez por personagem, em qualquer modo de ícones (#329)", function()
+        local A, _, calls = load({ addons = BOTH })
+        local opts, db, log = mapNotes(true)
+        A.MapNotesOptions = function() return opts end
+        calls.env.Nx.db.char = {}
+        calls.env.Nx.Notes = { HandyNotesLastMapId = 1411, DrawMapId = 1411 }
+        expect(A:UngroupMapNotesOnce()).toBe(true)
+        expect(db.showZoneMapNotesIcons).toBe(false)
+        expect(calls.env.Nx.db.char.Assistant.MapNotesUngrouped).toBe(true)
+        expect(calls.env.Nx.Notes.DrawMapId).toBeNil()
+        -- religado pelo jogador: não desliga de novo
+        db.showZoneMapNotesIcons = true
+        expect(A:UngroupMapNotesOnce()).toBe(false)
+        expect(db.showZoneMapNotesIcons).toBe(true)
+        expect(log.full).toBe(1)
+    end)
+
+    it("sem o MapNotes não marca o personagem (#329)", function()
+        local A, _, calls = load({ addons = {} })
+        calls.env.Nx.db.char = {}
+        expect(A:UngroupMapNotesOnce()).toBe(false)
+        expect(calls.env.Nx.db.char.Assistant).toBeNil()
+    end)
+
+    it("as opções chamam o ajuste antes do assistente, protegido (#329)", function()
+        local src = loader.read("Carbonite/Modules/Options/OptionsEngine.lua")
+        local once = src:find("pcall(Assistant.UngroupMapNotesOnce, Assistant)", 1, true)
+        local show = src:find("Assistant:AutoShow()", 1, true)
+        expect(once ~= nil and show ~= nil and once < show).toBe(true)
     end)
 
     it("sem a tabela de opções do MapNotes, escolher MapNotes não quebra (#306)", function()

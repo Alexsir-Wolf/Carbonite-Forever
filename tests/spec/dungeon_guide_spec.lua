@@ -201,11 +201,21 @@ describe("DungeonChart: planta do MapUtils e rota", function()
         expect(legs[3].x1).toBe(.2)
     end)
 
-    it("na instância sem mapa abre sozinha só com a janela maximizada", function()
+    it("na instância sem mapa abre sozinha na janela acoplada e na maximizada (#334)", function()
         local map = { UInstViewActive = true, IsWindowMaximized = function(self) return self.max end }
         local DC = loadChart(map)
         DC.Here = { mu = 36 }
         map.max = false
+        expect(DC:Current("mu")).toBe(36)
+        map.max = true
+        expect(DC:Current("mu")).toBe(36)
+    end)
+
+    it("fechar vale só para a janela em que foi fechada (#334)", function()
+        local map = { UInstViewActive = true, max = false, IsWindowMaximized = function(self) return self.max end }
+        local DC = loadChart(map)
+        DC.Here = { mu = 36 }
+        DC:Close()
         expect(DC:Current("mu")).toBeNil()
         map.max = true
         expect(DC:Current("mu")).toBe(36)
@@ -423,7 +433,7 @@ end)
 describe("DungeonGuide: minimapa no canto da planta", function()
     it("fica quadrado no painel, mesmo com a opção de acoplado redondo", function()
         local engine = loader.read("Carbonite/Modules/Map/MapEngine.lua")
-        expect(engine:find('self:MinimapUpdateMask("DockSquare", self.UInstChartFrm ~= nil and self:IsUnmappedInstance())', 1, true) ~= nil).toBe(true)
+        expect(engine:find('self:MinimapUpdateMask("DockSquare", place == "panel", nil, place == "corner")', 1, true) ~= nil).toBe(true)
         expect(engine:find("(forceSquare or Nx.db.profile.MiniMap[optName])", 1, true) ~= nil).toBe(true)
     end)
 end)
@@ -450,5 +460,102 @@ describe("UnmappedInstance: minimapa sob os chefes", function()
         local src = loader.read("Carbonite/Modules/Map/UnmappedInstance.lua")
         expect(src:find("Nx.DungeonGuide.PanelMinimap", 1, true) ~= nil).toBe(true)
         expect(src:find("return slot.size, slot.x, slot.y", 1, true) ~= nil).toBe(true)
+    end)
+end)
+
+describe("DungeonGuide: vaga do minimapa ao voltar para o M (#344)", function()
+    -- Frames whose textures and font strings are frames too: the panel builds them.
+    local function richFrame(name)
+        local f = wow.frame(name)
+        local mt = getmetatable(f)
+        local base = mt.__index
+        mt.__index = function(t, k)
+            if k == "CreateTexture" or k == "CreateFontString" then
+                return function() return richFrame() end
+            end
+            return base(t, k)
+        end
+        return f
+    end
+
+    local function setup()
+        local opts = { time = 1 }
+        local DG, env = load(opts)
+        env.CreateFrame = function(_, name) return richFrame(name) end
+        local map = { Frm = richFrame(), MapW = 800, MapH = 600, PadX = 0, TitleH = 20, UInstChartFrm = {} }
+        return DG, map, opts
+    end
+
+    it("refaz a vaga depois que o painel some na janela acoplada", function()
+        local DG, map = setup()
+        DG:UpdatePanel(map, 200, 500)
+        expect(DG.PanelMinimap ~= nil).toBe(true)
+        DG:UpdatePanel(map, 0, 500)
+        expect(DG.PanelMinimap).toBeNil()
+        DG:UpdatePanel(map, 200, 500)
+        expect(DG.PanelMinimap ~= nil).toBe(true)
+    end)
+
+    it("refaz a vaga ao voltar para a masmorra", function()
+        local DG, map, opts = setup()
+        DG:UpdatePanel(map, 200, 500)
+        opts.inside, opts.time = false, 2
+        DG:UpdatePanel(map, 200, 500)
+        expect(DG.PanelMinimap).toBeNil()
+        opts.inside, opts.time = nil, 3
+        DG:UpdatePanel(map, 200, 500)
+        expect(DG.PanelMinimap ~= nil).toBe(true)
+    end)
+end)
+
+describe("DungeonGuide: moldura do tema no painel (#346)", function()
+    local function richFrame(name)
+        local f = wow.frame(name)
+        local mt = getmetatable(f)
+        local base = mt.__index
+        mt.__index = function(t, k)
+            if k == "CreateTexture" or k == "CreateFontString" then
+                return function() return richFrame() end
+            elseif k == "SetBackdrop" then
+                return function(self, bd) self.backdrop = bd end
+            end
+            return base(t, k)
+        end
+        return f
+    end
+
+    local function setup(skin)
+        local DG, env = load({ time = 1 })
+        env.CreateFrame = function(_, name) return richFrame(name) end
+        local applied = {}
+        env.NineSliceUtil = { ApplyLayoutByName = function(f, name) applied[#applied + 1] = { f, name } end }
+        env.Carbonite.UI = { Skin = skin }
+        local map = { Frm = richFrame(), MapW = 800, MapH = 600, PadX = 0, TitleH = 20, UInstChartFrm = {} }
+        DG:UpdatePanel(map, 200, 500)
+        return DG, applied
+    end
+
+    it("painel e minimapa ganham a moldura de metal das janelas", function()
+        local DG, applied = setup({ GetGameFrame = function(_, variant) return variant == "compact" and "Metal" or nil end })
+        expect(#applied).toBe(2)
+        expect(applied[1][1]).toBe(DG.Panel.Edge)
+        expect(applied[2][1]).toBe(DG.Panel.MMBorder)
+        expect(applied[1][2]).toBe("Metal")
+    end)
+
+    it("sem a moldura de metal, usa a borda do tema", function()
+        local DG, applied = setup({
+            GetGameFrame = function() return nil end,
+            GetBackdrop = function() return { edgeFile = "Borda", edgeSize = 12 } end,
+            GetBorderColor = function() return { 1, 1, 1, 1 } end,
+        })
+        expect(#applied).toBe(0)
+        expect(DG.Panel.Edge.backdrop.edgeFile).toBe("Borda")
+        expect(DG.Panel.MMBorder.backdrop.edgeFile).toBe("Borda")
+    end)
+
+    it("o minimapa cabe dentro das duas molduras", function()
+        local DG = setup(nil)
+        expect(DG.PanelMinimap.size).toBe(200 - 2 * (16 + 8))
     end)
 end)

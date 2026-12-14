@@ -2072,10 +2072,12 @@ end
 
 -- Classic Era based clients (Classic, Forever) assign no UI map to most
 -- dungeon interiors: GetBestMapForUnit("player") returns nil there and
--- MapUtil falls back to the cosmic/world map (947). Carbonite then has
--- neither art nor coordinates for the interior, so Blizzard's live minimap,
--- which still renders the indoor layout and the player arrow, is the only
--- correct surface. Cached per frame: GetTime() is constant within a frame.
+-- MapUtil falls back to the cosmic/world map (947). Some Forever dungeons
+-- report the continent instead (Krol'dok Stronghold: 1415, #344), which is
+-- no map of the interior either. Carbonite then has neither art nor
+-- coordinates for the interior, so Blizzard's live minimap, which still
+-- renders the indoor layout and the player arrow, is the only correct
+-- surface. Cached per frame: GetTime() is constant within a frame.
 local unmappedInstanceTime, unmappedInstanceValue
 
 function Nx.Map:IsUnmappedInstance()
@@ -2090,6 +2092,14 @@ function Nx.Map:IsUnmappedInstance()
         if ok and inInstance then
             local mapOK, mapID = pcall(C_Map.GetBestMapForUnit, "player")
             value = not mapOK or type(mapID) ~= "number" or mapID <= 0
+            if not value and C_Map.GetMapInfo then
+                local infoOK, info = pcall(C_Map.GetMapInfo, mapID)
+                local continent = _G.Enum and _G.Enum.UIMapType
+                    and _G.Enum.UIMapType.Continent or 2
+                value = infoOK and type(info) == "table"
+                    and type(info.mapType) == "number"
+                    and info.mapType <= continent or false
+            end
         end
     end
 
@@ -3437,7 +3447,8 @@ function Nx.Map:MinimapSyncBreadcrumbFrame(frame, minimapLevel)
         return false
     end
 
-    if not self:MinimapIsVisibleSurface() then
+    -- SPF draws its own line on the minimap: ours stays under it (#333).
+    if self.SPFMinimapLine or not self:MinimapIsVisibleSurface() then
         if frame.NxBreadcrumbRaised then
             local strata = self.Frm and self.Frm:GetFrameStrata()
             if strata and frame:GetFrameStrata() ~= strata then
@@ -3942,9 +3953,11 @@ function Nx.Map:MinimapUpdateEnd()
 
     -- Position docked minimap
     if self.MMZoomType == 0 then
-        -- In the boss panel of a dungeon chart: square, on the panel's dark
-        -- background (UnmappedInstance.lua, DungeonGuide.lua).
-        self:MinimapUpdateMask("DockSquare", self.UInstChartFrm ~= nil and self:IsUnmappedInstance())
+        -- In the boss panel of a dungeon chart: square, in the theme's frame;
+        -- over the chart of the docked window: round, in its ring
+        -- (UnmappedInstance.lua, DungeonGuide.lua, #346).
+        local place = self.UInstMMPlace
+        self:MinimapUpdateMask("DockSquare", place == "panel", nil, place == "corner")
 
         local iconScale = Nx.db.profile.MiniMap.DockIScale
 
@@ -4118,10 +4131,12 @@ function Nx.Map:MinimapSetScale (scale, iconScale)
     mm:SetScale (iconScale)
 end
 
-function Nx.Map:MinimapUpdateMask (optName, forceSquare, hideTerrain)
+-- forceSquare / forceRound: the shape whatever the player's option is.
+function Nx.Map:MinimapUpdateMask (optName, forceSquare, hideTerrain, forceRound)
 
     local roundMask = MINIMAP_ROUND_MASK
-    local name = (forceSquare or Nx.db.profile.MiniMap[optName]) and "Interface\\Buttons\\White8x8" or roundMask
+    local square = not forceRound and (forceSquare or Nx.db.profile.MiniMap[optName])
+    local name = square and "Interface\\Buttons\\White8x8" or roundMask
     if hideTerrain then
         name = MINIMAP_CLEAR_MASK
     end
@@ -4234,14 +4249,7 @@ function Nx.Map:MinimapDetachFrms()
 
                         elseif dock.MMFrms then
 
-                            local excludeFrame = false
-                            local excludeFrames = {'HandyNotesPin', 'QuestieFrame'}
-
-                            for k, exF in ipairs (excludeFrames) do
-                                if c:GetName() and Nx.strpos(c:GetName(), exF) then excludeFrame = true end
-                            end
-
-                            if not excludeFrame then
+                            if not dock:IsMapPin (c) then
                                 self.MMOwnedFrms[c] = 0
                                 tinsert (dock.MMFrms, c)
 
@@ -4260,7 +4268,7 @@ function Nx.Map:MinimapDetachFrms()
                                         if c:IsShown() then
                                             if c:IsObjectType ("Frame") then
                                                 local pt, relTo = c:GetPoint()
-                                                if relTo == mm then
+                                                if relTo == mm and not dock:IsMapPin (c) then
                                                     tinsert (dock.MMFrms, c)
     --                                                Nx.prt ("MMCC %s", c:GetName())
                                                 end
@@ -7047,7 +7055,7 @@ function Nx.Map:Update (elapsed)
     end
     -- Cover and title around the live minimap of an unmapped instance
     -- (UnmappedInstance.lua); hides itself everywhere else. Runs before
-    -- DungeonChart:Update, which here opens only in the maximized window.
+    -- DungeonChart:Update.
     if self.UpdateUnmappedInstanceView then
         self:UpdateUnmappedInstanceView()
     end
@@ -9616,12 +9624,30 @@ function Nx.Map:CalcTracking()
     local tr = {}
     self.Tracking = tr
 
-    -- Shortest Path Forever plans and draws the route (#222): Carbonite keeps
-    -- only its destinations, for their pins and the arrival check.
+    -- Shortest Path Forever leads (#222): its journey is the only route
+    -- (#333). Other stops, and all of them until its plan is ready, show
+    -- their marker without a path of Carbonite's.
     local Navigator = Carbonite.Modules.Integrations and Carbonite.Modules.Integrations.Navigator
-    if Navigator and Navigator:HidesCarbRoute() then
+    local spfLeads = Navigator and Navigator:SPFLeads()
+    local spfSteps, spfStop
+    self.SPFMinimapLine = spfLeads and Navigator:SPFDrawsMinimap() or nil
+    if spfLeads then
+        spfSteps, spfStop = self:SPFSteps(Navigator)
         for _, tar in ipairs(self.Targets) do
-            tinsert(tr, tar)
+            if spfSteps and tar == spfStop then
+                -- Stops SPF already passed leave the line.
+                wipe(tr)
+                for _, entry in ipairs(spfSteps) do
+                    tinsert(tr, entry)
+                end
+                tinsert(tr, tar)
+            else
+                tinsert(tr, setmetatable({ Mode = "T" }, { __index = tar, __newindex = tar }))
+            end
+        end
+        local ground = Carbonite.Modules.Map.GroundRoute
+        if spfSteps and ground then
+            self.Tracking = ground:Expand(self, tr)
         end
         return
     end
@@ -9641,6 +9667,13 @@ function Nx.Map:CalcTracking()
     local canTeleport = Teleports and Travel and Travel.MakePath
         and Nx.db.profile.Map.RouteUse and not UnitOnTaxi("player")
         and not IsInInstance()
+
+    -- On a flight the route runs to the landing first (#323).
+    local landing = self:TaxiLanding(self.Targets[1])
+    if landing then
+        tinsert(tr, landing)
+        srcX, srcY = landing.TargetMX, landing.TargetMY
+    end
 
     for n, tar in ipairs(self.Targets) do
         local plan = n == 1 and canTeleport and Teleports:Plan(
@@ -9670,6 +9703,69 @@ function Nx.Map:CalcTracking()
         self.Tracking = ground:Expand(self, tr)
     end
 end
+
+---
+-- Shortest Path Forever's journey as tracking entries (#333): one per leg up
+-- to the stop under way, whose own entry is the Carbonite target. Walking
+-- legs get their bends from GroundRoute like any other. A teleport or portal
+-- jump ("T") draws no trail; the other rides are drawn like a flight ("F").
+-- @param navigator  Integrations.Navigator
+-- @return entries, target of the stop under way; nil when SPF has no plan yet
+--
+function Nx.Map:SPFSteps(navigator)
+    local legs, tar = navigator:SPFJourney()
+    local ground = Carbonite.Modules.Map.GroundRoute
+    if not legs or not ground then
+        return nil
+    end
+    local jump = { teleport = true, portal = true, passage = true }
+    local maps = { tar.MapId, self:GetDisplayableMapForPlayer() }
+    local out = {}
+    for n, leg in ipairs(legs) do
+        local walk = leg.mode == "walk"
+        -- The last walk ends on the target itself.
+        if not (walk and n == #legs) then
+            local mapId, x, y = ground:PlaceToWorld(leg.to, maps)
+            if mapId then
+                local after = legs[n + 1]
+                tinsert(out, {
+                    Mode = not walk and (jump[leg.mode] and "T" or "F") or nil,
+                    TargetType = tar.TargetType,
+                    TargetName = leg.text or tar.TargetName,
+                    TargetTex = (leg.mode == "flight" or after and after.mode == "flight")
+                        and "Interface\\AddOns\\Carbonite\\Gfx\\Ability_mount_wyvern_01" or nil,
+                    MapId = mapId,
+                    TargetMX = x, TargetMY = y,
+                    TargetX1 = x, TargetY1 = y, TargetX2 = x, TargetY2 = y,
+                })
+            end
+        end
+    end
+    return out, tar
+end
+-- end SPFSteps
+
+---
+-- The flight's landing as the first stop of the route (#323): no path is
+-- worked out on a taxi, and the line ran straight from the flight to the
+-- target. Nil when not on a taxi or the landing is unknown.
+-- @param first  First route target (its type names the stop for the HUD)
+--
+function Nx.Map:TaxiLanding(first)
+    local x, y = Nx.Map.TaxiX, Nx.Map.TaxiY
+    if not (first and x and y and UnitOnTaxi("player")) then
+        return nil
+    end
+    return {
+        Mode = "F",
+        TargetType = first.TargetType,
+        TargetName = Nx.Map.TaxiName or first.TargetName,
+        TargetTex = "Interface\\AddOns\\Carbonite\\Gfx\\Ability_mount_wyvern_01",
+        TargetMX = x, TargetMY = y,
+        TargetX1 = x, TargetY1 = y, TargetX2 = x, TargetY2 = y,
+    }
+end
+-- end TaxiLanding
 
 ---
 -- Format large distances with k/m suffixes
@@ -9807,12 +9903,6 @@ function Nx.Map:DrawTracking(srcX, srcY, dstX, dstY, mode, target)
 
         -- The hearthstone or teleport jump (#37) is not travelled: no trail.
         if mode == "T" then
-            return
-        end
-
-        -- Shortest Path Forever draws its own route line (#222).
-        local Navigator = Carbonite.Modules.Integrations and Carbonite.Modules.Integrations.Navigator
-        if Navigator and Navigator:HidesCarbRoute() then
             return
         end
 
@@ -11404,8 +11494,28 @@ function Nx.Map:ClipFrameZTLO (frm, x, y, w, h, xo, yo)
 end
 
 
+-- Whether icons are placed on the fixed instance canvas. The clip functions
+-- ask this for every icon, and MapIDs:IsInstanceMap makes several map API
+-- calls each time (#339: ~7 ms per draw with 490 gathering pins). It cannot
+-- change within one map update, so it is kept for the current Tick, like
+-- IsInstanceDisplayContext, and asked again when the map or option changes.
+function Nx.Map:UsesInstanceCanvas()
+    local rid = Nx.Map.RMapId
+    local opt = self.CurOpts and self.CurOpts.NXInstanceMaps
+    if self.Tick ~= nil and self.InstCanvasTick == self.Tick
+        and self.InstCanvasMapId == rid and self.InstCanvasOpt == opt then
+        return self.InstCanvasValue
+    end
+    local value = opt and (self:IsInstanceMap(rid) or self:IsBattleGroundMap(rid)) and true or false
+    if self.Tick ~= nil then
+        self.InstCanvasTick, self.InstCanvasMapId = self.Tick, rid
+        self.InstCanvasOpt, self.InstCanvasValue = opt, value
+    end
+    return value
+end
+
 function Nx.Map:ClipFrameByMapType (frm, bx, by, w, h, dir, hideOutside)
-    if (self:IsInstanceMap(Nx.Map.RMapId) or self:IsBattleGroundMap(Nx.Map.RMapId)) and self.CurOpts.NXInstanceMaps then
+    if self:UsesInstanceCanvas() then
         return self:ClipFrameMF (frm, bx, by, w, h, dir)
     else
         return self:ClipFrameW (frm, bx, by, w, h, dir, hideOutside)
@@ -11625,10 +11735,15 @@ function Nx.Map:ClipFrameWChop (frm, bx, by, w, h)
     -- SetIconTypeChop). Before the texture-native icon-size fix, !POI
     -- icons were huge enough to mask the drift on city / dungeon maps;
     -- with the smaller native size the drift became visible.
-    if (self:IsInstanceMap(Nx.Map.RMapId) or self:IsBattleGroundMap(Nx.Map.RMapId))
-        and self.CurOpts.NXInstanceMaps then
+    if self:UsesInstanceCanvas() then
         return self:ClipFrameMF (frm, bx, by, w, h, 0)
     end
+    return self:ClipFrameWChopFlat (frm, bx, by, w, h)
+end
+
+-- ClipFrameWChop without the instance-canvas question, for callers that
+-- settled it once for many icons (the renderer, per layer).
+function Nx.Map:ClipFrameWChopFlat (frm, bx, by, w, h)
 
     local bw = w
     local bh = h
@@ -12762,28 +12877,30 @@ end
 ------
 -- Reset icons
 
+-- Used only goes back down in HideExtraIcons: a pass stopped by an error never
+-- got there, and the tail of an old route stayed on the map (#333).
 function Nx.Map:ResetIcons()
 
     local frms = self.IconFrms
-    frms.Used = frms.Next - 1        -- Save last frame used
+    frms.Used = max(frms.Used, frms.Next - 1)        -- Save last frame used
     frms.Next = 1
 
     local frms = self.IconNIFrms
-    frms.Used = frms.Next - 1        -- Save last frame used
+    frms.Used = max(frms.Used, frms.Next - 1)        -- Save last frame used
     frms.Next = 1
     wipe(self.BreadcrumbFrms)
     wipe(self.GatherOverlayFrms)
 
     local frms = self.IconStaticFrms
-    frms.Used = frms.Next - 1        -- Save last frame used
+    frms.Used = max(frms.Used, frms.Next - 1)        -- Save last frame used
     frms.Next = 1
 
     local frms = self.LineFrms
-    frms.Used = frms.Next - 1        -- Save last line used
+    frms.Used = max(frms.Used, frms.Next - 1)        -- Save last line used
     frms.Next = 1
 
     local data = self.TextFStrs
-    data.Used = data.Next - 1        -- Save last used
+    data.Used = max(data.Used, data.Next - 1)        -- Save last used
     data.Next = 1
 
     local data = self.IconWQFrms
@@ -12803,30 +12920,43 @@ function Nx.Map:HideExtraIcons()
     for n = frms.Next, frms.Used do        -- Hide up to last frames used amount
         frms[n]:Hide()
     end
+    frms.Used = frms.Next - 1
 
     local frms = self.IconNIFrms
 
     for n = frms.Next, frms.Used do        -- Hide up to last frames used amount
         frms[n]:Hide()
     end
+    frms.Used = frms.Next - 1
 
     local frms = self.IconStaticFrms
+    local used = frms.Next - 1
 
     for n = frms.Next, frms.Used do        -- Hide up to last frames used amount
-        frms[n]:Hide()
+        if self.Scrolling and self.ScrollingFrm == frms[n] then
+            -- The mouse is dragging the map by this frame: hiding it would
+            -- lose the button release. It goes on a later pass (#339).
+            frms[n]:SetWidth (.001)
+            used = n
+        else
+            frms[n]:Hide()
+        end
     end
+    frms.Used = used
 
     local frms = self.LineFrms
     for n = frms.Next, frms.Used do
         local line = frms[n]
         if line then line:Hide() end
     end
+    frms.Used = frms.Next - 1
 
     local data = self.TextFStrs
 
     for n = data.Next, data.Used do        -- Hide up to last used amount
         data[n]:Hide()
     end
+    data.Used = data.Next - 1
 
     local data = self.IconWQFrms
     local last = max(data.Used or 0, data.MaxUsed or 0, #data)
@@ -16679,6 +16809,30 @@ end
 -------------------------------------------------------------------------------
 
 ---
+-- Map pins drawn on the minimap are not buttons (#313). HereBeDragons-Pins
+-- parents its pins to Minimap, usually without a name, and lists them in
+-- minimapPins; RestedXP, GatherLite, GatherMate2, TomTom and others use it.
+-- Taking them into the Dock filled it with one cell per pin.
+local DOCK_PIN_NAMES = { "HandyNotesPin", "QuestieFrame" }
+
+function Nx.Map.Dock:IsMapPin (f)
+    local hbdp = LibStub and LibStub ("HereBeDragons-Pins-2.0", true)
+    if hbdp and hbdp.minimapPins and hbdp.minimapPins[f] then
+        return true
+    end
+    local name = f.GetName and f:GetName()
+    if name then
+        for _, pin in ipairs (DOCK_PIN_NAMES) do
+            if string.find (name, pin, 1, true) then
+                return true
+            end
+        end
+    end
+    return false
+end
+-- end DockPin
+
+---
 -- Create the minimap button dock window
 -- Initializes window and schedules button scanning
 --
@@ -16787,7 +16941,7 @@ function Nx.Map.Dock:MinimapOwnInit()
                 if relTo == mm then
 
                     local parent = f:GetParent()
-                    if parent ~= mm and parent ~= mapf then
+                    if parent ~= mm and parent ~= mapf and not self:IsMapPin (f) then
     --                    Nx.prtFrame ("Dock Scan", f)
                         found[f] = 1
                     end

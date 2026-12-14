@@ -124,6 +124,9 @@ function Nx.Notes:Questie(mapId)
     map:SetIconTypeChop("!QUE", true)
     map:SetIconTypeNoDockMinimap("!QUE", true)
     map:SetIconTypeLevel("!QUE", 20)
+    -- Fixed size on screen, as in Questie: growing with the zoom they
+    -- covered the zoomed-in map (#316).
+    if map.SetIconTypeScaleMode then map:SetIconTypeScaleMode("!QUE", "navigation") end
 
     -- Townsfolk (manualFrames) — bankers, mailboxes, profession trainers,
     -- vendors, etc. — get a smaller icon size than quest POIs. Questie
@@ -136,6 +139,7 @@ function Nx.Notes:Questie(mapId)
     map:SetIconTypeChop("!QUE_T", true)
     map:SetIconTypeNoDockMinimap("!QUE_T", true)
     map:SetIconTypeLevel("!QUE_T", 20)
+    if map.SetIconTypeScaleMode then map:SetIconTypeScaleMode("!QUE_T", "navigation") end
 
     -- Format a Questie-style tooltip directly from frame.data. Trying
     -- to scrape Questie's live MapIconTooltip:Show output is fragile —

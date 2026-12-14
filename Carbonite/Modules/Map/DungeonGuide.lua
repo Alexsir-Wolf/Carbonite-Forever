@@ -725,7 +725,9 @@ function DG:PanelWidth(mapW)
 end
 
 local ROW_H = 46
-local MM_MARGIN, MM_BORDER = 6, 2   -- live minimap in the panel: side gap, frame
+-- Live minimap in the panel: side gap (past the panel's own frame), then
+-- the room of its frame (#346).
+local MM_MARGIN, MM_BORDER = 16, 8
 local PORTRAIT = 34
 local ROUND = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
 local SKULL = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull"
@@ -741,6 +743,29 @@ function DG.BossState(bosses, i)
     return "alive"
 end
 
+-- The active theme's frame on a new child of `parent` (#346): the metal of
+-- the game's windows (compact NineSlice of Skin:GetGameFrame), else the
+-- theme's backdrop edge.
+local function ThemeFrame(parent)
+    local f = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    f:EnableMouse(false)
+    local Skin = _G.Carbonite and _G.Carbonite.UI and _G.Carbonite.UI.Skin
+    local util = _G.NineSliceUtil
+    local layout = Skin and Skin.GetGameFrame and Skin:GetGameFrame("compact")
+    if layout and util and pcall(util.ApplyLayoutByName, f, layout) then
+        return f
+    end
+    local bd = Skin and Skin.GetBackdrop and Skin:GetBackdrop()
+    if bd and bd.edgeFile and f.SetBackdrop then
+        f:SetBackdrop({ edgeFile = bd.edgeFile, edgeSize = bd.edgeSize or 16 })
+        local c = Skin.GetBorderColor and Skin:GetBorderColor()
+        if c and f.SetBackdropBorderColor then
+            f:SetBackdropBorderColor(c[1] or 1, c[2] or 1, c[3] or 1, c[4] or 1)
+        end
+    end
+    return f
+end
+
 local function BuildPanel(map)
     local f = CreateFrame("Frame", nil, map.Frm)
     f:EnableMouse(true)
@@ -748,6 +773,11 @@ local function BuildPanel(map)
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(.05, .05, .07, .95)
+    -- The theme's frame around the panel parts it from the dungeon map (#346).
+    local edge = ThemeFrame(f)
+    edge:SetPoint("TOPLEFT", 2, -2)
+    edge:SetPoint("BOTTOMRIGHT", -2, 2)
+    f.Edge = edge
     -- Dungeon name, bosses and quests: one block centered in the panel.
     local content = CreateFrame("Frame", nil, f)
     content:SetPoint("LEFT", 10, 0)
@@ -769,10 +799,8 @@ local function BuildPanel(map)
     text:SetJustifyH("LEFT")
     text:SetJustifyV("TOP")
     f.Text = text
-    -- Thin gold frame behind the live minimap (which draws one strata above).
-    local border = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    border:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = MM_BORDER })
-    border:SetBackdropBorderColor(DG.RING.alive[1] * .7, DG.RING.alive[2] * .7, DG.RING.alive[3] * .7, 1)
+    -- The theme's frame behind the live minimap (which draws one strata above).
+    local border = ThemeFrame(f)
     border:Hide()
     f.MMBorder = border
     f.Rows = {}
@@ -842,7 +870,9 @@ end
 function DG:UpdatePanel(map, w, h)
     local panel = self.Panel
     if not w or w <= 0 or not map or not map.Frm then
-        self.PanelMinimap = nil
+        -- PanelMinimap is set only by the layout below: forget its
+        -- signature so the panel lays out again when it shows (#344).
+        self.PanelMinimap, self.PanelSig = nil, nil
         if panel and panel:IsShown() then panel:Hide() end
         return
     end
@@ -852,6 +882,7 @@ function DG:UpdatePanel(map, w, h)
     end
     local here = self:Here()
     if not here then
+        self.PanelMinimap, self.PanelSig = nil, nil
         panel:Hide()
         return
     end
@@ -873,7 +904,7 @@ function DG:UpdatePanel(map, w, h)
         if room then heading = room .. "\n\n" .. heading end
         panel.Heading:SetText(heading)
         FillRows(panel, bosses)
-        local mmGap = mmSize > 0 and mmSize + 24 or 0
+        local mmGap = mmSize > 0 and mmSize + 2 * MM_BORDER + 16 or 0
         panel.Text:ClearAllPoints()
         panel.Text:SetPoint("TOPLEFT", panel.Heading, "BOTTOMLEFT", 0, -10 - #bosses * ROW_H - mmGap)
         panel.Text:SetPoint("RIGHT", panel.Content, "RIGHT")

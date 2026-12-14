@@ -36,7 +36,7 @@
 --   DR:OnSubZone(text)                      the game named a room
 --   DR:StopKilled(stop)                     the stop's boss died this run
 --   DR:BossList(key)                        { { name, floor, x, y, killed, encounters, stop } }
---   DR.Legs(route, floor, killed)           lines of the route on a floor, with their state
+--   DR.Legs(route, floor, killed, withSide) lines of the route on a floor, with their state
 
 local Nx = _G.Nx
 if not Nx then return end
@@ -534,8 +534,10 @@ end
 -- tells for each stop index whether it is done. With main paths: each
 -- segment is done (before the last boss killed in order), next (up to the
 -- next boss alive) or ahead; side paths are "side". Without paths on the
--- floor: straight legs between the stops in route order.
-function DR.Legs(route, floor, killed)
+-- floor: straight legs between the stops in route order. Side paths are
+-- left out unless `withSide` (the route editor): on the chart they read as
+-- a second route (#316).
+function DR.Legs(route, floor, killed, withSide)
     local legs = {}
     local stops = route.stops or {}
     -- the next boss alive in route order
@@ -547,8 +549,11 @@ function DR.Legs(route, floor, killed)
         end
     end
     local hasPaths = false
+    local function shown(path)
+        return path.floor == floor and #(path.pts or {}) >= 4 and (withSide or path.kind ~= "side")
+    end
     for _, path in ipairs(route.paths or {}) do
-        if path.floor == floor and #(path.pts or {}) >= 4 then hasPaths = true break end
+        if shown(path) then hasPaths = true break end
     end
     if hasPaths then
         local progress = DR.StopProgress(route)
@@ -562,7 +567,7 @@ function DR.Legs(route, floor, killed)
         if not nextIdx then tDone = 2 end -- all bosses dead: the whole route is done
         for _, path in ipairs(route.paths or {}) do
             local pts = path.pts or {}
-            if path.floor == floor and #pts >= 4 then
+            if shown(path) then
                 local cum = path.kind == "main" and cumulative(pts)
                 local total = cum and (cum[#cum] > 0 and cum[#cum] or 1)
                 for j = 1, #pts - 3, 2 do

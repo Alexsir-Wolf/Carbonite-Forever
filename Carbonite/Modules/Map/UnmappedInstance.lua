@@ -4,6 +4,7 @@
 -- Classic Era based clients (Forever) report no player position inside
 -- dungeons: UnitPosition, GetBestMapForUnit and GetPlayerMapPosition all
 -- return nil, so only Blizzard's live minimap can show where the player is.
+-- Some report the continent map instead (Krol'dok Stronghold, #344).
 -- MapEngine then shows that minimap full-size and centered
 -- (Nx.Map:IsUnmappedInstance). This module completes the window:
 --
@@ -11,13 +12,15 @@
 --   map still sits at the dungeon entrance, and its icons (city NPCs,
 --   POIs) would otherwise show around the minimap.
 -- * The window title names the instance instead of the fallback world map.
--- * With the window maximized (M), DungeonChart.lua's dungeon map opens by
---   itself when there is one (#103), and DungeonGuide.lua's panel with the
---   boss route takes the right side. The docked window keeps the live
---   minimap alone.
+-- * DungeonChart.lua's dungeon map opens by itself when there is one, in
+--   the maximized window (M, #103) and in the docked one (#334). Maximized,
+--   DungeonGuide.lua's panel with the boss route takes the right side.
+--   Closing the dungeon map leaves the live minimap alone.
 -- * The dungeon map replaces the black cover: same strata as the map, level
 --   above the outdoor icons. The live minimap, one strata above, then goes
---   small to the bottom left corner, still showing the player's position.
+--   small to the bottom left corner, still showing the player's position:
+--   round, in a ring of the theme's colors (#346). Maximized, it sits square
+--   in the boss panel, in the theme's frame (DungeonGuide.lua).
 -- * The live minimap sits one strata above the map window, so it is kept
 --   out of the toolbar band at the bottom; otherwise it covers the buttons.
 -- * The tracking arrow (HUD) hides: the player has no position here, and the
@@ -28,7 +31,9 @@
 --
 -- Public (on Nx.Map):
 --   map:UpdateUnmappedInstanceView()    show/hide; sets map.UInstViewActive,
---                                       map.UInstChartFrm, map.UInstPanelW
+--                                       map.UInstChartFrm, map.UInstPanelW,
+--                                       map.UInstMMPlace ("full", "corner",
+--                                       "panel" or nil: where the minimap goes)
 --   map:RaiseUnmappedInstanceView(lvl)  put the cover (or dungeon map) and the
 --                                       guide panel above this frame's outdoor
 --                                       icons; returns the next level
@@ -39,8 +44,67 @@
 local Nx = _G.Nx
 local Map = Nx.Map
 
--- Live minimap in a corner of the dungeon map: part of the area, clamped.
-local CORNER_PART, CORNER_MIN, CORNER_MAX, CORNER_GAP = .3, 110, 200, 8
+-- Live minimap in a corner of the dungeon map: part of the area, clamped,
+-- its ring clear of the window's metal and the toolbar (#346).
+local CORNER_PART, CORNER_MIN, CORNER_MAX, CORNER_GAP = .3, 110, 200, 22
+
+-- Ring of that round minimap (#346): discs of the theme's colors behind it,
+-- largest first, like the boss portraits' rings (DungeonGuide.lua).
+-- { extra diameter over the minimap, theme token, shade }
+local RING = {
+    { 22, "sectionBg", 1 },     -- dark outer rim
+    { 18, "sectionEdge", 1 },   -- bronze band
+    { 8, "title", .8 },         -- gold line
+    { 4, "sectionBg", 1 },      -- dark inner rim
+}
+local ROUND = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask"
+
+-- Show (or hide) the ring around the live minimap. It shares the minimap's
+-- strata, one level below, so the minimap's round mask leaves only the ring.
+local function LayoutRing(map, show)
+    local ring = map.UInstRingFrm
+    local mm = map.MMFrm
+    if not show or not mm then
+        if ring and ring:IsShown() then ring:Hide() end
+        return
+    end
+    if not ring then
+        ring = CreateFrame("Frame", nil, map.Frm)
+        ring:EnableMouse(false)
+        ring.Discs = {}
+        for i = 1, #RING do
+            local t = ring:CreateTexture(nil, "BACKGROUND", nil, i - 8)
+            t:SetTexture(ROUND)
+            t:SetPoint("CENTER")
+            ring.Discs[i] = t
+        end
+        map.UInstRingFrm = ring
+    end
+    local own = tonumber((ring:GetEffectiveScale())) or 1
+    local d = (tonumber((mm:GetWidth())) or 0) * (tonumber((mm:GetEffectiveScale())) or 1)
+        / (own > 0 and own or 1)
+    if d < 20 then
+        -- The minimap is parked (scaled down): no ring.
+        if ring:IsShown() then ring:Hide() end
+        return
+    end
+    local Skin = _G.Carbonite and _G.Carbonite.UI and _G.Carbonite.UI.Skin
+    for i, disc in ipairs(RING) do
+        local t = ring.Discs[i]
+        t:SetSize(d + disc[1], d + disc[1])
+        local r, g, b, a = 1, 1, 1, 1
+        if Skin and Skin.GetToken then r, g, b, a = Skin:GetToken(disc[2]) end
+        t:SetVertexColor(r * disc[3], g * disc[3], b * disc[3], a)
+    end
+    ring:ClearAllPoints()
+    ring:SetPoint("CENTER", mm, "CENTER")
+    ring:SetSize(d + RING[1][1], d + RING[1][1])
+    local strata = mm:GetFrameStrata()
+    if strata and ring:GetFrameStrata() ~= strata then ring:SetFrameStrata(strata) end
+    local level = math.max((tonumber((mm:GetFrameLevel())) or 1) - 1, 0)
+    if ring:GetFrameLevel() ~= level then ring:SetFrameLevel(level) end
+    if not ring:IsShown() then ring:Show() end
+end
 
 local function LayoutCover(map, x, y, w, h)
     local cover = map.UInstCoverFrm
@@ -67,6 +131,20 @@ local function Band(map)
     return 0
 end
 
+-- Left edge of the map's tool buttons (right aligned, in the band at the
+-- bottom), in map units from the map's left; huge when the tools sit in the
+-- window's tool strip; nil when unknown (not laid out yet).
+local function BarLeft(map)
+    if map.ToolBarInStrip then return math.huge end
+    local bar = map.ToolBar and map.ToolBar.Frm
+    local frm = map.Frm
+    if not (bar and frm and bar.GetLeft and frm.GetLeft) then return nil end
+    local bl, fl = tonumber((bar:GetLeft())), tonumber((frm:GetLeft()))
+    local bs, fs = tonumber((bar:GetEffectiveScale())), tonumber((frm:GetEffectiveScale()))
+    if not (bl and fl and bs and fs and fs > 0) then return nil end
+    return (bl * bs - fl * fs) / fs - (map.PadX or 0)
+end
+
 function Map:IsWindowMaximized()
     local win = self.Win
     return win and win.IsSizeMax and win:IsSizeMax() and true or false
@@ -90,6 +168,20 @@ function Map:UpdateUnmappedInstanceView()
         DG:UpdatePanel(self, panelW, math.max(h - Band(self), 0))
     end
 
+    -- Where the live minimap goes (#346): square in the boss panel, round
+    -- with a ring over the dungeon map of the docked window, else alone.
+    local place
+    if active then
+        if not chart then
+            place = "full"
+        elseif panelW > 0 and DG and DG.PanelMinimap then
+            place = "panel"
+        else
+            place = "corner"
+        end
+    end
+    self.UInstMMPlace = place
+
     local cover = self.UInstCoverFrm
     if not active or chart then
         -- The chart already covers the window.
@@ -104,6 +196,8 @@ function Map:UpdateUnmappedInstanceView()
         self.UInstBoxSize = size
         if active then self.MMZoomChanged = true end
     end
+
+    LayoutRing(self, place == "corner")
 
     active = active and true or false
     local but = _G.NXMiniMapBut
@@ -159,7 +253,14 @@ function Map:GetUnmappedInstanceMinimapBox()
     if self.UInstChartFrm then
         local size = math.floor(math.min(w, availH) * CORNER_PART)
         size = math.max(math.min(size, CORNER_MAX), math.min(CORNER_MIN, w, availH))
-        return size, CORNER_GAP, math.max(availH - size - CORNER_GAP, 0)
+        -- Pinned to the bottom left corner (#346): down past the toolbar's
+        -- band when its buttons, on the right, leave the room.
+        local bottom = availH
+        local barLeft = BarLeft(self)
+        if barLeft and CORNER_GAP + size + CORNER_GAP <= barLeft then
+            bottom = math.max(self.MapH or 0, availH)
+        end
+        return size, CORNER_GAP, math.max(bottom - size - CORNER_GAP, 0)
     end
     local size = math.max(math.min(w, availH), 0)
     return size, (w - size) / 2, (availH - size) / 2
