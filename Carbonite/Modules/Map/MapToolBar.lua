@@ -105,7 +105,6 @@ MapToolBar.DEFAULTS = {
     { "MapZIn",    "Zoom In",  "OnButZoomIn",       10 },
     { "MapZOut",   "Zoom Out", "OnButZoomOut",      20 },
     { "MapGuide",  "Guide",    "OnButToggleGuide",  30 },
-    { "MapCombat", "Combat",   "OnButToggleCombat", 40 },
     { "MapEvents", "Events",   "OnButToggleEvent",  50 },
     { "MapRadar",  "Enemy Radar", "OnButToggleRadar", 60 },
 }

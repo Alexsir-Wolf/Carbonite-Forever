@@ -113,7 +113,6 @@ L["Grow Conflict Bars"] = "Увеличить конфликтующие пан�
 L["Zoom In"] = "Приблизить"
 L["Zoom Out"] = "Отдалить"
 L["Guide"] = "Гайд"
-L["Combat"] = "Бой"
 L["Events"] = "События"
 L["Toggle Instance Map"] = "Вкл/Выкл карту подземелий"
 L["Find Note"] = "Найти заметку"
