@@ -68,8 +68,9 @@ function Nx:UIInit()
     -- Create a dedicated tooltip frame for Carbonite UI text/item tooltips.
     -- Using a separate frame (instead of GameTooltip) prevents Carbonite from
     -- tainting GameTooltip's width, which would break Blizzard's own tooltip
-    -- and loot-money layout code.
-    Nx.TooltipText = CreateFrame("GameTooltip", "NxTooltipText", UIParent, "GameTooltipTemplate")
+    -- and loot-money layout code. One frame of that name only: a second
+    -- one (Carbonite.UI.Tooltip made it) came up as an empty box (#352).
+    Nx.TooltipText = _G.NxTooltipText or CreateFrame("GameTooltip", "NxTooltipText", UIParent, "GameTooltipTemplate")
     Nx.TooltipText:SetOwner(UIParent, "ANCHOR_NONE")
 
     -- Initialize UI subsystems in order

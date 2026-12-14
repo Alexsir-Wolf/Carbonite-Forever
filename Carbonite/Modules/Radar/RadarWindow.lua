@@ -78,14 +78,18 @@ function Window:OnHover(line)
 end
 
 --- The tooltip of the line under the mouse, or none. Carbonite's own
---- tooltip, never the game's (taint).
+--- tooltip, never the game's (taint). Only with the mouse on the list: the
+--- scans show it again, and a line left behind must not bring it back.
 function Window:ShowTip()
     local Tooltip = Carbonite.UI and Carbonite.UI.Tooltip
     local owner = self.List and self.List.Frm
     if not (Tooltip and owner) then return end
     local entry = self.TipLine and self.Rows and self.Rows[self.TipLine]
-    if entry then
+    if entry and owner.IsMouseOver and owner:IsMouseOver() then
         Tooltip:Show(owner, "ANCHOR_CURSOR", self:TipLines(entry, now()))
+        -- Carbonite's watch (NXOnUpdate) hides it if the list goes away.
+        local Nx = _G.Nx
+        if Nx then Nx.TooltipOwner = owner end
         return
     end
     local tip = Tooltip:Get()
@@ -197,6 +201,9 @@ end
 function Window:Close()
     if self.Win then self.Win:Show(false) end
     self.AutoOpened = false
+    -- The list forgets the line too, or the same line would not show again.
+    local list = self.List
+    if list and list.SetHoverLine then list:SetHoverLine(nil) end
     self:OnHover(nil)
 end
 

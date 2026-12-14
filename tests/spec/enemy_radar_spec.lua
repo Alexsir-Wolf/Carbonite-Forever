@@ -89,7 +89,8 @@ local function fakeWindow(W)
         SetTitle = function(self, t) self.title = t end,
     }
     W.List = {
-        Frm = {},
+        -- O mouse está sobre a lista, a menos que o teste diga over = false.
+        Frm = { IsMouseOver = function(self) return self.over ~= false end },
         rows = {},
         Empty = function(self) self.rows = {} end,
         ItemAdd = function(self, data) self.rows[#self.rows + 1] = { data = data } end,
@@ -442,14 +443,43 @@ describe("radar: janela", function()
         expect(tip.lines).toBeNil()
     end)
 
+    it("o pop-up só aparece com o mouse sobre a lista", function()
+        local Radar, w, _, env = load()
+        local W = fakeWindow(Radar.Window)
+        local tip = fakeTooltip(env)
+        plate(Radar, w, 1, horde("Grom"))
+        W.List.Frm.over = false
+        W:OnHover(1)
+        expect(tip.lines).toBeNil()
+        -- a varredura seguinte não traz o pop-up de volta longe da lista
+        w.time = w.time + 1
+        Radar:Tick()
+        expect(tip.lines).toBeNil()
+        W.List.Frm.over = true
+        Radar:Tick()
+        expect(tip.lines[1]).toBe("|cffc69b6dGrom|r")
+    end)
+
+    it("o pop-up fica com o vigia de dicas do Carbonite", function()
+        local Radar, w, _, env = load()
+        local W = fakeWindow(Radar.Window)
+        fakeTooltip(env)
+        plate(Radar, w, 1, horde("Grom"))
+        W:OnHover(1)
+        expect(env.Nx.TooltipOwner).toBe(W.List.Frm)
+    end)
+
     it("fechar a janela esconde o pop-up", function()
         local Radar, w, _, env = load()
         local W = fakeWindow(Radar.Window)
         local tip = fakeTooltip(env)
         plate(Radar, w, 1, horde("Grom"))
         W:OnHover(1)
+        local cleared
+        W.List.SetHoverLine = function(_, line) cleared = line == nil end
         W:Close()
         expect(tip.lines).toBeNil()
+        expect(cleared).toBe(true)
     end)
 
     it("o tamanho mínimo cobre os cantos da moldura para ela não quebrar", function()
