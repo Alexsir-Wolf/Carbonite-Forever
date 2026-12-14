@@ -76,8 +76,7 @@ describe("ClipFrameWChop", function()
         local map = setmetatable({
             MapW = 100, MapH = 100, ScaleDraw = 1, MapPosXDraw = 0, MapPosYDraw = 0, TitleH = 0,
             CurOpts = { NXInstanceMaps = true },
-            IsInstanceMap = function() return instance end,
-            IsBattleGroundMap = function() return false end,
+            UsesInstanceCanvas = function() return instance end,
             ClipFrameMF = function() return "MF" end,
         }, { __index = Nx.Map })
         local frm = wow.frame()
@@ -95,5 +94,46 @@ describe("ClipFrameWChop", function()
     it("na planta da masmorra vai para o recorte dela", function()
         local map, frm = load(true)
         expect(map:ClipFrameWChop(frm, 0, 0, 10, 10)).toBe("MF")
+    end)
+end)
+
+describe("Nx.Map:UsesInstanceCanvas", function()
+    local src = loader.read("Carbonite/Modules/Map/MapEngine.lua"):gsub("\r\n", "\n")
+    local s = assert(src:find("function Nx.Map:UsesInstanceCanvas()", 1, true))
+    local e = assert(src:find("function Nx.Map:ClipFrameByMapType", s, true))
+
+    local function load()
+        local Nx = { Map = { RMapId = 10 } }
+        local fn = assert(loadstring(src:sub(s, e - 1)))
+        setfenv(fn, setmetatable({ Nx = Nx }, { __index = _G }))
+        fn()
+        local asked = 0
+        local map = setmetatable({
+            Tick = 1, CurOpts = { NXInstanceMaps = true },
+            IsInstanceMap = function(_, id) asked = asked + 1 return id == 10 end,
+            IsBattleGroundMap = function() return false end,
+        }, { __index = Nx.Map })
+        return map, Nx, function() return asked end
+    end
+
+    it("pergunta ao jogo uma vez por atualização do mapa", function()
+        local map, _, asked = load()
+        for _ = 1, 500 do expect(map:UsesInstanceCanvas()).toBe(true) end
+        expect(asked()).toBe(1)
+        map.Tick = 2
+        expect(map:UsesInstanceCanvas()).toBe(true)
+        expect(asked()).toBe(2)
+    end)
+
+    it("pergunta de novo quando o mapa ou a opção muda", function()
+        local map, Nx, asked = load()
+        map:UsesInstanceCanvas()
+        Nx.Map.RMapId = 20
+        expect(map:UsesInstanceCanvas()).toBe(false)
+        expect(asked()).toBe(2)
+        map.CurOpts.NXInstanceMaps = false
+        Nx.Map.RMapId = 10
+        expect(map:UsesInstanceCanvas()).toBe(false)
+        expect(asked()).toBe(2)
     end)
 end)

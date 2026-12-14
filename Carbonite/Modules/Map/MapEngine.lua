@@ -5389,10 +5389,6 @@ function Nx.Map:MouseEnable (max)
         for n, f in ipairs (self.IconStaticFrms) do
             f:EnableMouse (on)
         end
-
-        for n, f in ipairs (self.IconRetainedFrms or {}) do
-            f:EnableMouse (on)
-        end
     end
 
     --[[if not Nx.db.profile.Map.MaxMouseIgnore and ((Nx.Map:IsInstanceMap(Nx.Map.RMapId) or Nx.Map:IsBattleGroundMap(Nx.Map.RMapId)) and self.CurOpts.NXInstanceMaps) then
@@ -11484,8 +11480,28 @@ function Nx.Map:ClipFrameZTLO (frm, x, y, w, h, xo, yo)
 end
 
 
+-- Whether icons are placed on the fixed instance canvas. The clip functions
+-- ask this for every icon, and MapIDs:IsInstanceMap makes several map API
+-- calls each time (#339: ~7 ms per draw with 490 gathering pins). It cannot
+-- change within one map update, so it is kept for the current Tick, like
+-- IsInstanceDisplayContext, and asked again when the map or option changes.
+function Nx.Map:UsesInstanceCanvas()
+    local rid = Nx.Map.RMapId
+    local opt = self.CurOpts and self.CurOpts.NXInstanceMaps
+    if self.Tick ~= nil and self.InstCanvasTick == self.Tick
+        and self.InstCanvasMapId == rid and self.InstCanvasOpt == opt then
+        return self.InstCanvasValue
+    end
+    local value = opt and (self:IsInstanceMap(rid) or self:IsBattleGroundMap(rid)) and true or false
+    if self.Tick ~= nil then
+        self.InstCanvasTick, self.InstCanvasMapId = self.Tick, rid
+        self.InstCanvasOpt, self.InstCanvasValue = opt, value
+    end
+    return value
+end
+
 function Nx.Map:ClipFrameByMapType (frm, bx, by, w, h, dir, hideOutside)
-    if (self:IsInstanceMap(Nx.Map.RMapId) or self:IsBattleGroundMap(Nx.Map.RMapId)) and self.CurOpts.NXInstanceMaps then
+    if self:UsesInstanceCanvas() then
         return self:ClipFrameMF (frm, bx, by, w, h, dir)
     else
         return self:ClipFrameW (frm, bx, by, w, h, dir, hideOutside)
@@ -11705,16 +11721,14 @@ function Nx.Map:ClipFrameWChop (frm, bx, by, w, h)
     -- SetIconTypeChop). Before the texture-native icon-size fix, !POI
     -- icons were huge enough to mask the drift on city / dungeon maps;
     -- with the smaller native size the drift became visible.
-    if (self:IsInstanceMap(Nx.Map.RMapId) or self:IsBattleGroundMap(Nx.Map.RMapId))
-        and self.CurOpts.NXInstanceMaps then
+    if self:UsesInstanceCanvas() then
         return self:ClipFrameMF (frm, bx, by, w, h, 0)
     end
     return self:ClipFrameWChopFlat (frm, bx, by, w, h)
 end
 
--- ClipFrameWChop without the instance-canvas question. The renderer settles
--- that question once per layer and calls this for each pin: the question
--- goes through several map API calls (#339).
+-- ClipFrameWChop without the instance-canvas question, for callers that
+-- settled it once for many icons (the renderer, per layer).
 function Nx.Map:ClipFrameWChopFlat (frm, bx, by, w, h)
 
     local bw = w
@@ -13264,57 +13278,6 @@ end
 
 -- ret: icon frame
 
-------
--- A map icon frame with its texture, quest halo and objective label. Used by
--- the static pool and by the renderer's per-layer frames (#339).
-
-function Nx.Map:NewIconFrame (name)
-
-    local f = CreateFrame ("Frame", name, self.Frm)
-    f.NxMap = self
-
-    f:SetScript ("OnMouseDown", self.IconOnMouseDown)
-    f:SetScript ("OnMouseUp", self.IconOnMouseUp)
-    f:SetScript ("OnEnter", self.IconOnEnter)
-    f:SetScript ("OnLeave", self.IconOnLeave)
-    f:SetScript ("OnHide", self.IconOnLeave)
-
-    f:EnableMouse (true)
-
-    local t = f:CreateTexture()
-    f.texture = t
-    t:SetAllPoints (f)
-    t:SetSnapToPixelGrid(false)
-    t:SetTexelSnappingBias(0)
-
-    -- Halo texture used when this icon is the super-tracked POI.
-    -- Drawn behind the main texture (BACKGROUND layer), additive
-    -- blend so it brightens whatever's underneath. Same Blizzard
-    -- texture the world quest icons already use for their glow.
-    local g = f:CreateTexture(nil, "BACKGROUND")
-    f.NxGlow = g
-    g:SetTexture("Interface\\WorldMap\\UI-QuestPoi-IconGlow")
-    g:SetBlendMode("ADD")
-    g:SetSnapToPixelGrid(false)
-    g:SetTexelSnappingBias(0)
-    g:SetSize(40, 40)
-    g:SetPoint("CENTER")
-    g:SetVertexColor(1, 0.9, 0.4, 1)
-    g:Hide()
-
-    -- Objective-number label drawn over the icon for per-objective
-    -- POIs. Lets users match map markers to watch-list rows when
-    -- a quest has multiple POIs (e.g. "kill 3 things in 3 places").
-    local lbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    f.NxLabel = lbl
-    lbl:SetPoint("CENTER", 0, 0)
-    lbl:SetTextColor(1, 1, 1, 1)
-    lbl:SetShadowColor(0, 0, 0, 1)
-    lbl:SetShadowOffset(1, -1)
-    lbl:Hide()
-    return f
-end
-
 function Nx.Map:GetIconStatic (levelAdd)
 
     local frms = self.IconStaticFrms
@@ -13327,8 +13290,49 @@ function Nx.Map:GetIconStatic (levelAdd)
     local f = frms[pos]
     if not f then
 
-        f = self:NewIconFrame ("NxIconS"..pos)
+        f = CreateFrame ("Frame", "NxIconS"..pos, self.Frm)
         frms[pos] = f
+        f.NxMap = self
+
+        f:SetScript ("OnMouseDown", self.IconOnMouseDown)
+        f:SetScript ("OnMouseUp", self.IconOnMouseUp)
+        f:SetScript ("OnEnter", self.IconOnEnter)
+        f:SetScript ("OnLeave", self.IconOnLeave)
+        f:SetScript ("OnHide", self.IconOnLeave)
+
+        f:EnableMouse (true)
+
+        local t = f:CreateTexture()
+        f.texture = t
+        t:SetAllPoints (f)
+        t:SetSnapToPixelGrid(false)
+        t:SetTexelSnappingBias(0)
+
+        -- Halo texture used when this icon is the super-tracked POI.
+        -- Drawn behind the main texture (BACKGROUND layer), additive
+        -- blend so it brightens whatever's underneath. Same Blizzard
+        -- texture the world quest icons already use for their glow.
+        local g = f:CreateTexture(nil, "BACKGROUND")
+        f.NxGlow = g
+        g:SetTexture("Interface\\WorldMap\\UI-QuestPoi-IconGlow")
+        g:SetBlendMode("ADD")
+        g:SetSnapToPixelGrid(false)
+        g:SetTexelSnappingBias(0)
+        g:SetSize(40, 40)
+        g:SetPoint("CENTER")
+        g:SetVertexColor(1, 0.9, 0.4, 1)
+        g:Hide()
+
+        -- Objective-number label drawn over the icon for per-objective
+        -- POIs. Lets users match map markers to watch-list rows when
+        -- a quest has multiple POIs (e.g. "kill 3 things in 3 places").
+        local lbl = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        f.NxLabel = lbl
+        lbl:SetPoint("CENTER", 0, 0)
+        lbl:SetTextColor(1, 1, 1, 1)
+        lbl:SetShadowColor(0, 0, 0, 1)
+        lbl:SetShadowOffset(1, -1)
+        lbl:Hide()
     end
 
     -- A pooled frame may have represented a gathering location above the
