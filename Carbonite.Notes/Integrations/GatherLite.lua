@@ -146,6 +146,52 @@ function Nx.Notes:GatherLiteTipAt(mapId, wx, wy, radius)
     return buildTip(GL, best.node, object, color)
 end
 
+-- GatherLite's bundled database repeats a node many times, a few thousandths
+-- apart, so the map showed two or three icons stacked (#310). Nodes of the same
+-- resource closer than this, in zone coordinates (0..1), are one node: it is
+-- GatherLite's own NODE_RANGE, the distance at which it records a gather on an
+-- existing node.
+Nx.Notes.GL_MERGE_RANGE = 0.0065
+
+-- A new set of drawn spots: spots:Seen(key, x, y) is true when a spot of `key`
+-- is already within GL_MERGE_RANGE of (x, y); otherwise it records (x, y) and
+-- returns false. The first spot wins. Different keys never merge, so different
+-- resources sharing a spawn point keep their own icons.
+function Nx.Notes:GatherLiteSpots()
+    local range = self.GL_MERGE_RANGE
+    local r2 = range * range
+    local cells = {}
+    local spots = {}
+    function spots:Seen(key, x, y)
+        local byKey = cells[key]
+        if not byKey then
+            byKey = {}
+            cells[key] = byKey
+        end
+        local cx, cy = math.floor(x / range), math.floor(y / range)
+        for dx = -1, 1 do
+            for dy = -1, 1 do
+                local cell = byKey[(cx + dx) .. ":" .. (cy + dy)]
+                if cell then
+                    for i = 1, #cell, 2 do
+                        if (cell[i] - x) ^ 2 + (cell[i + 1] - y) ^ 2 < r2 then return true end
+                    end
+                end
+            end
+        end
+        local id = cx .. ":" .. cy
+        local cell = byKey[id]
+        if not cell then
+            cell = {}
+            byKey[id] = cell
+        end
+        cell[#cell + 1] = x
+        cell[#cell + 1] = y
+        return false
+    end
+    return spots
+end
+
 function Nx.Notes:GatherLite(mapId)
     if not Nx.fdb.profile.Notes.GatherLite then return end
     if not self:IsGatherLiteAvailable() then return end
@@ -185,6 +231,7 @@ function Nx.Notes:GatherLite(mapId)
     end
 
     local count = 0
+    local spots = self:GatherLiteSpots()
     for _, kind in ipairs(KINDS) do
         if GL:GetNodeTracking("worldmap", kind) then
             local nodes = GL:GetNodesForMap(kind, mapId)
@@ -194,7 +241,9 @@ function Nx.Notes:GatherLite(mapId)
                     and not GL:IsIgnored(node.object)
                     and node.posX and node.posY then
                     local object = GL:GetNodeObject(node.object)
-                    if object then
+                    -- The object is shared by all IDs of a resource, so its
+                    -- variants merge too.
+                    if object and not spots:Seen(object, node.posX, node.posY) then
                         local wx, wy = Nx.Map:GetWorldPos(mapId, node.posX * 100, node.posY * 100)
                         local color = self:GatherSkillColor(object.levels, ranks[kind])
                         local pin = wx and wy and map:AddIconPt("!GLT", wx, wy, nil, nil, object.icon)
