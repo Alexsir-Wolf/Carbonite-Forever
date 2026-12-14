@@ -131,6 +131,20 @@ local function Band(map)
     return 0
 end
 
+-- Left edge of the map's tool buttons (right aligned, in the band at the
+-- bottom), in map units from the map's left; huge when the tools sit in the
+-- window's tool strip; nil when unknown (not laid out yet).
+local function BarLeft(map)
+    if map.ToolBarInStrip then return math.huge end
+    local bar = map.ToolBar and map.ToolBar.Frm
+    local frm = map.Frm
+    if not (bar and frm and bar.GetLeft and frm.GetLeft) then return nil end
+    local bl, fl = tonumber((bar:GetLeft())), tonumber((frm:GetLeft()))
+    local bs, fs = tonumber((bar:GetEffectiveScale())), tonumber((frm:GetEffectiveScale()))
+    if not (bl and fl and bs and fs and fs > 0) then return nil end
+    return (bl * bs - fl * fs) / fs - (map.PadX or 0)
+end
+
 function Map:IsWindowMaximized()
     local win = self.Win
     return win and win.IsSizeMax and win:IsSizeMax() and true or false
@@ -239,7 +253,14 @@ function Map:GetUnmappedInstanceMinimapBox()
     if self.UInstChartFrm then
         local size = math.floor(math.min(w, availH) * CORNER_PART)
         size = math.max(math.min(size, CORNER_MAX), math.min(CORNER_MIN, w, availH))
-        return size, CORNER_GAP, math.max(availH - size - CORNER_GAP, 0)
+        -- Pinned to the bottom left corner (#346): down past the toolbar's
+        -- band when its buttons, on the right, leave the room.
+        local bottom = availH
+        local barLeft = BarLeft(self)
+        if barLeft and CORNER_GAP + size + CORNER_GAP <= barLeft then
+            bottom = math.max(self.MapH or 0, availH)
+        end
+        return size, CORNER_GAP, math.max(bottom - size - CORNER_GAP, 0)
     end
     local size = math.max(math.min(w, availH), 0)
     return size, (w - size) / 2, (availH - size) / 2

@@ -142,3 +142,36 @@ describe("Nx.Map:MinimapUpdateMask", function()
         expect(mask(false)).toBe("Round")
     end)
 end)
+
+describe("UnmappedInstance: minimapa preso no canto de baixo (#346)", function()
+    local function box(barLeft, inStrip)
+        local env = wow.env()
+        env.Nx = { Map = {} }
+        loader.run(env, "Carbonite/Modules/Map/UnmappedInstance.lua")
+        local bar = {
+            GetHeight = function() return 22 end, IsShown = function() return true end,
+            GetLeft = function() return 100 + barLeft end, GetEffectiveScale = function() return 1 end,
+        }
+        local map = setmetatable({
+            MapW = 1000, MapH = 600, UInstChartFrm = {}, ToolBar = { Frm = bar }, ToolBarInStrip = inStrip,
+            Frm = { GetLeft = function() return 100 end, GetEffectiveScale = function() return 1 end },
+        }, { __index = env.Nx.Map })
+        return map:GetUnmappedInstanceMinimapBox()
+    end
+
+    it("desce até o canto quando os botões, à direita, deixam espaço", function()
+        local size, x, y = box(700)
+        expect(x).toBe(22)
+        expect(y).toBe(600 - size - 22)
+    end)
+
+    it("fica acima da barra quando encostaria nos botões", function()
+        local size, _, y = box(150)
+        expect(y).toBe(600 - (22 + 2) - size - 22)  -- band: bar height + 2
+    end)
+
+    it("com as ferramentas na faixa da janela, desce até o canto", function()
+        local size, _, y = box(0, true)
+        expect(y).toBe(600 - size - 22)
+    end)
+end)
