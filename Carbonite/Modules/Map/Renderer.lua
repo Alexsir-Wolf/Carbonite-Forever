@@ -73,13 +73,13 @@ local function computeDockMinimapRect(map, cls)
     return x1, y1, x1 + mmSz, y1 + mmSz
 end
 
+-- instCanvas: the instance canvas is in use (settled once per layer).
 local function isHiddenByDockMM(mmSX1, mmSY1, mmSX2, mmSY2,
-                                iconX, iconY, offY, map, clipW, clipH, scaleDraw)
+                                iconX, iconY, offY, map, clipW, clipH, scaleDraw,
+                                instCanvas)
     if not mmSX1 then return false end
     local sx, sy
-    if map.CurOpts.NXInstanceMaps
-        and (map:IsInstanceMap(map.UpdateMapID)
-            or map:IsBattleGroundMap(map.UpdateMapID)) then
+    if instCanvas then
         local canvas, canvasWidth, canvasHeight = map:GetInstanceMapCanvas()
         if not canvas then return false end
         local zoneX, zoneY = map:GetZonePos(map.MapId, iconX, iconY + offY)
@@ -96,6 +96,14 @@ end
 -- When the player is in an instance, reject static pins whose recorded source
 -- map does not belong to the active dungeon/raid/delve map family. Dynamic
 -- pins without source-map metadata retain their existing behavior.
+-- Outside an instance every pin is relevant: callers resolve that once per
+-- layer with needsMapCheck instead of asking for each pin (#339).
+local function needsMapCheck(map)
+    if not map.IsMapRelevantToInstance then return false end
+    if not map.IsInstanceDisplayContext then return true end
+    return map:IsInstanceDisplayContext(map.UpdateMapID or map.MapId)
+end
+
 local function isPinMapRelevant(map, pin)
     local sourceMapID = pin.mapID or pin.MapId
     if sourceMapID and map.IsMapRelevantToInstance then
@@ -106,6 +114,11 @@ local function isPinMapRelevant(map, pin)
     end
     return true
 end
+
+-- Instance state of the map being drawn, settled once per Render: each
+-- question goes through several map API calls (MapIDs:IsInstanceMap), and
+-- it was asked for every registered layer, empty ones included (#339).
+local drawInstUpdate, drawInstRMap, drawInstCanvas = false, false, false
 
 -- Decide per-class Enabled state for this frame (legacy parity:
 -- guide vs non-guide gate, atScale gate, instance-map override).
@@ -119,8 +132,7 @@ local function computeEnabled(cls, layer, drawNonGuide, map)
     if cls.enabled == false then enabled = false end
     if cls.atScale and map.ScaleDraw < cls.atScale then enabled = false end
     local frameLvl = cls.frameLvl
-    if (map:IsInstanceMap(map.UpdateMapID) or map:IsBattleGroundMap(map.UpdateMapID))
-        and map.CurOpts.NXInstanceMaps then
+    if drawInstUpdate and map.CurOpts.NXInstanceMaps then
         enabled = true
         frameLvl = 20
     end
@@ -189,8 +201,7 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
         end
     end
 
-    local isInst = map:IsInstanceMap(map.UpdateMapID)
-        or map:IsBattleGroundMap(map.UpdateMapID)
+    local isInst = drawInstUpdate
     local fixedInstanceCanvas = isInst and map.CurOpts.NXInstanceMaps
     if isInst then
         w = Nx.db.profile.Map.InstanceScale
@@ -213,7 +224,7 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
     local _h = 3 * (668 / 768)
     local curLvl = map:GetCurrentMapDungeonLevel()
     local zeroBased = curLvl > 0 and curLvl - 1 or 0
-    local isInstance = map:IsInstanceMap(map.RMapId)
+    local isInstance = drawInstRMap
     local calcOff = isInstance and not map.CurOpts.NXInstanceMaps
     local offY = calcOff and (_h * zeroBased) or 0
 
@@ -233,20 +244,44 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
     -- window doesn't apply). Used by Quest area-span pins where
     -- pin.w/h are world units already.
     local rawSize = cls.rawSize
+    -- The clip functions ask for each pin whether the instance canvas is in
+    -- use. Off the instance canvas, call the flat clip directly (#339).
+    if not drawInstCanvas then
+        if clip == map.ClipFrameByMapType and map.ClipFrameW then
+            clip = map.ClipFrameW
+        elseif clip == map.ClipFrameWChop and map.ClipFrameWChopFlat then
+            clip = map.ClipFrameWChopFlat
+        end
+    end
+    -- A flat top-left rectangle that lies fully off the map draws nothing:
+    -- skip it before it takes and resets a pooled frame (#339). The tilted
+    -- view has its own projection and keeps the clip function's answer.
+    local cullRect = rawSize and cls.clipKind == "tl" and not map.View3DActive
+    local viewX1, viewX2 = visMinX + margin, visMaxX - margin
+    local viewY1, viewY2 = visMinY + margin, visMaxY - margin
+    local checkMap = needsMapCheck(map)
     local isGatherLayer = layer.name == "!Ga" or layer.name == "Gather"
     for i = 1, #layer.pins do
         local pin = layer.pins[i]
         local iconX, iconY = pin.x, pin.y
-        if isPinMapRelevant(map, pin)
-            and (rawSize or fixedInstanceCanvas
+        local onScreen
+        if cullRect then
+            local top = iconY + offY
+            onScreen = iconX <= viewX2 and iconX + (pin.w or w) >= viewX1
+                and top <= viewY2 and top + (pin.h or h) >= viewY1
+        else
+            onScreen = rawSize or fixedInstanceCanvas
                 or (iconX >= visMinX and iconX <= visMaxX
-                and iconY >= visMinY and iconY <= visMaxY)) then
+                and iconY >= visMinY and iconY <= visMaxY)
+        end
+        if onScreen and (not checkMap or isPinMapRelevant(map, pin)) then
             local pinLevel = pin.level
             local levelOK = (not pinLevel and dungeonLevel == 0)
                 or pinLevel == dungeonLevel
             local hidden = isHiddenByDockMM(mmSX1, mmSY1, mmSX2, mmSY2,
                                             iconX, iconY, offY,
-                                            map, clipW, clipH, scaleDraw)
+                                            map, clipW, clipH, scaleDraw,
+                                            fixedInstanceCanvas)
             if levelOK and not hidden then
                 local pinTex = pin.tex
                 local pinIsFrame = type(pinTex) == "table"
@@ -468,6 +503,16 @@ end
 function Renderer:Render(map, drawNonGuide)
     -- Legacy short-circuit: minimap-fullscreen hides every icon.
     if map:GetMap(1).LOpts.NXMMFull then return end
+
+    drawInstUpdate = map:IsInstanceMap(map.UpdateMapID)
+        or map:IsBattleGroundMap(map.UpdateMapID) or false
+    drawInstRMap = map:IsInstanceMap(map.RMapId) or false
+    if map.UsesInstanceCanvas then
+        drawInstCanvas = map:UsesInstanceCanvas()
+    else
+        drawInstCanvas = map.CurOpts.NXInstanceMaps
+            and (drawInstRMap or map:IsBattleGroundMap(map.RMapId)) or false
+    end
 
     local wpMin = Nx.db.profile.Map.IconScaleMin
     local wpScale = (wpMin >= 0) and (map.ScaleDraw * .08) or 1

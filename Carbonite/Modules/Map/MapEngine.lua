@@ -11494,8 +11494,28 @@ function Nx.Map:ClipFrameZTLO (frm, x, y, w, h, xo, yo)
 end
 
 
+-- Whether icons are placed on the fixed instance canvas. The clip functions
+-- ask this for every icon, and MapIDs:IsInstanceMap makes several map API
+-- calls each time (#339: ~7 ms per draw with 490 gathering pins). It cannot
+-- change within one map update, so it is kept for the current Tick, like
+-- IsInstanceDisplayContext, and asked again when the map or option changes.
+function Nx.Map:UsesInstanceCanvas()
+    local rid = Nx.Map.RMapId
+    local opt = self.CurOpts and self.CurOpts.NXInstanceMaps
+    if self.Tick ~= nil and self.InstCanvasTick == self.Tick
+        and self.InstCanvasMapId == rid and self.InstCanvasOpt == opt then
+        return self.InstCanvasValue
+    end
+    local value = opt and (self:IsInstanceMap(rid) or self:IsBattleGroundMap(rid)) and true or false
+    if self.Tick ~= nil then
+        self.InstCanvasTick, self.InstCanvasMapId = self.Tick, rid
+        self.InstCanvasOpt, self.InstCanvasValue = opt, value
+    end
+    return value
+end
+
 function Nx.Map:ClipFrameByMapType (frm, bx, by, w, h, dir, hideOutside)
-    if (self:IsInstanceMap(Nx.Map.RMapId) or self:IsBattleGroundMap(Nx.Map.RMapId)) and self.CurOpts.NXInstanceMaps then
+    if self:UsesInstanceCanvas() then
         return self:ClipFrameMF (frm, bx, by, w, h, dir)
     else
         return self:ClipFrameW (frm, bx, by, w, h, dir, hideOutside)
@@ -11715,10 +11735,15 @@ function Nx.Map:ClipFrameWChop (frm, bx, by, w, h)
     -- SetIconTypeChop). Before the texture-native icon-size fix, !POI
     -- icons were huge enough to mask the drift on city / dungeon maps;
     -- with the smaller native size the drift became visible.
-    if (self:IsInstanceMap(Nx.Map.RMapId) or self:IsBattleGroundMap(Nx.Map.RMapId))
-        and self.CurOpts.NXInstanceMaps then
+    if self:UsesInstanceCanvas() then
         return self:ClipFrameMF (frm, bx, by, w, h, 0)
     end
+    return self:ClipFrameWChopFlat (frm, bx, by, w, h)
+end
+
+-- ClipFrameWChop without the instance-canvas question, for callers that
+-- settled it once for many icons (the renderer, per layer).
+function Nx.Map:ClipFrameWChopFlat (frm, bx, by, w, h)
 
     local bw = w
     local bh = h
@@ -12905,11 +12930,19 @@ function Nx.Map:HideExtraIcons()
     frms.Used = frms.Next - 1
 
     local frms = self.IconStaticFrms
+    local used = frms.Next - 1
 
     for n = frms.Next, frms.Used do        -- Hide up to last frames used amount
-        frms[n]:Hide()
+        if self.Scrolling and self.ScrollingFrm == frms[n] then
+            -- The mouse is dragging the map by this frame: hiding it would
+            -- lose the button release. It goes on a later pass (#339).
+            frms[n]:SetWidth (.001)
+            used = n
+        else
+            frms[n]:Hide()
+        end
     end
-    frms.Used = frms.Next - 1
+    frms.Used = used
 
     local frms = self.LineFrms
     for n = frms.Next, frms.Used do

@@ -415,6 +415,7 @@ function Nx.Quest:CalcWatchColors()
 
     local colors = {}
     self.QLocColors = colors
+    self._iconDirty = true      -- the map areas use these colors (#339)
 
     local a = Nx.Util_str2a (Nx.qdb.profile.Quest.MapWatchAreaAlpha)
 
