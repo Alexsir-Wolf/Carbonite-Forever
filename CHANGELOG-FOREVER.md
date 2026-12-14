@@ -5,6 +5,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 ## Em desenvolvimento
 
 ### Correções
+- **Erro em loop nos campos de batalha:** na Ravina Brado Guerreiro, sempre que alguém pegava a bandeira, o mapa usava uma função que não existe mais no jogo e gerava cerca de 1.000 erros por minuto. Agora a bandeira aparece no mapa com a posição e o ícone do jogo, sem erro, e só uma vez.
 - **Ervas e minérios do GatherLite repetidos no mapa:** o banco embutido do GatherLite traz o mesmo ponto várias vezes, a poucos milésimos de distância, e o mapa mostrava dois ou três ícones iguais empilhados (em Sendas do Rio, quase metade dos ícones). O Carbonite agora junta os pontos do mesmo recurso que o próprio GatherLite considera o mesmo nó e desenha um ícone só. Recursos diferentes no mesmo lugar continuam com um ícone cada.
 
 ## v1.5.17
