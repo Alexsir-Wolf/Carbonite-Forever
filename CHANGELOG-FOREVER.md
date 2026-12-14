@@ -8,6 +8,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 - **Desempenho com missões no mapa:** com muitas missões e "Mostrar missões no mapa" ligado, o addon gastava processador demais e travava o jogo por um instante a cada 10 segundos. Agora os pontos de missão são refeitos só quando algo muda, bem mais rápido, e o que está fora da tela não é mais desenhado.
 - **Desempenho com muitos ícones no mapa:** a cada desenho, cada ícone perguntava ao jogo várias vezes se o mapa era de masmorra. Com centenas de pontos de addons como GatherLite, HandyNotes e RareScanner, o mapa grande ficava pesado. Agora a pergunta é feita uma vez por desenho, e o desenho do mapa ficou cerca de 75% mais leve.
 - **Janela de diagnóstico:** abre, mostra as dicas e exporta o relatório sem erro de Lua.
+- **Ícones do RareScanner 1.60:** raros, baús e eventos apareciam como blocos com vários desenhos. Agora mostram o próprio ícone, e os locais de surgimento usam a cor certa.
 
 ## v1.5.16
 
