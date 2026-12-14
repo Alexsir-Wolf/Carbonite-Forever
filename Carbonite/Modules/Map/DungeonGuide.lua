@@ -842,7 +842,9 @@ end
 function DG:UpdatePanel(map, w, h)
     local panel = self.Panel
     if not w or w <= 0 or not map or not map.Frm then
-        self.PanelMinimap = nil
+        -- PanelMinimap is set only by the layout below: forget its
+        -- signature so the panel lays out again when it shows (#344).
+        self.PanelMinimap, self.PanelSig = nil, nil
         if panel and panel:IsShown() then panel:Hide() end
         return
     end
@@ -852,6 +854,7 @@ function DG:UpdatePanel(map, w, h)
     end
     local here = self:Here()
     if not here then
+        self.PanelMinimap, self.PanelSig = nil, nil
         panel:Hide()
         return
     end

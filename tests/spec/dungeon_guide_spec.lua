@@ -462,3 +462,48 @@ describe("UnmappedInstance: minimapa sob os chefes", function()
         expect(src:find("return slot.size, slot.x, slot.y", 1, true) ~= nil).toBe(true)
     end)
 end)
+
+describe("DungeonGuide: vaga do minimapa ao voltar para o M (#344)", function()
+    -- Frames whose textures and font strings are frames too: the panel builds them.
+    local function richFrame(name)
+        local f = wow.frame(name)
+        local mt = getmetatable(f)
+        local base = mt.__index
+        mt.__index = function(t, k)
+            if k == "CreateTexture" or k == "CreateFontString" then
+                return function() return richFrame() end
+            end
+            return base(t, k)
+        end
+        return f
+    end
+
+    local function setup()
+        local opts = { time = 1 }
+        local DG, env = load(opts)
+        env.CreateFrame = function(_, name) return richFrame(name) end
+        local map = { Frm = richFrame(), MapW = 800, MapH = 600, PadX = 0, TitleH = 20, UInstChartFrm = {} }
+        return DG, map, opts
+    end
+
+    it("refaz a vaga depois que o painel some na janela acoplada", function()
+        local DG, map = setup()
+        DG:UpdatePanel(map, 200, 500)
+        expect(DG.PanelMinimap ~= nil).toBe(true)
+        DG:UpdatePanel(map, 0, 500)
+        expect(DG.PanelMinimap).toBeNil()
+        DG:UpdatePanel(map, 200, 500)
+        expect(DG.PanelMinimap ~= nil).toBe(true)
+    end)
+
+    it("refaz a vaga ao voltar para a masmorra", function()
+        local DG, map, opts = setup()
+        DG:UpdatePanel(map, 200, 500)
+        opts.inside, opts.time = false, 2
+        DG:UpdatePanel(map, 200, 500)
+        expect(DG.PanelMinimap).toBeNil()
+        opts.inside, opts.time = nil, 3
+        DG:UpdatePanel(map, 200, 500)
+        expect(DG.PanelMinimap ~= nil).toBe(true)
+    end)
+end)
