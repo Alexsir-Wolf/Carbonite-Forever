@@ -311,7 +311,6 @@ Nx.GlowOn = false           -- Minimap button glow state
 --   Item handler                   .. Modules/ItemRegistry/ItemEngine.lua
 --   Minimap button                 .. Modules/Map/MinimapButtonEngine.lua
 --   ShowMessage / ShowEditBox      .. Modules/UI/Dialogs.lua
---   UnitData mouseover capture     .. Modules/DebugFlags/UnitDataCapture.lua
 --
 -- Integrations
 --   LDB broker                     .. Modules/Integrations/LDBEngine.lua

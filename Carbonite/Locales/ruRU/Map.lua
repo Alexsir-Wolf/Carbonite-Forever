@@ -65,7 +65,6 @@ L["3D Terrain Zoom Limit"] = "Предел зума рельефа 3D"
 L["3D Max Zoom"] = "Макс. зум 3D"
 L["3D Hide Pins Behind Terrain"] = "3D: прятать пины за рельефом"
 L["3D View"] = "3D-вид"
-L["Show Instance Raid Bosses"] = "Показывать рейдовых боссов"
 L["Show Continent POIs"] = "Показывать POI на континенте"
 L["Minimap..."] = "Миникарта..."
 L["Full Size"] = "Полноразмерность"
@@ -130,7 +129,6 @@ L["Show Instance Map"] = "Показывать карту подземелья"
 L["Instance Scale..."] = "Масштаб карты подземелья"
 L["Player Arrow"] = "Стрелочка игрока"
 L["Group Player Size"] = "Размер иконки игрока в группе"
-L["Raid Boss Size"] = "Размер иконки рейд босса"
 
 -- Battle ground messages
 L["Incoming"] = "Наступайте"		-- why was it commented? --mb because of next string?

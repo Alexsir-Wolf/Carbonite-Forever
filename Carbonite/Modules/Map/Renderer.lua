@@ -260,7 +260,7 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
     local viewX1, viewX2 = visMinX + margin, visMaxX - margin
     local viewY1, viewY2 = visMinY + margin, visMaxY - margin
     local checkMap = needsMapCheck(map)
-    local isGatherLayer = layer.name == "!Ga" or layer.name == "Gather"
+    local isGatherLayer = layer.name == "!Ga"
     for i = 1, #layer.pins do
         local pin = layer.pins[i]
         local iconX, iconY = pin.x, pin.y

@@ -276,8 +276,6 @@ L["Send Position & Level Ups To Zone"] = "發送位置&升級提示至當前地�
 L["When Enabled, Carbonite will send your current location and any levelups you get to other carbonite useres in your current zone"] = "啟用時, Carbonite將發送你的位置和升級提示给本地區使用Carbonite的其它玩家"
 L["Show Received Levelups"] = "顯示收到的升級提示"
 L["When Enabled, Carbonite will show a message in chat whenever it gets a notice someone leveled up"] = "啟用時, Carbonite 將在聊天窗口顯示其它Carbonite用戶的升級提示"
-L["Enable Global Channel (Used for version checks/notices)"] = "啟用全局頻道 (用来發布/檢查更新)"
-L["When Enabled, Carbonite will listen on a global channel for versions others are using so it can tell you if an update is available"] = "啟用時, Carbonite將通过全局頻道監聽其它用戶使用的版本来確定是否有更新可用"
 L["Enable Zone Channel (Used for locations of others in your zone)"] = "啟用地區頻道 (用来定位本地區内其它Carbonite用戶)"
 L["When Enabled, Carbonite will send your current location and listen for messages from others who are in the same zone as you"] = "啟用時, Carbonite 將与其它Carbonite用戶交换位置信息"
 

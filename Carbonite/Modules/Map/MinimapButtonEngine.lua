@@ -40,10 +40,6 @@ function Nx.NXMiniMapBut:Init()
     menu:AddItem (0, L["Show Journey"], self.Menu_OnShowJourney, self)
     menu:AddItem (0, L["Show Enemy Radar"], self.Menu_OnShowRadar, self)
 
-    if Nx.db.profile.Debug.DebugCom then
-        menu:AddItem (0, "", nil, self)
-        menu:AddItem (0, L["Show Com Window"], self.Menu_OnShowCom, self)
-    end
     if Nx.db.profile.Debug.DebugMap then
         menu:AddItem (0, "", nil, self)
         menu:AddItem (0, L["Toggle Profiling"], self.Menu_OnProfiling, self)
@@ -132,15 +128,6 @@ end
 
 function Nx.NXMiniMapBut:Menu_OnShowJourney()
     Carbonite.Modules.Journey:ToggleShow()
-end
-
-function Nx.NXMiniMapBut:Menu_OnHideWatch (item)
-    local hide = item:GetChecked()
-    Nx.Quest.Watch.Win:Show (not hide)
-end
-
-function Nx.NXMiniMapBut:Menu_OnShowCom()
-    Nx.Com.List:Open()
 end
 
 function Nx.NXMiniMapBut:Menu_OnProfiling()

@@ -7,7 +7,7 @@
 -- Nx.Proc:OnUpdate(elapsed).
 --
 -- Methods stay on Nx.Proc because external callers
--- (Modules/TitleScreen/TitleScreenEngine, Modules/ScriptProcessor,
+-- (Modules/TitleScreen/TitleScreenEngine,
 -- SetupEverything's Init call, NXOnUpdate's tick) still reach the
 -- table by name.
 

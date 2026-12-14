@@ -7,9 +7,9 @@
 --
 --   OnPlayer_regen_disabled / enabled    -> CombatLockdown
 --   OnUnit_spellcast_sent                -> Gather/GatherEvents
---   OnZone_changed_new_area              -> ZoneTransition
+--   OnZone_changed_new_area              -> Map
 --   OnPlayer_level_up                    -> UserEvents
---   OnParty_members_changed              -> PartyState
+--   OnParty_members_changed              -> GroupMembers
 --   OnUpdate_battlefield_score           -> Map/Battleground
 --
 -- Bundled here for now so later commits can move them out one at a
@@ -275,28 +275,9 @@ end
 -------------------------------------------------------------------------------
 
 --- On every mouseover unit change: refresh the Quest tooltip (so
---- the watch-window quest text follows mouseover), and append a
---- debug "GUID player/NPC/pet" line + delegate to UnitDTip when
---- DebugUnit is on.
+--- the watch-window quest text follows mouseover).
 function Nx:OnUpdate_mouseover_unit(event)
     if Nx.Quest then
         Nx.Quest:TooltipProcess(true)
     end
-
-    local _, guid, id, typ = Nx:UnitDGet("mouseover")
-    if not guid then return end
-
-    local tip = GameTooltip
-
-    if typ == 0 then
-        tip:AddLine(format(L["GUID player"] .. " %s", strsub(guid, 6)))
-    elseif typ == 3 then
-        tip:AddLine(format(L["GUID NPC"] .. " %d", id))
-        Nx:UnitDTip()
-    elseif typ == 4 then
-        tip:AddLine(format(L["GUID pet"] .. " %s", strsub(guid, 13)))
-    end
-
-    tip:AddLine(format(" %s", guid))
-    tip:Show()
 end
