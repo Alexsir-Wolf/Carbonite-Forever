@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Sons de missão concluída:** em Opções > Missões > Opções de som, só o primeiro som tocava. Os outros, como a voz do Peão orc ("Serviço feito!"), usavam caminhos de arquivo que o jogo não aceita mais. Agora todos tocam, tanto no teste da caixa quanto ao concluir a missão.
+
 ## v1.5.18
 
 ### Correções
