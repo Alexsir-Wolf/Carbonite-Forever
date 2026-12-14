@@ -218,7 +218,8 @@ function MiniMap:IconAtCursor(map)
     if not tracking(map) then return nil end
     local cx, cy = _G.GetCursorPosition()
     local best, bestD = scanPool(map.IconStaticFrms, cx, cy)
-    best = scanPool(map.IconFrms, cx, cy, best, bestD)
+    best, bestD = scanPool(map.IconFrms, cx, cy, best, bestD)
+    best = scanPool(map.IconRetainedFrms, cx, cy, best, bestD)
     return best
 end
 MiniMap.GatherPinAtCursor = MiniMap.IconAtCursor

@@ -27,6 +27,236 @@ local strbyte, abs, max = strbyte, math.abs, math.max
 local pairs, type = pairs, type
 local GetTime = GetTime
 
+-- ---------------------------------------------------------------
+-- Per-layer frames (#339). The shared static pool re-stamps every
+-- icon from scratch on each draw: about fifteen client calls per pin,
+-- 15-20 times a second, even when nothing moved (487 gathering pins
+-- cost ~7 ms per draw). Here each layer keeps its own frames, in draw
+-- order, and every setter the stamping code uses is recorded while
+-- the pin is open. Close() then calls the client only for the values
+-- that differ from what the frame already shows, so a still map costs
+-- almost no client calls and a moving one only the anchor.
+--
+-- Used for flat world-point pins. The tilted view, instance canvases,
+-- frames supplied by the pin and gathering overlays keep the pool.
+-- ---------------------------------------------------------------
+
+local Retained = {}
+Renderer.Retained = Retained
+
+local SETTERS = { "Show", "Hide", "SetWidth", "SetHeight", "SetPoint", "SetFrameLevel" }
+local TEX_SETTERS = { "SetTexture", "SetAtlas", "SetColorTexture", "SetTexCoord", "SetVertexColor" }
+
+-- While a frame is open its setters only record. Outside, they call
+-- through and update the applied copy, so other code stays correct.
+local function hookFrame(f)
+    local raw, t = {}, f.texture
+    for _, k in ipairs(SETTERS) do raw[k] = f[k] end
+    for _, k in ipairs(TEX_SETTERS) do raw[k] = t[k] end
+    f.NxRaw = raw
+
+    f.Show = function(s) if s.NxOpen then s.pVis = true else raw.Show(s) s.aVis = true end end
+    f.Hide = function(s) if s.NxOpen then s.pVis = false else raw.Hide(s) s.aVis = false end end
+    f.SetWidth = function(s, v) if s.NxOpen then s.pW = v else raw.SetWidth(s, v) s.aW = v end end
+    f.SetHeight = function(s, v) if s.NxOpen then s.pH = v else raw.SetHeight(s, v) s.aH = v end end
+    f.SetFrameLevel = function(s, v)
+        if s.NxOpen then s.pLvl = v else raw.SetFrameLevel(s, v) s.aLvl = v end
+    end
+    f.SetPoint = function(s, p, x, y, ...)
+        if s.NxOpen and select("#", ...) == 0 and type(x) == "number" then
+            s.pP, s.pX, s.pY = p, x, y
+        else
+            raw.SetPoint(s, p, x, y, ...)
+            s.aP = nil
+        end
+    end
+
+    -- Texture source: kind 1 SetTexture(v), 2 SetAtlas(v, size),
+    -- 3 SetColorTexture(r, g, b, a). An atlas brings its own texture
+    -- coordinates, so it clears a pending SetTexCoord.
+    t.SetTexture = function(tx, v, ...)
+        if f.NxOpen and select("#", ...) == 0 then
+            f.pK, f.p1, f.p2, f.p3, f.p4 = 1, v, nil, nil, nil
+            if f.pTC == "atlas" then f.pTC = nil end
+        else
+            raw.SetTexture(tx, v, ...)
+            f.aK, f.aTC = nil, nil
+        end
+    end
+    t.SetAtlas = function(tx, v, size, ...)
+        if f.NxOpen and select("#", ...) == 0 then
+            f.pK, f.p1, f.p2, f.p3, f.p4 = 2, v, size, nil, nil
+            f.pTC = "atlas"
+        else
+            raw.SetAtlas(tx, v, size, ...)
+            f.aK, f.aTC = nil, nil
+        end
+    end
+    t.SetColorTexture = function(tx, r, g, b, a)
+        if f.NxOpen then
+            f.pK, f.p1, f.p2, f.p3, f.p4 = 3, r, g, b, a
+            if f.pTC == "atlas" then f.pTC = nil end
+        else
+            raw.SetColorTexture(tx, r, g, b, a)
+            f.aK = nil
+        end
+    end
+    t.SetTexCoord = function(tx, a, b, c, d, ...)
+        if f.NxOpen and select("#", ...) == 0 then
+            f.pTC, f.pT1, f.pT2, f.pT3, f.pT4 = true, a, b, c, d
+        else
+            raw.SetTexCoord(tx, a, b, c, d, ...)
+            f.aTC = nil
+        end
+    end
+    t.SetVertexColor = function(tx, r, g, b, a)
+        if f.NxOpen then
+            f.pV, f.pV1, f.pV2, f.pV3, f.pV4 = true, r, g, b, a
+        else
+            raw.SetVertexColor(tx, r, g, b, a)
+            f.aV1 = nil
+        end
+    end
+
+    -- Halo and label change only for quest pins; compare on the spot.
+    for _, sub in ipairs({ f.NxGlow, f.NxLabel }) do
+        local show, hide = sub.Show, sub.Hide
+        sub.Show = function(o) if o.NxVis ~= true then o.NxVis = true show(o) end end
+        sub.Hide = function(o) if o.NxVis ~= false then o.NxVis = false hide(o) end end
+    end
+    local lbl, setText = f.NxLabel, f.NxLabel.SetText
+    lbl.SetText = function(o, v) if o.NxText ~= v then o.NxText = v setText(o, v) end end
+end
+
+local function newFrame(map)
+    local f = map:NewIconFrame(nil)
+    hookFrame(f)
+    f.aVis = true                 -- a new frame starts shown
+    local all = map.IconRetainedFrms
+    if not all then
+        all = {}
+        map.IconRetainedFrms = all
+    end
+    all[#all + 1] = f
+    all.Next = #all + 1           -- MiniMap:IconAtCursor scans 1..Next-1
+    return f
+end
+
+-- Same starting state as Nx.Map:GetIconStatic gives a pooled frame.
+function Retained.Open(map, f, frameLvl)
+    f.NxOpen = true
+    f.pVis, f.pW, f.pH, f.pP, f.pK, f.pTC, f.pV = nil, nil, nil, nil, nil, nil, nil
+    f:SetFrameLevel(map.Level + (frameLvl or 0))
+    local t = f.texture
+    t:SetVertexColor(1, 1, 1, 1)
+    t:SetTexCoord(0, 1, 0, 1)
+    f.NxGlow:Hide()
+    f.NxLabel:SetText("")
+    f.NxLabel:Hide()
+    if f.NxQuestDisplay then f.NxQuestDisplay:Hide() end
+    f.NxTip, f.NXType, f.NXData, f.NXData2, f.NxPin = nil, nil, nil, nil, nil
+    f.NxQuestOffer, f.NxPoiInfo, f.NxWidgetSet, f.NxAreaPoiID = nil, nil, nil, nil
+end
+
+-- Apply what changed since the frame was last drawn.
+function Retained.Close(f)
+    f.NxOpen = nil
+    local raw, t = f.NxRaw, f.texture
+    if f.pVis == false then
+        if f.aVis ~= false then raw.Hide(f) f.aVis = false end
+        return
+    end
+    if f.pLvl ~= f.aLvl then raw.SetFrameLevel(f, f.pLvl) f.aLvl = f.pLvl end
+    if f.pP and (f.pP ~= f.aP or f.pX ~= f.aX or f.pY ~= f.aY) then
+        raw.SetPoint(f, f.pP, f.pX, f.pY)
+        f.aP, f.aX, f.aY = f.pP, f.pX, f.pY
+    end
+    if f.pW and f.pW ~= f.aW then raw.SetWidth(f, f.pW) f.aW = f.pW end
+    if f.pH and f.pH ~= f.aH then raw.SetHeight(f, f.pH) f.aH = f.pH end
+
+    local changed = false
+    local k = f.pK
+    if k and (k ~= f.aK or f.p1 ~= f.a1 or f.p2 ~= f.a2 or f.p3 ~= f.a3 or f.p4 ~= f.a4) then
+        if k == 1 then raw.SetTexture(t, f.p1)
+        elseif k == 2 then raw.SetAtlas(t, f.p1, f.p2)
+        else raw.SetColorTexture(t, f.p1, f.p2, f.p3, f.p4) end
+        f.aK, f.a1, f.a2, f.a3, f.a4 = k, f.p1, f.p2, f.p3, f.p4
+        changed = true
+        f.aTC = (k == 2) and "atlas" or nil
+    end
+    if f.pTC == "atlas" then
+        if f.aTC ~= "atlas" then
+            raw.SetAtlas(t, f.a1, f.a2)
+            f.aTC = "atlas"
+        end
+    elseif f.pTC then
+        if changed or f.aTC ~= true or f.pT1 ~= f.aT1 or f.pT2 ~= f.aT2
+            or f.pT3 ~= f.aT3 or f.pT4 ~= f.aT4 then
+            raw.SetTexCoord(t, f.pT1, f.pT2, f.pT3, f.pT4)
+            f.aTC, f.aT1, f.aT2, f.aT3, f.aT4 = true, f.pT1, f.pT2, f.pT3, f.pT4
+        end
+    end
+    if f.pV and (f.pV1 ~= f.aV1 or f.pV2 ~= f.aV2 or f.pV3 ~= f.aV3 or f.pV4 ~= f.aV4) then
+        raw.SetVertexColor(t, f.pV1, f.pV2, f.pV3, f.pV4)
+        f.aV1, f.aV2, f.aV3, f.aV4 = f.pV1, f.pV2, f.pV3, f.pV4
+    end
+    if f.pVis and f.aVis ~= true then raw.Show(f) f.aVis = true end
+end
+
+-- The layer's frames for this pass; .n is how many the last pass kept.
+function Retained.Slot(map, name)
+    local all = map.NxRetained
+    if not all then
+        all = {}
+        map.NxRetained = all
+    end
+    local slot = all[name]
+    if not slot then
+        slot = { n = 0 }
+        all[name] = slot
+    end
+    slot.pass = map.NxRetainPass
+    return slot
+end
+
+function Retained.Frame(map, slot, i)
+    local f = slot[i]
+    if not f then
+        f = newFrame(map)
+        slot[i] = f
+    end
+    return f
+end
+
+-- Hide the slot's frames from `first` on. The frame the mouse is
+-- dragging the map by keeps its button release: it shrinks and goes on
+-- a later pass (same rule as HideExtraIcons).
+function Retained.Trim(map, slot, first)
+    local kept = first - 1
+    for i = first, slot.n do
+        local f = slot[i]
+        if map.Scrolling and map.ScrollingFrm == f then
+            f.NxRaw.SetWidth(f, .001)
+            f.aW = .001
+            kept = i
+        elseif f.aVis ~= false then
+            f.NxRaw.Hide(f)
+            f.aVis = false
+        end
+    end
+    slot.n = kept
+end
+
+-- Layers that drew nothing this pass (hidden, emptied, removed, or
+-- drawn through the pool in the tilted view) give their frames back.
+function Retained.Sweep(map)
+    for _, slot in pairs(map.NxRetained or {}) do
+        if slot.pass ~= map.NxRetainPass and slot.n > 0 then
+            Retained.Trim(map, slot, 1)
+        end
+    end
+end
+
 -- Texture/atlas dispatch. Strings may be either `atlas:<name>` or a
 -- regular texture path; numbers are FileDataIDs (HandyNotes plugins
 -- commonly hand those out). Detection is inline because pin
@@ -241,6 +471,9 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
     -- window doesn't apply). Used by Quest area-span pins where
     -- pin.w/h are world units already.
     local rawSize = cls.rawSize
+    local slot = not map.View3DActive and not isInst and map.NewIconFrame
+        and Retained.Slot(map, layer.name)
+    local used = 0
     -- A flat top-left rectangle that lies fully off the map draws nothing:
     -- skip it before it takes and resets a pooled frame (#339). The tilted
     -- view has its own projection and keeps the clip function's answer.
@@ -272,7 +505,18 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
             if levelOK and not hidden then
                 local pinTex = pin.tex
                 local pinIsFrame = type(pinTex) == "table"
-                local f = pinIsFrame and pinTex or map:GetIconStatic(frameLvl)
+                local retained = slot and not pinIsFrame
+                    and not isGatherLayer and not pin.NxGatherLocation
+                local f
+                if pinIsFrame then
+                    f = pinTex
+                elseif retained then
+                    used = used + 1
+                    f = Retained.Frame(map, slot, used)
+                    Retained.Open(map, f, frameLvl)
+                else
+                    f = map:GetIconStatic(frameLvl)
+                end
                 local pw, ph = w, h
                 if rawSize then
                     if pin.w then pw = pin.w end
@@ -337,9 +581,11 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
                         map:RegisterGatherOverlayFrame(f)
                     end
                 end
+                if retained then Retained.Close(f) end
             end
         end
     end
+    if slot then Retained.Trim(map, slot, used + 1) end
 end
 
 -- Project a world-space point to map-frame pixel coords. Returns
@@ -488,8 +734,12 @@ local function renderZR(map, layer, cls, frameLvl)
 end
 
 function Renderer:Render(map, drawNonGuide)
+    map.NxRetainPass = (map.NxRetainPass or 0) + 1
     -- Legacy short-circuit: minimap-fullscreen hides every icon.
-    if map:GetMap(1).LOpts.NXMMFull then return end
+    if map:GetMap(1).LOpts.NXMMFull then
+        Retained.Sweep(map)
+        return
+    end
 
     local wpMin = Nx.db.profile.Map.IconScaleMin
     local wpScale = (wpMin >= 0) and (map.ScaleDraw * .08) or 1
@@ -516,6 +766,8 @@ function Renderer:Render(map, drawNonGuide)
             end
         end
     end
+
+    Retained.Sweep(map)
 
     -- Legacy quirk preserved: zone 85 (Orgrimmar pre-Cata) seeded
     -- DungeonLevel=1 from inside the icon walk. Keep it for now.
