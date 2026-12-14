@@ -11709,6 +11709,13 @@ function Nx.Map:ClipFrameWChop (frm, bx, by, w, h)
         and self.CurOpts.NXInstanceMaps then
         return self:ClipFrameMF (frm, bx, by, w, h, 0)
     end
+    return self:ClipFrameWChopFlat (frm, bx, by, w, h)
+end
+
+-- ClipFrameWChop without the instance-canvas question. The renderer settles
+-- that question once per layer and calls this for each pin: the question
+-- goes through several map API calls (#339).
+function Nx.Map:ClipFrameWChopFlat (frm, bx, by, w, h)
 
     local bw = w
     local bh = h

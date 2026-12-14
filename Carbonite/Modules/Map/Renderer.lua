@@ -303,13 +303,13 @@ local function computeDockMinimapRect(map, cls)
     return x1, y1, x1 + mmSz, y1 + mmSz
 end
 
+-- instCanvas: the instance canvas is in use (settled once per layer).
 local function isHiddenByDockMM(mmSX1, mmSY1, mmSX2, mmSY2,
-                                iconX, iconY, offY, map, clipW, clipH, scaleDraw)
+                                iconX, iconY, offY, map, clipW, clipH, scaleDraw,
+                                instCanvas)
     if not mmSX1 then return false end
     local sx, sy
-    if map.CurOpts.NXInstanceMaps
-        and (map:IsInstanceMap(map.UpdateMapID)
-            or map:IsBattleGroundMap(map.UpdateMapID)) then
+    if instCanvas then
         local canvas, canvasWidth, canvasHeight = map:GetInstanceMapCanvas()
         if not canvas then return false end
         local zoneX, zoneY = map:GetZonePos(map.MapId, iconX, iconY + offY)
@@ -471,7 +471,21 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
     -- window doesn't apply). Used by Quest area-span pins where
     -- pin.w/h are world units already.
     local rawSize = cls.rawSize
-    local slot = not map.View3DActive and not isInst and map.NewIconFrame
+    -- The clip functions ask for each pin whether the instance canvas is
+    -- in use, through several map API calls (MapIDs:IsInstanceMap). The
+    -- answer cannot change during one draw: settle it here and call the
+    -- flat clip directly (#339; ~16 us per pin with 490 gathering pins).
+    if not (map.CurOpts.NXInstanceMaps
+            and (map:IsInstanceMap(Nx.Map and Nx.Map.RMapId)
+                or map:IsBattleGroundMap(Nx.Map and Nx.Map.RMapId))) then
+        if clip == map.ClipFrameByMapType and map.ClipFrameW then
+            clip = map.ClipFrameW
+        elseif clip == map.ClipFrameWChop and map.ClipFrameWChopFlat then
+            clip = map.ClipFrameWChopFlat
+        end
+    end
+    local slot = not Retained.disabled and not map.View3DActive and not isInst
+        and map.NewIconFrame
         and Retained.Slot(map, layer.name)
     local used = 0
     -- A flat top-left rectangle that lies fully off the map draws nothing:
@@ -501,7 +515,8 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
                 or pinLevel == dungeonLevel
             local hidden = isHiddenByDockMM(mmSX1, mmSY1, mmSX2, mmSY2,
                                             iconX, iconY, offY,
-                                            map, clipW, clipH, scaleDraw)
+                                            map, clipW, clipH, scaleDraw,
+                                            fixedInstanceCanvas)
             if levelOK and not hidden then
                 local pinTex = pin.tex
                 local pinIsFrame = type(pinTex) == "table"

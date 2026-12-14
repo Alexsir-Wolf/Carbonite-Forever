@@ -177,3 +177,4 @@ describe("arrastar o mapa por cima de uma área", function()
         expect(frms.Used).toBe(0)
     end)
 end)
+
