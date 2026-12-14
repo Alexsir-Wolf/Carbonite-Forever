@@ -7508,7 +7508,11 @@ end
 
 function Nx.List:OnModernLeave()
     self:SetScript ("OnUpdate", nil)
-    self.NxInst.HoverTex:Hide()
+    local inst = self.NxInst
+    if inst.HoverTex then
+        inst.HoverTex:Hide()
+    end
+    inst:SetHoverLine (nil)
 end
 
 function Nx.List:OnModernHover()
@@ -7521,13 +7525,41 @@ function Nx.List:OnModernHover()
         y = self:GetHeight() - y - inst.HdrH
         local row = floor (y / inst:GetLineH())
         if y >= 0 and row < inst.Vis and inst.Top + row <= inst.Num then
-            inst:PlaceRowBand (t, row)
-            t:Show()
+            if t then
+                inst:PlaceRowBand (t, row)
+                t:Show()
+            end
+            inst:SetHoverLine (inst.Top + row)
             return
         end
     end
 
-    t:Hide()
+    if t then
+        t:Hide()
+    end
+    inst:SetHoverLine (nil)
+end
+
+-- The line under the mouse, for a list that shows its own tooltip (#352):
+-- SetHoverFunc (user, func) calls func (user, line) once per change, with
+-- nil when the mouse leaves the lines. It shares the mouse tracking of the
+-- modern rows, so it works with them or without.
+function Nx.List:SetHoverFunc (user, func)
+    self.HoverUser = user
+    self.HoverFunc = func
+    local f = self.Frm
+    f:SetScript ("OnEnter", self.OnModernEnter)
+    f:SetScript ("OnLeave", self.OnModernLeave)
+end
+
+function Nx.List:SetHoverLine (line)
+    if self.HoverLine == line then
+        return
+    end
+    self.HoverLine = line
+    if self.HoverFunc then
+        self.HoverFunc (self.HoverUser, line)
+    end
 end
 
 ---------------------------------------------------------------------------------------

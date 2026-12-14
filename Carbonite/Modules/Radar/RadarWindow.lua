@@ -1,8 +1,8 @@
 -- Carbonite | Modules / Radar / RadarWindow
--- The "Radar" window (#352): the enemy players of EnemyRadar.lua in a small
--- window, as the user asked for one with less in it: the name in the colour
--- of its class with the level after it, and the PvP flag. One that left the
--- player's sight turns grey instead of a "seen" column.
+-- The "Radar" window (#352): a small list with only the names of the enemy
+-- players of EnemyRadar.lua, in the colour of their class and grey once out
+-- of sight, as the user asked in the test. The rest (level, race, class,
+-- guild, PvP and when seen) shows in a tooltip with the mouse over a name.
 --
 -- It opens by itself with the first alert (AutoOpen option) and then closes
 -- by itself when the list empties; opened by hand, it stays. /carb radar
@@ -16,12 +16,16 @@ local Window = {}
 Radar.Window = Window
 
 local PVP_ON, PVP_OFF = "|cffff4040", "|cff9d9d9d"
-local GREY, LEVEL = "|cff808080", "|cffa0a0a0"
+local GREY = "|cff808080"
 
--- Columns: label key, width, justify.
+-- Default size, about five names, and the smallest one; Create raises the
+-- smallest to what the corners of the frame's metal need.
+Window.WIDTH, Window.HEIGHT = 140, 100
+Window.MIN_W, Window.MIN_H = 110, 64
+
+-- Columns: label key, width (clipped to the window), justify.
 Window.COLUMNS = {
-    { "Name", 120 },
-    { "PvP", 40, "CENTER" },
+    { "Name", 400 },
 }
 
 local function now()
@@ -38,17 +42,79 @@ function Window:NameplatesOn()
     return not ok or on ~= false
 end
 
---- The cells of one row, in column order: "Name 41" and "Yes" / "No".
+--- The cells of one row: the name in its class colour, grey out of sight.
 function Window:Cells(entry, t)
-    local level = entry.Level and tostring(entry.Level) or "??"
-    local name
     if Radar:InSight(entry, t) then
-        name = Radar:ColoredName(entry) .. " " .. LEVEL .. level .. "|r"
-    else
-        name = GREY .. entry.Name .. " " .. level .. "|r"
+        return { Radar:ColoredName(entry) }
     end
-    local pvp = entry.PvP and (PVP_ON .. L["Yes"] .. "|r") or (PVP_OFF .. L["No"] .. "|r")
-    return { name, pvp }
+    return { GREY .. entry.Name .. "|r" }
+end
+
+--- The tooltip of one enemy, like the game's own: the name in its class
+--- colour, the guild, "Level 41 Tauren Druid", the PvP flag and when seen.
+function Window:TipLines(entry, t)
+    local lines = { Radar:ColoredName(entry) }
+    if entry.Guild then
+        lines[#lines + 1] = "<" .. entry.Guild .. ">"
+    end
+    local who = {}
+    if entry.Race then who[#who + 1] = entry.Race end
+    if entry.Class then who[#who + 1] = entry.Class end
+    local level = entry.Level and tostring(entry.Level) or "??"
+    lines[#lines + 1] = format(L["Level %s %s"], level, table.concat(who, " "))
+    lines[#lines + 1] = entry.PvP and (PVP_ON .. L["PvP on"] .. "|r") or (PVP_OFF .. L["PvP off"] .. "|r")
+    if Radar:InSight(entry, t) then
+        lines[#lines + 1] = L["Seen now"]
+    else
+        lines[#lines + 1] = format(L["Seen %d s ago"], math.floor(t - (entry.Seen or t) + .5))
+    end
+    return lines
+end
+
+--- The mouse over a line of the list; nil when it leaves the lines.
+function Window:OnHover(line)
+    self.TipLine = line
+    self:ShowTip()
+end
+
+--- The tooltip of the line under the mouse, or none. Carbonite's own
+--- tooltip, never the game's (taint).
+function Window:ShowTip()
+    local Tooltip = Carbonite.UI and Carbonite.UI.Tooltip
+    local owner = self.List and self.List.Frm
+    if not (Tooltip and owner) then return end
+    local entry = self.TipLine and self.Rows and self.Rows[self.TipLine]
+    if entry then
+        Tooltip:Show(owner, "ANCHOR_CURSOR", self:TipLines(entry, now()))
+        return
+    end
+    local tip = Tooltip:Get()
+    if tip and tip:IsOwned(owner) then tip:Hide() end
+end
+
+-- Width and height of a piece of the frame's metal (0 when missing).
+local function pieceSize(frame, name)
+    local piece = frame[name]
+    if not (piece and piece.GetSize) then return 0, 0 end
+    local w, h = piece:GetSize()
+    return tonumber(w) or 0, tonumber(h) or 0
+end
+
+--- The smallest size that keeps the frame's metal whole: shrunk below its
+--- corners, the sides of the frame stuck out above and below the window
+--- (seen in the test).
+function Window:FrameMin(win)
+    local minW, minH = self.MIN_W, self.MIN_H
+    local frame = win.GameFrameOn and win.GameFrame
+    if frame then
+        local scale = frame.GetScale and frame:GetScale() or 1
+        local leftW, topH = pieceSize(frame, "TopLeftCorner")
+        local rightW = pieceSize(frame, "TopRightCorner")
+        local _, bottomH = pieceSize(frame, "BottomLeftCorner")
+        minW = math.max(minW, math.ceil((leftW + rightW) * scale))
+        minH = math.max(minH, math.ceil((topH + bottomH) * scale))
+    end
+    return minW, minH
 end
 
 --- The text over the empty list, or nil when there are enemies.
@@ -68,33 +134,37 @@ end
 function Window:Create()
     local Nx = _G.Nx
     if not (Nx and Nx.Window and Nx.List) then return end
-    local win = Nx.Window:Create("NxEnemyRadar", nil, nil, nil, 1)
+    local win = Nx.Window:Create("NxRadarList", self.MIN_W, self.MIN_H, nil, 1)
     self.Win = win
     win.Frm.NxInst = self
     win:CreateButtons(true)
     -- The compact frame of the small windows: a low title band, thin metal.
     win:UseGameFrame({ compact = true })
-    win:InitLayoutData(nil, -.7, -.3, 190, 112)
+    local minW, minH = self:FrameMin(win)
+    win.Frm:SetResizeBounds(minW, minH)
+    win:InitLayoutData(nil, -.7, -.3, math.max(self.WIDTH, minW), math.max(self.HEIGHT, minH))
     win.Frm:SetToplevel(true)
     win:Show(false)
 
-    -- The list font and rows of the other windows (#42).
+    -- The list font and rows of the other windows (#42); no header, as one
+    -- column of names needs no title.
     local game = win.GameFrameOn
     if game then Nx.List:SetCreateFont("Role.list", 16) end
-    local list = Nx.List:Create(false, 0, 0, 1, 1, win.Frm)
+    local list = Nx.List:Create(false, 0, 0, 1, 1, win.Frm, nil, true)
     self.List = list
     if game then list:SetModernRows() end
     for n, c in ipairs(self.COLUMNS) do
         list:ColumnAdd(L[c[1]], n, c[2], c[3])
     end
+    list:SetHoverFunc(self, self.OnHover)
     win:Attach(list.Frm, 0, 1, 0, 1)
 
     -- Empty state, over the list, as in the Notes window.
     local hint = list.Frm:CreateFontString(nil, "OVERLAY")
     Carbonite.UI.Font:SetRole(hint, "normal")
     Carbonite.UI.Skin:PaintText(hint, "muted")
-    hint:SetPoint("TOPLEFT", list.Frm, "TOPLEFT", 6, -24)
-    hint:SetPoint("TOPRIGHT", list.Frm, "TOPRIGHT", -6, -24)
+    hint:SetPoint("TOPLEFT", list.Frm, "TOPLEFT", 4, -6)
+    hint:SetPoint("TOPRIGHT", list.Frm, "TOPRIGHT", -4, -6)
     hint:SetJustifyH("CENTER")
     hint:Hide()
     self.EmptyHint = hint
@@ -127,6 +197,7 @@ end
 function Window:Close()
     if self.Win then self.Win:Show(false) end
     self.AutoOpened = false
+    self:OnHover(nil)
 end
 
 --- Called by the radar every scan.
@@ -146,6 +217,7 @@ function Window:Update(rows, t)
     t = t or now()
     rows = rows or Radar:List(t)
     self.Win:SetTitle(format(L["Radar (%d)"], #rows))
+    self.Rows = rows
     local list = self.List
     list:Empty()
     for _, entry in ipairs(rows) do
@@ -158,6 +230,8 @@ function Window:Update(rows, t)
     -- selection band, as if it were picked (WorldQuestWindow does the same).
     list.Selected = 0
     list:Update()
+    -- The mouse may rest on a line whose enemy just changed.
+    if self.TipLine then self:ShowTip() end
     local empty = self:EmptyText(#rows)
     if self.EmptyHint then
         if empty then

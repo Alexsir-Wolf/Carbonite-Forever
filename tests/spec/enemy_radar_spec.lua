@@ -34,6 +34,8 @@ local function load(opts)
         UnitName = function(unit) if u(unit) then return u(unit).name, u(unit).realm end end,
         UnitLevel = function(unit) return u(unit) and u(unit).level end,
         UnitClass = function(unit) if u(unit) then return u(unit).class, u(unit).classFile end end,
+        UnitRace = function(unit) return u(unit) and u(unit).race end,
+        GetGuildInfo = function(unit) return u(unit) and u(unit).guild end,
         IsInInstance = function() return w.instance ~= nil, w.instance end,
         C_PvP = { GetZonePVPInfo = function() return w.zone end },
         IsInRaid = function() return w.raid == true end,
@@ -87,6 +89,7 @@ local function fakeWindow(W)
         SetTitle = function(self, t) self.title = t end,
     }
     W.List = {
+        Frm = {},
         rows = {},
         Empty = function(self) self.rows = {} end,
         ItemAdd = function(self, data) self.rows[#self.rows + 1] = { data = data } end,
@@ -99,6 +102,22 @@ local function fakeWindow(W)
         Hide = function(self) self.shown = false end,
     }
     return W
+end
+
+-- Tooltip falso do Carbonite: guarda as linhas e o dono.
+local function fakeTooltip(env)
+    local tip = { lines = nil, owner = nil }
+    local frame = {
+        IsOwned = function(_, owner) return tip.owner == owner end,
+        Hide = function() tip.lines, tip.owner = nil, nil end,
+    }
+    env.Carbonite.UI = env.Carbonite.UI or {}
+    env.Carbonite.UI.Tooltip = {
+        Show = function(_, owner, anchor, lines) tip.owner, tip.anchor, tip.lines = owner, anchor, lines end,
+        Hide = frame.Hide,
+        Get = function() return frame end,
+    }
+    return tip
 end
 
 describe("radar: detecção", function()
@@ -155,11 +174,18 @@ describe("radar: detecção", function()
         expect(Radar.Active["Grom-Azralon"].Name).toBe("Grom")
     end)
 
-    it("nível escondido vira ?? na janela", function()
+    it("nível escondido vira ?? no pop-up", function()
         local Radar, w = load()
         plate(Radar, w, 1, horde("Caveira", { level = -1 }))
-        local cells = Radar.Window:Cells(Radar.Active.Caveira, w.time)
-        expect(cells[1]).toBe("|cffc69b6dCaveira|r |cffa0a0a0??|r")
+        local lines = Radar.Window:TipLines(Radar.Active.Caveira, w.time)
+        expect(lines[2]).toBe("Level ?? Guerreiro")
+    end)
+
+    it("guarda raça e guilda para o pop-up", function()
+        local Radar, w = load()
+        plate(Radar, w, 1, horde("Grom", { race = "Orc", guild = "Horda Unida" }))
+        expect(Radar.Active.Grom.Race).toBe("Orc")
+        expect(Radar.Active.Grom.Guild).toBe("Horda Unida")
     end)
 end)
 
@@ -333,28 +359,31 @@ describe("radar: lista", function()
         expect(names(Radar)).toBe("VistoComPvP,VistoSemPvP,Recente,Antigo")
     end)
 
-    it("o nome vem com o nível na cor da classe e fica cinza fora de vista", function()
+    it("a lista tem só o nome, na cor da classe, e cinza fora de vista", function()
         local Radar, w = load()
         plate(Radar, w, 1, horde("Grom"))
         local e = Radar.Active.Grom
-        expect(Radar.Window:Cells(e, w.time + 1)[1]).toBe("|cffc69b6dGrom|r |cffa0a0a060|r")
-        expect(Radar.Window:Cells(e, w.time + 12)[1]).toBe("|cff808080Grom 60|r")
+        expect(#Radar.Window.COLUMNS).toBe(1)
+        expect(Radar.Window:Cells(e, w.time + 1)[1]).toBe("|cffc69b6dGrom|r")
+        expect(Radar.Window:Cells(e, w.time + 12)[1]).toBe("|cff808080Grom|r")
     end)
 
-    it("a janela tem só duas colunas: nome e PvP", function()
-        local Radar = load()
-        local cols = Radar.Window.COLUMNS
-        expect(#cols).toBe(2)
-        expect(cols[1][1]).toBe("Name")
-        expect(cols[2][1]).toBe("PvP")
+    it("o pop-up mostra nome, guilda, nível com raça e classe, PvP e quando foi visto", function()
+        local Radar, w = load()
+        plate(Radar, w, 1, horde("Grom", { race = "Orc", guild = "Horda Unida" }))
+        local e = Radar.Active.Grom
+        expect(table.concat(Radar.Window:TipLines(e, w.time), "|")).toBe(
+            "|cffc69b6dGrom|r|<Horda Unida>|Level 60 Orc Guerreiro||cffff4040PvP on|r|Seen now")
+        local later = Radar.Window:TipLines(e, w.time + 12)
+        expect(later[#later]).toBe("Seen 12 s ago")
     end)
 
-    it("PvP ativo em vermelho e desativado em cinza", function()
+    it("PvP ativo em vermelho e desativado em cinza no pop-up", function()
         local Radar = load()
-        local on = Radar.Window:Cells({ Name = "A", PvP = true, Seen = 0 }, 0)
-        local off = Radar.Window:Cells({ Name = "B", PvP = false, Seen = 0 }, 0)
-        expect(on[2]).toBe("|cffff4040Yes|r")
-        expect(off[2]).toBe("|cff9d9d9dNo|r")
+        local on = Radar.Window:TipLines({ Name = "A", PvP = true, Seen = 0 }, 0)
+        local off = Radar.Window:TipLines({ Name = "B", PvP = false, Seen = 0 }, 0)
+        expect(on[3]).toBe("|cffff4040PvP on|r")
+        expect(off[3]).toBe("|cff9d9d9dPvP off|r")
     end)
 end)
 
@@ -366,7 +395,7 @@ describe("radar: janela", function()
         expect(W.Win.shown).toBe(true)
         expect(W.Win.title).toBe("Radar (1)")
         expect(#W.List.rows).toBe(1)
-        expect(W.List.rows[1][1]).toBe("|cffc69b6dGrom|r |cffa0a0a060|r")
+        expect(W.List.rows[1][1]).toBe("|cffc69b6dGrom|r")
         expect(W.List.Selected).toBe(0)
         fire(Radar, "NAME_PLATE_UNIT_REMOVED", "nameplate1")
         w.units.nameplate1 = nil
@@ -390,6 +419,52 @@ describe("radar: janela", function()
         local W = fakeWindow(Radar.Window)
         plate(Radar, w, 1, horde("Grom"))
         expect(W.Win.shown).toBe(false)
+    end)
+
+    it("o mouse sobre um nome mostra o pop-up, que acompanha a lista e some ao sair", function()
+        local Radar, w, _, env = load()
+        local W = fakeWindow(Radar.Window)
+        local tip = fakeTooltip(env)
+        plate(Radar, w, 1, horde("Grom"))
+        W:OnHover(1)
+        expect(tip.owner).toBe(W.List.Frm)
+        expect(tip.lines[1]).toBe("|cffc69b6dGrom|r")
+        -- a linha sob o mouse passa a ser de outro inimigo
+        plate(Radar, w, 2, horde("Alvo", { pvp = true }))
+        fire(Radar, "NAME_PLATE_UNIT_REMOVED", "nameplate1")
+        w.units.nameplate1 = nil
+        w.time = w.time + 5
+        Radar:Tick()
+        expect(tip.lines[1]).toBe("|cffc69b6dAlvo|r")
+        W:OnHover(nil)
+        expect(tip.lines).toBeNil()
+        W:OnHover(9)
+        expect(tip.lines).toBeNil()
+    end)
+
+    it("fechar a janela esconde o pop-up", function()
+        local Radar, w, _, env = load()
+        local W = fakeWindow(Radar.Window)
+        local tip = fakeTooltip(env)
+        plate(Radar, w, 1, horde("Grom"))
+        W:OnHover(1)
+        W:Close()
+        expect(tip.lines).toBeNil()
+    end)
+
+    it("o tamanho mínimo cobre os cantos da moldura para ela não quebrar", function()
+        local Radar = load()
+        local function piece(w, h) return { GetSize = function() return w, h end } end
+        local win = { GameFrameOn = true, GameFrame = {
+            GetScale = function() return 1 end,
+            TopLeftCorner = piece(60, 70), TopRightCorner = piece(62, 70), BottomLeftCorner = piece(30, 41),
+        } }
+        local minW, minH = Radar.Window:FrameMin(win)
+        expect(minW).toBe(122)
+        expect(minH).toBe(111)
+        local plainW, plainH = Radar.Window:FrameMin({ GameFrameOn = false })
+        expect(plainW).toBe(Radar.Window.MIN_W)
+        expect(plainH).toBe(Radar.Window.MIN_H)
     end)
 
     it("com as placas dos inimigos desligadas, a lista vazia explica o alcance", function()

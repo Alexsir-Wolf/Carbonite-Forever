@@ -112,7 +112,7 @@ end
 
 --- The record of the enemy player at `unit`, or nil when it is none.
 --- Key is the name with the realm; Name has no realm; Level is nil when
---- the game hides it (skull).
+--- the game hides it (skull). Race and Guild feed the window's tooltip.
 function Radar:Read(unit)
     if not self:IsEnemy(unit) then return nil end
     local name, realm = call(_G.UnitName, unit)
@@ -120,13 +120,18 @@ function Radar:Read(unit)
     local key = (type(realm) == "string" and realm ~= "") and (name .. "-" .. realm) or name
     local level = call(_G.UnitLevel, unit)
     local className, classFile = call(_G.UnitClass, unit)
+    local race = call(_G.UnitRace, unit)
+    local guild = call(_G.GetGuildInfo, unit)
     local pvp = call(_G.UnitIsPVP, unit) or call(_G.UnitIsPVPFreeForAll, unit)
+    local function text(v) return (type(v) == "string" and v ~= "") and v or nil end
     return {
         Key = key,
         Name = name,
         Level = (type(level) == "number" and level > 0) and level or nil,
-        Class = type(className) == "string" and className or nil,
-        ClassFile = type(classFile) == "string" and classFile or nil,
+        Class = text(className),
+        ClassFile = text(classFile),
+        Race = text(race),
+        Guild = text(guild),
         PvP = pvp and true or false,
     }
 end
@@ -186,6 +191,8 @@ function Radar:Seen(unit)
     entry.Level = info.Level or entry.Level
     entry.Class = info.Class or entry.Class
     entry.ClassFile = info.ClassFile or entry.ClassFile
+    entry.Race = info.Race or entry.Race
+    entry.Guild = info.Guild or entry.Guild
     self.Changed = true
 
     if not entry.Alerted and self:ShouldAlert(entry) then
