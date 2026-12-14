@@ -1,6 +1,8 @@
 -- Carbonite | Modules / Radar / RadarWindow
--- The "Radar" window (#352): the enemy players of EnemyRadar.lua with
--- level, class, PvP flag and how long ago each one was seen.
+-- The "Radar" window (#352): the enemy players of EnemyRadar.lua in a small
+-- window, as the user asked for one with less in it: the name in the colour
+-- of its class with the level after it, and the PvP flag. One that left the
+-- player's sight turns grey instead of a "seen" column.
 --
 -- It opens by itself with the first alert (AutoOpen option) and then closes
 -- by itself when the list empties; opened by hand, it stays. /carb radar
@@ -14,14 +16,12 @@ local Window = {}
 Radar.Window = Window
 
 local PVP_ON, PVP_OFF = "|cffff4040", "|cff9d9d9d"
+local GREY, LEVEL = "|cff808080", "|cffa0a0a0"
 
 -- Columns: label key, width, justify.
 Window.COLUMNS = {
-    { "Name", 130 },
-    { "Level", 44, "RIGHT" },
-    { "Class", 90 },
-    { "PvP", 104 },
-    { "Seen", 70, "RIGHT" },
+    { "Name", 120 },
+    { "PvP", 40, "CENTER" },
 }
 
 local function now()
@@ -38,21 +38,17 @@ function Window:NameplatesOn()
     return not ok or on ~= false
 end
 
-function Window:SeenText(entry, t)
-    if Radar:InSight(entry, t) then return L["now"] end
-    return format(L["%d s ago"], math.floor(t - (entry.Seen or t) + .5))
-end
-
---- The cells of one row, in column order.
+--- The cells of one row, in column order: "Name 41" and "Yes" / "No".
 function Window:Cells(entry, t)
-    local pvp = entry.PvP and (PVP_ON .. L["PvP on"] .. "|r") or (PVP_OFF .. L["PvP off"] .. "|r")
-    return {
-        Radar:ColoredName(entry),
-        entry.Level and tostring(entry.Level) or "??",
-        entry.Class or "",
-        pvp,
-        self:SeenText(entry, t),
-    }
+    local level = entry.Level and tostring(entry.Level) or "??"
+    local name
+    if Radar:InSight(entry, t) then
+        name = Radar:ColoredName(entry) .. " " .. LEVEL .. level .. "|r"
+    else
+        name = GREY .. entry.Name .. " " .. level .. "|r"
+    end
+    local pvp = entry.PvP and (PVP_ON .. L["Yes"] .. "|r") or (PVP_OFF .. L["No"] .. "|r")
+    return { name, pvp }
 end
 
 --- The text over the empty list, or nil when there are enemies.
@@ -60,7 +56,7 @@ function Window:EmptyText(count)
     if count > 0 then return nil end
     local text = L["No enemies nearby."]
     if not self:NameplatesOn() then
-        text = text .. "\n\n" .. L["Enemy nameplates are off: the radar only sees your target, focus and mouseover. Turn them on to detect players farther away."]
+        text = text .. "\n" .. L["Turn on enemy nameplates to see farther."]
     end
     return text
 end
@@ -72,12 +68,13 @@ end
 function Window:Create()
     local Nx = _G.Nx
     if not (Nx and Nx.Window and Nx.List) then return end
-    local win = Nx.Window:Create("NxRadar", nil, nil, nil, 1)
+    local win = Nx.Window:Create("NxEnemyRadar", nil, nil, nil, 1)
     self.Win = win
     win.Frm.NxInst = self
     win:CreateButtons(true)
-    win:UseGameFrame()
-    win:InitLayoutData(nil, -.7, -.3, -.24, -.22)
+    -- The compact frame of the small windows: a low title band, thin metal.
+    win:UseGameFrame({ compact = true })
+    win:InitLayoutData(nil, -.7, -.3, 190, 112)
     win.Frm:SetToplevel(true)
     win:Show(false)
 
@@ -96,8 +93,8 @@ function Window:Create()
     local hint = list.Frm:CreateFontString(nil, "OVERLAY")
     Carbonite.UI.Font:SetRole(hint, "normal")
     Carbonite.UI.Skin:PaintText(hint, "muted")
-    hint:SetPoint("TOPLEFT", list.Frm, "TOPLEFT", 16, -40)
-    hint:SetPoint("TOPRIGHT", list.Frm, "TOPRIGHT", -16, -40)
+    hint:SetPoint("TOPLEFT", list.Frm, "TOPLEFT", 6, -24)
+    hint:SetPoint("TOPRIGHT", list.Frm, "TOPRIGHT", -6, -24)
     hint:SetJustifyH("CENTER")
     hint:Hide()
     self.EmptyHint = hint
@@ -157,6 +154,9 @@ function Window:Update(rows, t)
             list:ItemSet(n, cell)
         end
     end
+    -- No row is chosen here: without this the first row wore the
+    -- selection band, as if it were picked (WorldQuestWindow does the same).
+    list.Selected = 0
     list:Update()
     local empty = self:EmptyText(#rows)
     if self.EmptyHint then
