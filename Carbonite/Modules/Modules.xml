@@ -122,6 +122,9 @@
     <!-- First-run setup assistant of the edition, /carb init (#63). -->
     <Script file="Assistant\Assistant.lua" />
     <Script file="CombatStats\CombatStats.lua" />
+    <!-- Enemy player radar: list, screen and sound alerts (#352). -->
+    <Script file="Radar\EnemyRadar.lua" />
+    <Script file="Radar\RadarWindow.lua" />
     <Script file="TitleScreen\TitleScreen.lua" />
     <!-- Splash-frame animation extracted from Carbonite.lua;
          driven by Nx.Proc tick callbacks. -->

@@ -365,3 +365,19 @@ L["The game's current icons where it has them; the other points without the old 
 L["The framed item icons of older versions."] = true
 L["The icons of the HandyNotes: MapNotes addon on the Carbonite map, one per character. Carbonite's own service points are hidden so they do not repeat, and MapNotes stops grouping a town's points into one icon, on the game's world map too."] = true
 L["The points of HandyNotes plugins, such as MapNotes, on the Carbonite map."] = true
+-- Enemy radar (#352)
+L["Class"] = true
+L["PvP"] = true
+L["Seen"] = true
+L["now"] = true
+L["%d s ago"] = true
+L["PvP on"] = true
+L["PvP off"] = true
+L["Enemy nearby: %s"] = true
+L["%d enemies nearby: %s"] = true
+L["%d enemies nearby (%d with PvP on): %s"] = true
+L["Radar (%d)"] = true
+L["No enemies nearby."] = true
+L["Enemy nameplates are off: the radar only sees your target, focus and mouseover. Turn them on to detect players farther away."] = true
+L["Show Enemy Radar"] = true
+L["open the enemy radar"] = true

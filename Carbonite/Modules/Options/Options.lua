@@ -83,6 +83,7 @@ local LAYOUT = {
     ["Notes Module"]     = { order = 40, name = L["Notes and Integrations"] },
     ["Warehouse Module"] = { order = 45, name = L["Warehouse"] },
     ["Info Module"]      = { order = 50, name = L["Info Windows"] },
+    Radar                = { order = 52, name = L["Enemy Radar"] },
     Battlegrounds        = { order = 55, name = L["Battlegrounds"] },
     Skin                 = { order = 60, name = L["Appearance"] },
     Fonts                = { order = 62, name = L["Fonts"] },
@@ -117,6 +118,7 @@ local BASIC = {
     ["Info Module"] = { "InfoLock", "KillIconsEnable" },
     Skin = { "SkinSelect" },
     Fonts = { "MediumFontSize", "MapFontSize" },
+    Radar = { "Enable", "ScreenAlert", "SoundAlert", "ShowNoPvP", "OpenWindow" },
     Battlegrounds = {},
     Menus = {},
 }

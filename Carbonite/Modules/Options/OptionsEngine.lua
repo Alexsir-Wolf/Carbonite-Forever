@@ -282,6 +282,92 @@ local function BGConfig()
 end
 
 -------------------------------------------------------------------------------
+-- ENEMY RADAR OPTIONS (#352)
+-- Modules/Radar/EnemyRadar.lua reads these keys live; only the Enable
+-- switch needs to start or stop it at once.
+-------------------------------------------------------------------------------
+
+local radar
+
+local function radarModule()
+    local mods = _G.Carbonite and _G.Carbonite.Modules
+    return mods and mods.Radar
+end
+
+local function radarToggle(order, key, name, desc)
+    return {
+        order = order,
+        type = "toggle",
+        width = "full",
+        name = name,
+        desc = desc,
+        get = function()
+            return Nx.db.profile.Radar[key]
+        end,
+        set = function(_, value)
+            Nx.db.profile.Radar[key] = value and true or false
+            local mod = radarModule()
+            if key == "Enable" and mod and mod.Apply then mod:Apply() end
+        end,
+    }
+end
+
+---
+-- Get or create the enemy radar options configuration
+-- @return  Enemy radar options table
+--
+local function radarConfig()
+    if not radar then
+        radar = {
+            type = "group",
+            name = L["Enemy Radar"],
+            args = {
+                Enable = radarToggle(1, "Enable", L["Turn on the enemy radar"],
+                    L["Lists the enemy players the game shows around you (nameplates, target, focus and mouseover), with level, class and PvP, and warns when a new one arrives."]),
+                ScreenAlert = radarToggle(2, "ScreenAlert", L["Alert on screen"],
+                    L["Writes the new enemies in the middle of the screen, like a raid warning."]),
+                SoundAlert = radarToggle(3, "SoundAlert", L["Alert with a sound"],
+                    L["Plays the raid warning sound when a new enemy arrives, at most once every 3 seconds."]),
+                ShowNoPvP = radarToggle(4, "ShowNoPvP", L["Show enemies without PvP"],
+                    L["Lists the enemies with PvP off too. Off, only the ones with PvP on enter the list and warn."]),
+                AlertNoPvP = radarToggle(5, "AlertNoPvP", L["Alert enemies without PvP"],
+                    L["Warns about the enemies with PvP off too. Off, they enter the list in silence and warn if they turn PvP on."]),
+                InBG = radarToggle(6, "InBG", L["Radar in battlegrounds and arenas"],
+                    L["Off, the radar rests in battlegrounds and arenas, where everyone is an enemy."]),
+                AutoOpen = radarToggle(7, "AutoOpen", L["Open the window by itself"],
+                    L["Opens the radar window with the first alert and closes it when the list empties. Opened by you, it stays open."]),
+                ForgetSecs = {
+                    order = 8,
+                    type = "range",
+                    name = L["Forget after (seconds)"],
+                    desc = L["An enemy not seen for this long leaves the list. If it comes back, it warns again."],
+                    min = 15,
+                    max = 300,
+                    step = 5,
+                    get = function()
+                        return Nx.db.profile.Radar.ForgetSecs
+                    end,
+                    set = function(_, value)
+                        Nx.db.profile.Radar.ForgetSecs = value
+                    end,
+                },
+                OpenWindow = {
+                    order = 9,
+                    type = "execute",
+                    name = L["Open the radar"],
+                    desc = L["Opens or closes the radar window. Also /carb radar and the minimap button menu."],
+                    func = function()
+                        local mod = radarModule()
+                        if mod and mod.Window then mod.Window:ToggleShow() end
+                    end,
+                },
+            },
+        }
+    end
+    return radar
+end
+
+-------------------------------------------------------------------------------
 -- GENERAL OPTIONS
 -- Login behavior, chat settings, camera, UI appearance
 -------------------------------------------------------------------------------
@@ -3446,6 +3532,7 @@ function Nx:SetupConfig()
         Nx.optionsFrame, Nx.optionsPanelID = AceConfigDialog:AddToBlizOptions("Carbonite", "Carbonite-Forever", nil, "main")
         Nx:AddToConfig("General",       generalOptions(),     L["General"])
         Nx:AddToConfig("Battlegrounds", BGConfig(),           L["Battlegrounds"])
+        Nx:AddToConfig("Radar",         radarConfig(),        L["Enemy Radar"])
         Nx:AddToConfig("Fonts",         fontConfig(),         L["Fonts"])
         Nx:AddToConfig("Guide & Gather",guidegatherConfig(),  L["Guide & Gather"])
         Nx:AddToConfig("Maps",          mapConfig(),          L["Maps"])
@@ -3470,6 +3557,7 @@ function Nx:SetupConfig()
 
     Options:Register("General",        generalOptions,    { displayName = L["General"],        order = 1 })
     Options:Register("Battlegrounds",  BGConfig,          { displayName = L["Battlegrounds"],  order = 5 })
+    Options:Register("Radar",          radarConfig,       { displayName = L["Enemy Radar"],    order = 6 })
     Options:Register("Fonts",          fontConfig,        { displayName = L["Fonts"],          order = 60 })
     Options:Register("Guide & Gather", guidegatherConfig, { displayName = L["Guide & Gather"], order = 35 })
     Options:Register("Maps",           mapConfig,         { displayName = L["Maps"],           order = 10 })

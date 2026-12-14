@@ -41,6 +41,16 @@ Nx.Defaults = {
         Battleground = {
             ShowStats = false
         },
+        Radar = {                           -- Enemy player radar (#352)
+            Enable = true,
+            ScreenAlert = true,
+            SoundAlert = true,
+            ShowNoPvP = true,
+            AlertNoPvP = true,
+            InBG = false,
+            AutoOpen = true,
+            ForgetSecs = 60,
+        },
         General = {
             CameraForceMaxDist = false,
             CaptureEnable = false,
