@@ -1420,6 +1420,7 @@ function Nx.Quest:SortQuests()
 
     local t = {}
     self.IdToCurQ = t
+    self._iconDirty = true      -- new quest snapshot: redo the map pins (#339)
 
     for k, cur in ipairs (curq) do
 

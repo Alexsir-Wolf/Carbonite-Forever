@@ -8,8 +8,9 @@
 --   theme        - the game's look (Blizzard) or the dark one
 --   icons        - map icons: current Blizzard ones, classic framed ones or
 --                  those of HandyNotes: MapNotes, shown through the
---                  HandyNotes integration (#247); MapNotes not installed is
---                  shown but cannot be picked
+--                  HandyNotes integration (#247), one icon per character
+--                  (MapNotes' grouped town icon goes off, #306); MapNotes
+--                  not installed is shown but cannot be picked
 --   givers       - quest givers on the map: all, or only the quests the
 --                  player can take now
 --   navigator    - who guides to the destinations: Carbonite, TomTom or
@@ -40,11 +41,13 @@
 --   Assistant:ShouldShow()          - true while this profile has not seen it
 --   Assistant:MarkSeen()
 --   Assistant:AutoShow()            - open it when ShouldShow (login)
---   Assistant:Open(page)            - open it (/carb assistente)
+--   Assistant:Open(page)            - open it (/carb init)
 --   Assistant:Get(id)               - current value of a page's choice
 --   Assistant:Choose(id, value)     - write a choice to its option key
---   Assistant:Skip() / :Finish(openOptions)
+--   Assistant:Skip() / :Done(openOptions) / :Finish(openOptions)
 --   Assistant:Integrations()        - { { addon, what, active } } in order
+--   Assistant.UngroupMapNotes()     - turn MapNotes' grouped town icons off
+--   Assistant:UngroupMapNotesOnce() - the same, once per character (login)
 
 local Carbonite = _G.Carbonite
 local L = LibStub("AceLocale-3.0"):GetLocale("Carbonite")
@@ -107,7 +110,7 @@ Assistant.PAGES = {
             { value = "classic", label = L["Classic icons"],
               desc = L["The framed item icons of older versions."] },
             { value = "mapnotes", label = "MapNotes", addon = "HandyNotes_MapNotes",
-              desc = L["The icons of the HandyNotes: MapNotes addon on the Carbonite map. Carbonite's own service points are hidden so they do not repeat."] },
+              desc = L["The icons of the HandyNotes: MapNotes addon on the Carbonite map, one per character. Carbonite's own service points are hidden so they do not repeat, and MapNotes stops grouping a town's points into one icon, on the game's world map too."] },
         },
     },
     {
@@ -124,7 +127,7 @@ Assistant.PAGES = {
     {
         id = "navigator",
         title = L["Who guides you to the destination?"],
-        text = L["Carbonite, TomTom or Shortest Path Forever can lead you to your destinations. The map, the quests and the destination list stay in Carbonite. Changing it takes a reload."],
+        text = L["Pick one: only the chosen addon plans and tracks the route to your destinations. The map, the quests and the destination list stay in Carbonite. Changing it takes a reload."],
         choices = {
             { value = "carbonite", label = "Carbonite",
               desc = L["Carbonite's arrow and route line. Guides that use TomTom (RestedXP, Zygor) send their destinations to Carbonite."] },
@@ -314,6 +317,7 @@ function setters.icons(value)
     if value == "mapnotes" then
         local notes = Assistant.NotesProfile()
         if notes then notes.HandyNotes = true end
+        Assistant.UngroupMapNotes()
     end
 end
 
@@ -353,6 +357,78 @@ function Assistant.MapNotesLoaded()
     return addonLoaded("HandyNotes") and addonLoaded("HandyNotes_MapNotes")
 end
 
+-- The options table of HandyNotes: MapNotes (AceConfig app "MapNotes"), or nil.
+-- AceConfigRegistry wants the asking UI's name with a version ("MyLib-1.2").
+Assistant.OPTIONS_UI = "Carbonite-1.0"
+
+function Assistant.MapNotesOptions()
+    local stub = _G.LibStub
+    local ok, reg = pcall(stub, "AceConfigRegistry-3.0", true)
+    if not ok or type(reg) ~= "table" or type(reg.GetOptionsTable) ~= "function" then return nil end
+    local got, opts = pcall(reg.GetOptionsTable, reg, "MapNotes", "dialog", Assistant.OPTIONS_UI)
+    return got and type(opts) == "table" and opts or nil
+end
+
+-- The option `key` under `group`: its node, its AceConfig info path and the
+-- get/set it uses (its own or the nearest group's).
+local function findOption(group, key, path, get, set)
+    get, set = group.get or get, group.set or set
+    for name, node in pairs(group.args or {}) do
+        if type(node) == "table" then
+            local p = {}
+            for i, v in ipairs(path) do p[i] = v end
+            p[#p + 1] = name
+            if name == key then return node, p, node.get or get, node.set or set end
+            local n, np, ng, ns = findOption(node, key, p, get, set)
+            if n then return n, np, ng, ns end
+        end
+    end
+end
+
+-- MapNotes groups the points of each town into one "MN" icon on zone maps
+-- by default (its option "MapNotes +", showZoneMapNotesIcons); its icon per
+-- NPC are only on the minimap. In the MapNotes mode the Guide leaves those
+-- points to MapNotes, so the option goes off (#306), through MapNotes' own
+-- setter: it saves, rebuilds its nodes and tells HandyNotes. Returns true
+-- when the option is off afterwards.
+function Assistant.UngroupMapNotes()
+    if not Assistant.MapNotesLoaded() then return false end
+    local opts = Assistant.MapNotesOptions()
+    if not opts then return false end
+    local node, path, get, set = findOption(opts, "showZoneMapNotesIcons", {})
+    if not node then return false end
+    if type(get) == "function" then
+        local ok, on = pcall(get, path)
+        if ok and on == false then return true end
+    end
+    if type(set) ~= "function" or not pcall(set, path, false) then return false end
+    -- The open map is drawn again: UpdateIcons reaches HandyNotes only when
+    -- the map it drew changed (DrawMapId, #327).
+    local Notes = _G.Nx and _G.Nx.Notes
+    if Notes then
+        Notes.HandyNotesLastMapId = nil
+        Notes.DrawMapId = nil
+    end
+    return true
+end
+
+-- Separate MapNotes icons are the default in every icon mode (#329).
+-- MapNotes keeps its options per character and starts with "MapNotes +" on,
+-- so each character gets the change once, at login; who turns it back on
+-- keeps it. A character without MapNotes is not marked and gets it once
+-- MapNotes is installed.
+function Assistant:UngroupMapNotesOnce()
+    local Nx = _G.Nx
+    local char = Nx and Nx.db and Nx.db.char
+    if type(char) ~= "table" then return false end
+    local mark = char.Assistant
+    if type(mark) == "table" and mark.MapNotesUngrouped then return false end
+    if not Assistant.UngroupMapNotes() then return false end
+    char.Assistant = type(mark) == "table" and mark or {}
+    char.Assistant.MapNotesUngrouped = true
+    return true
+end
+
 function Assistant:Integrations()
     local out = {}
     for _, item in ipairs(self.INTEGRATIONS) do
@@ -372,6 +448,8 @@ function Assistant:Open(page)
         self.active = true
         self.startMinimap = self:Get("minimap")
         self.startNavigator = self:Get("navigator")
+        local nav = navigator()
+        self.startSPFRoutes = nav and nav:SPFRoutesOn()
     end
     self.page = math.max(1, math.min(tonumber(page) or 1, #self.PAGES))
     if not self.frame then self:Build() end
@@ -402,16 +480,21 @@ function Assistant:Finish(openOptions)
         -- the assistant does not ask again on every login.
         local nav = navigator()
         if nav and nav:SavedUnavailable() then nav:Set("carbonite") end
+        -- Who picked MapNotes before #306 gets the separate icons too.
+        if self:Get("icons") == "mapnotes" then Assistant.UngroupMapNotes() end
         self:MarkSeen()
         if self.frame then self.frame:Hide() end
         local minimapChanged = self.startMinimap ~= nil and self:Get("minimap") ~= self.startMinimap
         local navigatorChanged = self.startNavigator ~= nil and self:Get("navigator") ~= self.startNavigator
+        -- SPF's routes went on or off with the choice (#333).
+        if nav and nav:SPFRoutesOn() ~= self.startSPFRoutes then navigatorChanged = true end
         if minimapChanged or navigatorChanged then
             local Opts = _G.Nx and _G.Nx.Opts
             if Opts and Opts.NXCmdReload then Opts:NXCmdReload() end
         end
         self.startMinimap = nil
         self.startNavigator = nil
+        self.startSPFRoutes = nil
         local after = self.afterFinish
         self.afterFinish = nil
         if after then after() end
@@ -424,6 +507,14 @@ function Assistant:Finish(openOptions)
             _G.Nx.Opts:Open()
         end
     end
+end
+
+--- "Done" and "Open options": the navigator shown as chosen is confirmed, so
+--- only one addon makes routes (#333). "Skip" and closing confirm nothing.
+function Assistant:Done(openOptions)
+    local nav = navigator()
+    if self.active and nav then nav:Set(nav:Active()) end
+    self:Finish(openOptions)
 end
 
 function Assistant:Skip()
@@ -551,9 +642,9 @@ function Assistant:Build()
     self.nextBut:SetPoint("BOTTOMRIGHT", -16, 14)
     self.backBut = button(f, L["Back"], function() Assistant:GoTo(Assistant.page - 1) end)
     self.backBut:SetPoint("RIGHT", self.nextBut, "LEFT", -8, 0)
-    self.doneBut = button(f, L["Done"], function() Assistant:Finish(false) end)
+    self.doneBut = button(f, L["Done"], function() Assistant:Done(false) end)
     self.doneBut:SetPoint("BOTTOMRIGHT", -16, 14)
-    self.optionsBut = button(f, L["Open options"], function() Assistant:Finish(true) end)
+    self.optionsBut = button(f, L["Open options"], function() Assistant:Done(true) end)
     self.optionsBut:SetPoint("RIGHT", self.doneBut, "LEFT", -8, 0)
 end
 
@@ -598,8 +689,8 @@ function Assistant:Render()
         end
     end
 
-    -- Shortest Path Forever follows some guides by itself: with another
-    -- navigator there would be two arrows.
+    -- Shortest Path Forever makes routes by itself: with another navigator
+    -- there would be two, so the choice turns them off.
     local note = self:Note(page.id)
     shown(self.note, note)
     if note then
@@ -625,7 +716,7 @@ function Assistant:Render()
     end
     shown(self.shortcuts, integrations)
     if integrations then
-        self.shortcuts:SetText(L["Shortcuts: M opens the map, Alt+M the game's world map, /carb lists the commands and /carb assistente opens this assistant again."])
+        self.shortcuts:SetText(L["Shortcuts: M opens the map, Alt+M the game's world map, /carb lists the commands and /carb init opens this assistant again."])
     end
 
     local last = self.page == count
@@ -646,17 +737,19 @@ function Assistant:Note(id)
     if id ~= "navigator" then return nil end
     local nav = navigator()
     if nav and nav:SPFEnabled() and self:Get("navigator") ~= "spf" then
-        return "|cffffd200" .. L["Shortest Path Forever keeps following RestedXP and Guidelime by itself. For a single arrow, turn that off in its options or choose it here."] .. "|r"
+        return "|cffffd200" .. L["With this choice, Shortest Path Forever's own routes are turned off (its Enable journeys option). Choosing it here turns them back on."] .. "|r"
     end
     return nil
 end
 
 -------------------------------------------------------------------------------
--- /carb assistente
+-- /carb init
 -------------------------------------------------------------------------------
 
 local Slash = Carbonite.Core and Carbonite.Core.SlashCommands
 if Slash then
-    Slash:Register("assistente", function() Assistant:Open(1) end, "open the setup assistant")
+    Slash:Register("init", function() Assistant:Open(1) end, "open the setup assistant")
     Slash:Register("setup", function() Assistant:Open(1) end)
+    -- The name up to v1.5.15: still works, not listed.
+    Slash:Register("assistente", function() Assistant:Open(1) end)
 end

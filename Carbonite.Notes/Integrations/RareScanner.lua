@@ -258,6 +258,14 @@ function Nx.Notes:RareScanner(mapId)
     -- spawn-point pins which carry their own colored texture).
     local entries = {}
     local currentHash = 0
+    -- RareScanner 1.60+ draws containers, events and rares from one icon
+    -- sheet: POI.Texture is the sheet and POI.TexCoords the icon's
+    -- {left, right, top, bottom}. Without them the whole sheet is drawn.
+    local function texCoords(poi)
+        local tc = poi and poi.TexCoords
+        if type(tc) == "table" and #tc == 4 then return tc end
+    end
+
     local function consider(pin, poi, nx, ny, tex, color, isGroupRep, groupPOI)
         -- Current RareScanner POIs carry mapID.  Older builds and a few
         -- third-party POI extensions omit it; those pins are still safe to
@@ -274,6 +282,7 @@ function Nx.Notes:RareScanner(mapId)
             entries[#entries + 1] = {
                 pin = pin, poi = poi, nx = nx, ny = ny,
                 tex = tex, color = color, mapId = ownerMapId,
+                tc = tex == poi.Texture and texCoords(poi) or nil,
                 isGroupRep = isGroupRep, groupPOI = groupPOI,
             }
             local stateBits = (poi.isDead and 1 or 0)
@@ -281,7 +290,9 @@ function Nx.Notes:RareScanner(mapId)
                             + (poi.isCompleted and 4 or 0)
                             + (poi.isDiscovered and 8 or 0)
             local idForHash = poi.entityID or (poi.POIs and #poi.POIs) or 0
+            local tc = texCoords(poi)
             currentHash = currentHash + nx * 10000 + ny * 100 + idForHash + stateBits * 0.001
+                + (tc and (tc[1] * 7 + tc[3] * 13) * 0.0001 or 0)
         end
     end
 
@@ -344,7 +355,9 @@ function Nx.Notes:RareScanner(mapId)
                     if pin.Texture and pin.Texture.GetVertexColor then
                         local r, g, b = pin.Texture:GetVertexColor()
                         if r and g and b then
-                            color = _G.CreateColor(r, g, b):GenerateHexColor()
+                            -- "RRGGBB": GenerateHexColor puts the alpha
+                            -- first, and Util_c2rgb reads the first six.
+                            color = string.format("%02X%02X%02X", r * 255 + .5, g * 255 + .5, b * 255 + .5)
                         end
                     end
                     -- Pass the parent entity pin as user-data so
@@ -375,11 +388,14 @@ function Nx.Notes:RareScanner(mapId)
     map:SetIconTypeChop("!RSR", true)
     map:SetIconTypeNoDockMinimap("!RSR", true)
     map:SetIconTypeLevel("!RSR", 20)
+    -- Fixed size on screen, like the HandyNotes and Questie icons (#316, #332).
+    if map.SetIconTypeScaleMode then map:SetIconTypeScaleMode("!RSR", "navigation") end
 
     for _, e in ipairs(entries) do
         local wx, wy = Nx.Map:GetWorldPos(e.mapId, e.nx * 100, e.ny * 100)
         local rsnote = wx and wy
-            and map:AddIconPt("!RSR", wx, wy, nil, e.color or "FFFFFF", e.tex)
+            and map:AddIconPt("!RSR", wx, wy, nil, e.color or "FFFFFF", e.tex,
+                e.tc and e.tc[1], e.tc and e.tc[2], e.tc and e.tc[3], e.tc and e.tc[4])
         if rsnote then
             rsnote.mapID, rsnote.MapId = e.mapId, e.mapId
             local tip

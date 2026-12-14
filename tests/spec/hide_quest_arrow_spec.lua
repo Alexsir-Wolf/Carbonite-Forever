@@ -382,6 +382,38 @@ describe("seta de quest: desligar e esquecer", function()
     end)
 end)
 
+describe("seta de quest: com o Shortest Path Forever guiando (#333)", function()
+    local SPF_STACK = "Interface/AddOns/ShortestPathForever/Journey/JourneyGuide.lua:496: in function 'StopGuide'"
+
+    -- The route ends or is replaced: SPF tracks again the quest from before it.
+    local function giveBack(s, q)
+        s.env.debugstack = function() return SPF_STACK end
+        s.env.C_SuperTrack.SetSuperTrackedQuestID(q)
+        s.env.debugstack = nil
+        s.settle()
+    end
+
+    it("a missão devolvida pelo SPF não conta como segundo clique", function()
+        for _, off in ipairs({ true, false }) do
+            local s = client({ off = off })
+            s.act("blizzard", 11)
+            expect(s.route).toBe(11)
+            giveBack(s, 11)
+            expect(s.route).toBe(11)
+            expect(s.Quest.ActiveQID).toBe(11)
+        end
+    end)
+
+    it("o segundo clique do jogador continua desligando a missão", function()
+        local s = client({ off = true })
+        s.act("blizzard", 11)
+        giveBack(s, 11)
+        s.act("blizzard", 11)
+        expect(s.route).toBe(nil)
+        expect(s.Quest.ActiveQID).toBe(0)
+    end)
+end)
+
 describe("seta de quest: opção", function()
     it("ligada por padrão, em Opções do Minimapa", function()
         expect(read("Carbonite/Modules/PlayerCharacter/Defaults.lua")).toContain("HideQuestArrow = true,")

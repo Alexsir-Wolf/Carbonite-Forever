@@ -262,12 +262,37 @@ local function anchorFor(map)
     return blipAnchor
 end
 
+-- The Minimap's own OnEnter (chained since #284) shows the game's tooltip
+-- for the blips, and it named the node again under Carbonite's (#319).
+-- While Carbonite shows a tooltip for the node under the cursor, the
+-- game's minimap tooltip stays hidden; without one, the game's stays.
+local function isMinimapTip(map, tt)
+    local owner = tt and tt.GetOwner and tt:GetOwner()
+    return owner ~= nil and (owner == _G.Minimap or owner == (map and map.MMFrm))
+end
+
+local function hideGameTip(map)
+    local tt = _G.GameTooltip
+    if tt and tt.IsShown and tt:IsShown() and isMinimapTip(map, tt) then tt:Hide() end
+end
+
+local gameTipHooked
+local function hookGameTip()
+    local tt = _G.GameTooltip
+    if gameTipHooked or not (tt and tt.HookScript) then return end
+    gameTipHooked = true
+    tt:HookScript("OnShow", function(self)
+        if hover and hover.target and isMinimapTip(hover.map, self) then self:Hide() end
+    end)
+end
+
 local function setHovered(map, target, tip)
     if hover.target == target and hover.tip == tip then return end
     if hover.target and map.IconOnLeave then map.IconOnLeave(hover.target) end
-    hover.target, hover.tip = target, tip
+    hover.target, hover.tip, hover.map = target, tip, map
     if tip then target.NxTip = tip end    -- after the old one left
     if target and map.IconOnEnter then map.IconOnEnter(target) end
+    if target then hideGameTip(map) end
 end
 
 function MiniMap:UpdateGatherHover()
@@ -295,6 +320,7 @@ end
 function MiniMap:StartGatherHover()
     hover = hover or (_G.CreateFrame and _G.CreateFrame("Frame"))
     if not hover then return end
+    hookGameTip()
     hover.wait = 0
     hover:SetScript("OnUpdate", function(_, elapsed)
         hover.wait = hover.wait - (elapsed or 0)

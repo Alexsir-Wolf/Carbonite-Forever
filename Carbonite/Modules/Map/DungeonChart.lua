@@ -274,20 +274,25 @@ function DC:Refresh()
     self.Dirty = true
 end
 
+-- Closing the chart counts for the window it was closed in, until another
+-- dungeon: the docked one can keep the live minimap and M the chart.
+local function windowMode()
+    local map = Nx.Map.Maps and Nx.Map.Maps[1]
+    return map and map.IsWindowMaximized and map:IsWindowMaximized() and "max" or "docked"
+end
+
 function DC:Current(src)
     if self.Browse then
         return self.Browse.src == src and self.Browse.value or nil
     end
     if self.Native then return nil end
-    -- Without a game map for the dungeon, the docked window shows the live
-    -- minimap (UnmappedInstance.lua); the maximized one (M) opens the chart
-    -- (#103). The map menu opens it in both.
-    local map = Nx.Map.Maps and Nx.Map.Maps[1]
-    if map and map.UInstViewActive and not (map.IsWindowMaximized and map:IsWindowMaximized()) then
-        return nil
-    end
+    -- The chart opens by itself in the docked window too (#334), not only in
+    -- the maximized one (#103); the live minimap goes to its corner.
     local here = self.Here and self.Here[src]
-    if here and not self.Dismissed and prefs().DungeonChartAuto then return here end
+    if here and not (self.Dismissed and self.Dismissed[windowMode()])
+        and prefs().DungeonChartAuto then
+        return here
+    end
 end
 
 function DC:Open(src, value)
@@ -299,7 +304,8 @@ function DC:Close()
     if self.Browse then
         self.Browse = nil
     else
-        self.Dismissed = true
+        self.Dismissed = self.Dismissed or {}
+        self.Dismissed[windowMode()] = true
     end
     self.Dirty = true
 end
@@ -933,7 +939,7 @@ function DC.RouteView(key, data, floorN)
             extras[#extras + 1] = { tex = PIN_LINK, x = link.x, y = link.y, tip = { label }, toFloor = to }
         end
     end
-    return { route = route, bosses = bosses, extras = extras, legs = R.Legs(route, fl.fdr, killed) }
+    return { route = route, bosses = bosses, extras = extras, legs = R.Legs(route, fl.fdr, killed, editing) }
 end
 
 -- The room the player is in, glowing on the chart: one thick line along
@@ -1084,12 +1090,38 @@ function DC:Source()
     return src, api, value
 end
 
+-- Inside an instance that no source knew when the zone events fired (the
+-- dungeon add-on or the route data answered late), the chart never opened
+-- until the next zone change and the dungeon had to be picked by hand.
+-- While the map is drawn there, look again every RETRY_SECS (#316).
+local RETRY_SECS = 2
+function DC:RetryRefresh()
+    if self.Browse or not prefs().DungeonChartAuto then return end
+    local here = self.Here
+    if here and (here.routes or here.dj or here.fojji or here.mu) then return end
+    local R = Nx.DungeonRoutes
+    if not (R and R.InstanceID and R.InstanceID()) then return end
+    local now = GetTime()
+    if self.RetryAt and now < self.RetryAt then return end
+    self.RetryAt = now + RETRY_SECS
+    -- the route data loads on entering; it was skipped if the game did not
+    -- report the instance yet at that moment (one more try per entry)
+    if not self.LoadRetried and R.IsLoaded and not R:IsLoaded() and R.Load then
+        self.LoadRetried = true
+        R.LoadTried = nil
+        R:Load()
+    end
+    self:Refresh()
+end
+-- end RetryRefresh
+
 function DC:Update(map)
     if map ~= Nx.Map:GetMap(1) then return end
     local src, api, value = self:Source()
     self.Src, self.Api = src, api
     local frame = self.Frame
     if not value then
+        self:RetryRefresh()
         if frame and frame:IsShown() then
             frame:Hide()
             hideTip()
@@ -1171,6 +1203,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 events:SetScript("OnEvent", function()
+    DC.LoadRetried, DC.RetryAt = nil, nil
     C_Timer.After(0, function() DC:Refresh() end)
     C_Timer.After(2, function() DC:Refresh() end)
 end)

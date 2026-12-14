@@ -415,6 +415,7 @@ function Nx.Quest:CalcWatchColors()
 
     local colors = {}
     self.QLocColors = colors
+    self._iconDirty = true      -- the map areas use these colors (#339)
 
     local a = Nx.Util_str2a (Nx.qdb.profile.Quest.MapWatchAreaAlpha)
 
@@ -725,6 +726,13 @@ end
 local function CalledFromRXP()
     local stack = debugstack and debugstack(2, 40, 0)
     return type(stack) == "string" and stack:find("RXPGuides", 1, true) ~= nil
+end
+
+-- Shortest Path Forever tracks again the quest that was tracked before its
+-- route, whenever that route ends or is replaced: not a second click (#333).
+function Nx.Quest:IsSPFGivingBack()
+    local stack = debugstack and debugstack(2, 40, 0)
+    return type(stack) == "string" and stack:find("ShortestPathForever", 1, true) ~= nil
 end
 
 function Nx.Quest:NoteSuperTrackSet(qID)

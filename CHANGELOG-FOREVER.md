@@ -5,7 +5,71 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 ## Em desenvolvimento
 
 ### Correções
+- **Ervas e minérios do GatherLite repetidos no mapa:** o banco embutido do GatherLite traz o mesmo ponto várias vezes, a poucos milésimos de distância, e o mapa mostrava dois ou três ícones iguais empilhados (em Sendas do Rio, quase metade dos ícones). O Carbonite agora junta os pontos do mesmo recurso que o próprio GatherLite considera o mesmo nó e desenha um ícone só. Recursos diferentes no mesmo lugar continuam com um ícone cada.
 - **Mapas das masmorras novas com rota:** City of Dalaran, A Cidade Afogada, Fortaleza de Krol'Dok, Prisão de Alcaz, Sítio de Escavação, Ruínas de Lordaeron, Salão dos Thanes e O Terraço do Moldador aparecem com o mapa desenhado do MapUtils, no mesmo estilo das outras masmorras, em vez das fotos do minimapa com faixas pretas. O andar dos Esgotos de Dalaran, que ficava todo preto, ganha mapa, e os pinos de missão do MapUtils aparecem também em Dalaran, Lordaeron, Escavação e Thanes. Sem o MapUtils, continuam as fotos do minimapa.
+
+## v1.5.17
+
+### Melhorias
+- **Minimapa sobre a planta da masmorra:** na janela acoplada, o minimapa ao vivo no canto da planta ficou redondo, com um anel nas cores do tema, e não se confunde mais com ela. No mapa grande, ele fica na moldura do tema, e o painel de chefes ganhou a mesma moldura, que o separa da planta.
+
+### Correções
+- **Desempenho com missões no mapa:** com muitas missões e "Mostrar missões no mapa" ligado, o addon gastava processador demais e travava o jogo por um instante a cada 10 segundos. Agora os pontos de missão são refeitos só quando algo muda, bem mais rápido, e o que está fora da tela não é mais desenhado.
+- **Desempenho com muitos ícones no mapa:** a cada desenho, cada ícone perguntava ao jogo várias vezes se o mapa era de masmorra. Com centenas de pontos de addons como GatherLite, HandyNotes e RareScanner, o mapa grande ficava pesado. Agora a pergunta é feita uma vez por desenho, e o desenho do mapa ficou cerca de 75% mais leve.
+- **Janela de diagnóstico:** abre, mostra as dicas e exporta o relatório sem erro de Lua.
+- **Ícones do RareScanner 1.60:** raros, baús e eventos apareciam como blocos com vários desenhos. Agora mostram o próprio ícone, e os locais de surgimento usam a cor certa.
+- **Minimapa ao vivo em Krol'dok:** na Fortaleza de Krol'Dok, o jogo informa o mapa do continente em vez de nenhum, e o Carbonite mostrava os Reinos do Leste com o minimapa pequeno. Agora ela abre como as outras masmorras sem mapa: minimapa ao vivo, nome da masmorra no título e, com a planta aberta, o minimapa no canto.
+- **Minimapa sob os chefes no M:** numa masmorra sem mapa, ao voltar da janela acoplada para o mapa grande, o minimapa ia para o canto da planta e deixava vazio o quadro embaixo da lista de chefes. Agora ele volta para o quadro.
+
+## v1.5.16
+
+### Melhorias
+- **Escolha de quem faz a rota:** na configuração inicial, a página "Quem guia você até o destino?" agora vale para um só. Ao escolher o Carbonite ou o TomTom, as rotas do Shortest Path Forever são desligadas; ao escolher o Shortest Path Forever, são ligadas de novo. A troca também pode ser feita em Opções > HUD de Rastreamento e pede para recarregar.
+- **Comando da configuração inicial:** agora é `/carb init`. O antigo `/carb assistente` continua funcionando.
+
+### Correções
+- **Ícones do RareScanner:** ficam com o mesmo tamanho na tela em qualquer zoom, como os do HandyNotes e do Questie. O tamanho continua nos ajustes da integração.
+- **Shortest Path Forever como guia:** o mapa do Carbonite volta a mostrar a linha da rota, com as etapas planejadas pelo Shortest Path Forever. O waypoint 3D fica só com ele, e os destinos do Carbonite não mudam mais sozinhos nas rotas com várias paradas. A missão também não perde mais o destino e a área no mapa quando o Shortest Path Forever encerra, troca ou conclui a rota.
+- **Uma rota só:** com o Shortest Path Forever instalado, aparece só a rota de quem você escolheu como guia. Com ele, o Carbonite não completa mais a linha com o próprio caminho nem a repete no minimapa integrado. Com o Carbonite, o pino 3D não é colocado se o Shortest Path Forever for criar uma rota a partir dele.
+- **Pedaço de linha solto no mapa:** se um erro interrompia o desenho do mapa, o final de uma rota antiga podia ficar preso na tela. Agora ele é apagado no desenho seguinte.
+- **Destino da missão:** quando resta um só objetivo e o ponto do jogo está mais perto que o do catálogo, a rota vai até ele. Nas zonas novas, ela podia levar para fora da área da missão.
+- **Planta da masmorra na janela acoplada:** a planta abre sozinha também com o mapa acoplado, não só com o mapa maximizado (M), e o minimapa ao vivo fica no canto. Para voltar ao minimapa grande, feche a planta; isso vale só para aquela janela, até a próxima masmorra.
+
+## v1.5.15
+
+### Melhorias
+- **Ícones do MapNotes separados por padrão:** o MapNotes vem com a opção "MapNotes +", que junta num ícone só os serviços de cada vila. Agora o Carbonite desliga essa opção uma vez em cada personagem, no login, e o mapa mostra um ícone por serviço, no lugar do NPC. Quem preferir o ícone unificado pode religar em `/mno` → Zonas, e a escolha é mantida.
+
+### Correções
+- **Opções dos plugins do HandyNotes:** mudar uma opção de um plugin, como desligar o "MapNotes +" que junta serviços próximos num ícone só, não mudava o mapa do Carbonite até trocar de zona ou dar `/reload`. Agora o mapa se atualiza na hora.
+
+## v1.5.14
+
+### Correções
+- **Dois quadros na área da missão:** no local de uma missão rastreada apareciam dois quadros pintados, o azul do jogo e o cinza do Carbonite. Agora, quando o jogo mostra a área da missão, o Carbonite não desenha a dele; os marcadores numerados continuam. Missões sem área do jogo, ou com essa opção desligada no menu do mapa, continuam com o quadro do Carbonite.
+- **Rota da missão no voo:** durante o voo a linha ia reta do personagem até a missão. Agora ela vai em amarelo até o ponto de pouso, com o ícone do pouso, e de lá segue até a missão.
+
+## v1.5.13
+
+### Correções
+- **Tooltip duplicado no minimapa:** com o rastreamento de ervas ou minérios ligado, passar o mouse num ponto do minimapa integrado mostrava dois tooltips sobrepostos, o do Carbonite e o do jogo. Agora aparece só o do Carbonite, com o nome, a profissão e a origem. Nos pontos que só o jogo conhece, como os do rastreamento de caçador, o tooltip do jogo continua.
+
+## v1.5.12
+
+### Correções
+- **Ícones do HandyNotes e do Questie:** ficam com o mesmo tamanho na tela em qualquer zoom, como nos próprios addons. Antes cresciam junto com o zoom e cobriam o mapa ampliado. O tamanho continua nos ajustes de cada integração.
+- **Planta da masmorra ao entrar:** se o addon da masmorra ou os dados das rotas demoravam a responder na entrada, a planta não abria e era preciso escolher a masmorra à mão. Agora, com o mapa aberto dentro da instância, o Carbonite procura de novo a cada 2 segundos até reconhecer a masmorra.
+- **Uma rota só na planta:** a planta desenha apenas o caminho principal da rota escolhida. Os caminhos laterais, que pareciam outra rota, aparecem só no editor de rotas.
+
+## v1.5.11
+
+### Correções
+- **Dock do minimapa:** os pontos que o RestedXP, o GatherLite e outros addons com a HereBeDragons desenham no minimapa não entram mais no Dock de botões. Antes cada ponto ganhava uma célula, e a grade enchia de ícones; agora eles ficam no minimapa e o Dock mostra só os botões.
+
+## v1.5.10
+
+### Correções
+- **Ícones do MapNotes no mapa:** no modo MapNotes do assistente, cada vila mostrava um único ícone "MN" no lugar dos treinadores e serviços, porque o MapNotes junta esses pontos no mapa da zona. Ao escolher MapNotes (ou concluir o assistente com ele escolhido), o Carbonite desliga a opção "MapNotes +" do MapNotes, e cada personagem volta a ter o próprio ícone. A opção é do MapNotes, então o mapa-múndi do jogo também passa a mostrar os ícones separados.
 
 ## v1.5.9
 

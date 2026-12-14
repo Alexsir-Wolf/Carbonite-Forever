@@ -112,6 +112,33 @@ local function GetSafeMapID(value)
     return value and value > 0 and value or nil
 end
 
+-- [mapID] = set of the maps above it. The map tree does not change during a
+-- session, and each C_Map.GetMapInfo call builds a table: walking the tree for
+-- every objective point made the icon rebuild stall the game (#339).
+local mapAncestors = {}
+
+local function GetMapAncestors(mapID)
+    local cached = mapAncestors[mapID]
+    if cached then return cached end
+
+    local mapAPI = _G.C_Map
+    if not mapAPI or not mapAPI.GetMapInfo then return nil end
+
+    local ancestors = {}
+    local currentMapID = mapID
+    for _ = 1, 16 do
+        local mapInfo = mapAPI.GetMapInfo(currentMapID)
+        -- No answer yet: use what we have now and ask again next time.
+        if not mapInfo then return ancestors end
+        local parentMapID = GetSafeMapID(mapInfo.parentMapID)
+        if not parentMapID or parentMapID == currentMapID then break end
+        ancestors[parentMapID] = true
+        currentMapID = parentMapID
+    end
+    mapAncestors[mapID] = ancestors
+    return ancestors
+end
+
 local function IsMapSameOrDescendant(mapID, ancestorMapID)
     mapID = GetSafeMapID(mapID)
     ancestorMapID = GetSafeMapID(ancestorMapID)
@@ -122,25 +149,8 @@ local function IsMapSameOrDescendant(mapID, ancestorMapID)
         return true
     end
 
-    local mapAPI = _G.C_Map
-    if not mapAPI or not mapAPI.GetMapInfo then
-        return false
-    end
-
-    local currentMapID = mapID
-    for _ = 1, 16 do
-        local mapInfo = mapAPI.GetMapInfo(currentMapID)
-        local parentMapID = mapInfo and GetSafeMapID(mapInfo.parentMapID)
-        if not parentMapID or parentMapID == currentMapID then
-            return false
-        end
-        if parentMapID == ancestorMapID then
-            return true
-        end
-        currentMapID = parentMapID
-    end
-
-    return false
+    local ancestors = GetMapAncestors(mapID)
+    return ancestors ~= nil and ancestors[ancestorMapID] == true
 end
 
 -- Campaign phases commonly publish objective coordinates on a stable parent
@@ -1102,7 +1112,9 @@ function Nx.Quest:UpdateIcons (map)
         trackSig = (trackSig * 31 + (tonumber(id) or 0) + (tonumber(m) or 0)) % 2147483629
     end
     local qprof = Nx.qdb.profile.Quest
-    local safety = math.floor(GetTime() / 10)
+    -- Everything that changes the pins marks _iconDirty or is part of the
+    -- fingerprint; this rebuild only covers what those miss (#309, #339).
+    local safety = math.floor(GetTime() / 60)
     local fp = (map.MapId or 0) .. "|" .. activeQID .. "|"
             .. (hoverCur and hoverCur.QId or 0) .. "|" .. hoverObjI
             .. "|" .. safety .. "|" .. (instanceIconContext and 1 or 0)
@@ -1114,6 +1126,7 @@ function Nx.Quest:UpdateIcons (map)
             .. "|" .. (qprof.MapBlizzardIcons ~= false and 1 or 0)
             .. "|" .. (qprof.MapQuestIconScale or 1)
             .. "|" .. (qprof.MapShowObjectiveAreas ~= false and 1 or 0)
+            .. "|" .. (qprof.MapWatchColorPerQ and 1 or 0)
     -- The dirty-check now guards only the heavy per-quest walk
     -- (Pin/Layer-backed POIs). The BONUS TASKS / WORLD QUESTS block
     -- below uses the legacy direct-stamp pool (IconWQFrms), which the
@@ -1460,6 +1473,12 @@ function Nx.Quest:UpdateIcons (map)
                 local objectiveStates = Quest:BuildObjectiveRenderState(
                     quest, cur, resolvedQuestID or trackId)
 
+                -- The game paints this quest's area already (#322): the
+                -- catalog areas stay off; the numbered markers remain.
+                local blobOwnsArea = Nx.Quest.BlobOwnsArea
+                    and (Nx.Quest:BlobOwnsArea(cur and cur.QId)
+                        or Nx.Quest:BlobOwnsArea(resolvedQuestID)) or false
+
                 for n = 1, 15 do
 
                     local obj = quest["Objectives"]
@@ -1562,7 +1581,8 @@ function Nx.Quest:UpdateIcons (map)
                                     viewMapID
                                 )
 
-                            -- Spans always render when this objective has any
+                            -- Spans render unless the game paints the quest's
+                            -- own area (#322). Otherwise they render when this objective has any
                             -- POI data. The original gating (only draw on
                             -- hover / explicit-track / drawAll-areas) was a
                             -- perf hint for the all-quests overview render —
@@ -1570,7 +1590,7 @@ function Nx.Quest:UpdateIcons (map)
                             -- icon and an area blob, the user's intent is
                             -- to see both at once. Hover/tracking still
                             -- override the *color* via existing branches.
-                            local drawSpans = true
+                            local drawSpans = not blobOwnsArea
                             local areaVC
                             if hover then
                                 areaVC = { hovR, hovG, hovB, tonumber(hovA) or 1 }
@@ -1739,17 +1759,19 @@ function Nx.Quest:UpdateIcons (map)
                                     if GetQuestRenderMapID(amap, viewMapID) == amap then
                                         local wx1, wy1 = map:GetWorldPos(amap, area.x1, area.y1)
                                         local wx2, wy2 = map:GetWorldPos(amap, area.x2, area.y2)
-                                        local ao = AREA_OPTS
-                                        ao.tip         = tip
-                                        ao.tex         = areaTex
-                                        ao.color       = (not areaTex) and areaVC or nil
-                                        ao.NXType      = 9000 + n
-                                        ao.NXData      = cur
-                                        ao.mapID       = amap
-                                        ao.w           = wx2 - wx1
-                                        ao.h           = wy2 - wy1
-                                        ao.vertexColor = areaTex and areaVC or nil
-                                        Nx.Quest:AddArea(wx1, wy1, ao)
+                                        if not blobOwnsArea then
+                                            local ao = AREA_OPTS
+                                            ao.tip         = tip
+                                            ao.tex         = areaTex
+                                            ao.color       = (not areaTex) and areaVC or nil
+                                            ao.NXType      = 9000 + n
+                                            ao.NXData      = cur
+                                            ao.mapID       = amap
+                                            ao.w           = wx2 - wx1
+                                            ao.h           = wy2 - wy1
+                                            ao.vertexColor = areaTex and areaVC or nil
+                                            Nx.Quest:AddArea(wx1, wy1, ao)
+                                        end
                                         if not hasLiveQuestPin then
                                             local cx, cy = map:GetWorldPos(amap, area.cx, area.cy)
                                             Nx.Quest:AddPOI(cx, cy, Quest.StyleMapIcon("objective", {
