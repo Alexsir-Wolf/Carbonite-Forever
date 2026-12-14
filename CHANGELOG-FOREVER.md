@@ -6,6 +6,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ### Correções
 - **Ervas e minérios do GatherLite repetidos no mapa:** o banco embutido do GatherLite traz o mesmo ponto várias vezes, a poucos milésimos de distância, e o mapa mostrava dois ou três ícones iguais empilhados (em Sendas do Rio, quase metade dos ícones). O Carbonite agora junta os pontos do mesmo recurso que o próprio GatherLite considera o mesmo nó e desenha um ícone só. Recursos diferentes no mesmo lugar continuam com um ícone cada.
+- **Mapas das masmorras novas com rota:** City of Dalaran, A Cidade Afogada, Fortaleza de Krol'Dok, Prisão de Alcaz, Sítio de Escavação, Ruínas de Lordaeron, Salão dos Thanes e O Terraço do Moldador aparecem com o mapa desenhado do MapUtils, no mesmo estilo das outras masmorras, em vez das fotos do minimapa com faixas pretas. O andar dos Esgotos de Dalaran, que ficava todo preto, ganha mapa, e os pinos de missão do MapUtils aparecem também em Dalaran, Lordaeron, Escavação e Thanes. Sem o MapUtils, continuam as fotos do minimapa.
 
 ## v1.5.17
 
