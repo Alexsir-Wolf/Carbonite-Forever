@@ -16,7 +16,6 @@ describe("ícones da barra do mapa", function()
             ["worldquest-icon-clock"] = true,
         })
         expect(t.MapGuide.AtlasUp).toBe("common-search-magnifyingglass")
-        expect(t.MapEvents.AtlasUp).toBe("worldquest-icon-clock")
     end)
 
     it("o Combate, que não fazia nada, não tem mais ícone (#356)", function()
@@ -44,7 +43,6 @@ describe("ícones da barra do mapa", function()
         local t = types({})
         expect(t.MapGuide.AtlasUp).toBeNil()
         expect(t.MapGuide.Up).toBe("$INV_Misc_QuestionMark")
-        expect(t.MapEvents.Up).toBe("$INV_Misc_Note_03")
     end)
 end)
 
@@ -59,7 +57,7 @@ describe("uma definição só da barra", function()
         }
         local handlers = {}
         for _, name in ipairs({ "OnButToggle3D", "OnButZoomIn", "OnButZoomOut",
-                                "OnButToggleGuide", "OnButToggleEvent", "OnButToggleRadar" }) do
+                                "OnButToggleGuide", "OnButToggleRadar" }) do
             handlers[name] = function() return name end
         end
         env.Nx = { BarData = barData, Map = handlers }
@@ -76,7 +74,7 @@ describe("uma definição só da barra", function()
     it("os botões padrão, com o 3D, em ordem e com dica", function()
         local T, Nx = load(nil)
         T:RegisterDefaults(true)
-        expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapEvents,MapRadar")
+        expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapRadar")
         for _, b in ipairs(Nx.BarData) do
             expect(type(b[2])).toBe("string")
             expect(type(b[3])).toBe("function")
@@ -87,14 +85,14 @@ describe("uma definição só da barra", function()
         local T, Nx, subs = load(nil)
         T:RegisterDefaults(true)
         subs.CARBONITE_LOADED()
-        expect(#Nx.BarData).toBe(6)
+        expect(#Nx.BarData).toBe(5)
     end)
 
     it("não apaga os botões de addons que já estavam na barra", function()
         local adopted = { "NxAddonBut_Questie", "Questie", function() end, false }
         local T, Nx = load({ adopted })
         T:RegisterDefaults(true)
-        expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapEvents,MapRadar,NxAddonBut_Questie")
+        expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapRadar,NxAddonBut_Questie")
     end)
 
     it("o botão do radar abre e fecha a janela do radar (#352)", function()

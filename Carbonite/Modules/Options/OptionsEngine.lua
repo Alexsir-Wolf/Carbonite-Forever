@@ -441,34 +441,6 @@ local function generalOptions()
                         Nx.db.profile.General.JourneyRecord = value and true or false
                     end,
                 },
-                -- Login graphic toggle
-                loginWin = {
-                    order = 2,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Show Login Graphic"],
-                    desc = L["When Enabled, displays the Carbonite graphic during initialization."] .. "\n",
-                    get = function()
-                        return Nx.db.profile.General.TitleShow
-                    end,
-                    set = function()
-                        Nx.db.profile.General.TitleShow = not Nx.db.profile.General.TitleShow
-                    end,
-                },
-                -- Login sound toggle
-                loginSnd = {
-                    order = 3,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Play Login Sound"],
-                    desc = L["When Enabled, plays a sound when Carbonite is loaded."],
-                    get = function()
-                        return Nx.db.profile.General.TitleSoundOn
-                    end,
-                    set = function()
-                        Nx.db.profile.General.TitleSoundOn = not Nx.db.profile.General.TitleSoundOn
-                    end,
-                },
                 spacer1 = {
                     order = 4,
                     type = "description",
@@ -496,41 +468,6 @@ local function generalOptions()
                     end,
                     values = function()
                         return Nx.Opts:CalcChoices("Chat")
-                    end,
-                },
-                spacer2 = {
-                    order = 6,
-                    type = "description",
-                    name = "\n",
-                },
-                -- Camera distance override
-                maxCamera = {
-                    order = 7,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Force Max Camera Distance"] .. "\n",
-                    desc = L["When enabled, sets the max camera distance higher then Blizzards options normally allows."],
-                    get = function()
-                        return Nx.db.profile.General.CameraForceMaxDist
-                    end,
-                    set = function()
-                        Nx.db.profile.General.CameraForceMaxDist = not Nx.db.profile.General.CameraForceMaxDist
-                        Nx.Opts:NXCmdCamForceMaxDist()
-                    end,
-                },
-                -- Gryphon graphics toggle
-                hideGriff = {
-                    order = 8,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Hide Action Bar Gryphon Graphics"],
-                    desc = L["Attempts to hide the two gryphons on your action bar."],
-                    get = function()
-                        return Nx.db.profile.General.GryphonsHide
-                    end,
-                    set = function()
-                        Nx.db.profile.General.GryphonsHide = not Nx.db.profile.General.GryphonsHide
-                        Nx.Opts:NXCmdGryphonsUpdate()
                     end,
                 },
             },
@@ -3679,9 +3616,6 @@ function Nx.Opts:InitTimer()
 
 --    Nx.prt ("dog2 %s", GetCVar ("dog") or "nil")
 
-    self:NXCmdGryphonsUpdate()
-    self:NXCmdCamForceMaxDist()
-
     OptsQO = Nx:ScheduleTimer(self.QuickOptsTimer,2,self)
 end
 
@@ -3825,106 +3759,6 @@ end
 --
 function Nx.Opts:NXCmdFontChange()
     Nx.Font:Update()
-end
-
----
--- Apply camera distance override if enabled
---
-function Nx.Opts:NXCmdCamForceMaxDist()
-    if Nx.db.profile.General.CameraForceMaxDist then
-        SetCVar("cameraDistanceMaxZoomFactor", 2.6)
-    end
-end
-
--- Show or hide action bar gryphon / wyvern endcap graphics.
---
--- Retail / Midnight clients use MainActionBar.EndCaps.
--- Older clients may still expose MainMenuBarLeftEndCap and MainMenuBarRightEndCap.
--- Blizzard can re-show modern endcaps from MainActionBar:UpdateEndCaps(), so this
--- function installs a small post-hook once and reapplies Carbonite's preference.
-function Nx.Opts:NXCmdGryphonsUpdate()
-    local hideGryphons = Nx
-        and Nx.db
-        and Nx.db.profile
-        and Nx.db.profile.General
-        and Nx.db.profile.General.GryphonsHide
-
-    local function SetShownSafe(frame, show)
-        if frame and frame.SetShown then
-            frame:SetShown(show)
-        elseif frame then
-            if show and frame.Show then
-                frame:Show()
-            elseif not show and frame.Hide then
-                frame:Hide()
-            end
-        end
-    end
-
-    local function ApplyLegacyEndCaps()
-        SetShownSafe(_G.MainMenuBarLeftEndCap, not hideGryphons)
-        SetShownSafe(_G.MainMenuBarRightEndCap, not hideGryphons)
-    end
-
-    local function ApplyModernEndCaps()
-        local mainActionBar = _G.MainActionBar
-        local endCaps = mainActionBar and mainActionBar.EndCaps
-
-        if not endCaps then
-            return
-        end
-
-        SetShownSafe(endCaps, not hideGryphons)
-        SetShownSafe(endCaps.LeftEndCap, not hideGryphons)
-        SetShownSafe(endCaps.RightEndCap, not hideGryphons)
-
-        -- NOTE: do NOT write `mainActionBar.hideBarArt` here. Writing a field
-        -- onto the MainActionBar table from insecure (addon) code taints the
-        -- MainActionBar frame itself, which then makes its protected methods
-        -- fail with ADDON_ACTION_BLOCKED -- e.g. picking up a bag item fires
-        -- ACTIONBAR_SHOWGRID -> SetShowGrid -> UpdateVisibility ->
-        -- MainActionBar:SetShownBase(), blocked "tried to call a protected
-        -- function". Hiding the EndCaps child above (plus the UpdateEndCaps
-        -- post-hook below) already keeps the gryphons hidden without touching
-        -- the secure parent frame.
-    end
-
-    ApplyLegacyEndCaps()
-    ApplyModernEndCaps()
-
-    local mainActionBar = _G.MainActionBar
-    if mainActionBar and mainActionBar.UpdateEndCaps and not self._carboniteGryphonHooked then
-        self._carboniteGryphonHooked = true
-
-        hooksecurefunc(mainActionBar, "UpdateEndCaps", function()
-            local shouldHide = Nx
-                and Nx.db
-                and Nx.db.profile
-                and Nx.db.profile.General
-                and Nx.db.profile.General.GryphonsHide
-
-            local endCaps = mainActionBar.EndCaps
-            if not endCaps then
-                return
-            end
-
-            if shouldHide then
-                -- No `mainActionBar.hideBarArt = true` here: that insecure
-                -- field write taints MainActionBar and gets its protected
-                -- SetShownBase blocked (see ApplyModernEndCaps note). Hiding
-                -- the EndCaps child is enough and stays off the secure parent.
-                endCaps:Hide()
-
-                if endCaps.LeftEndCap then
-                    endCaps.LeftEndCap:Hide()
-                end
-
-                if endCaps.RightEndCap then
-                    endCaps.RightEndCap:Hide()
-                end
-            end
-        end)
-    end
 end
 
 ---
@@ -4098,7 +3932,6 @@ function Nx.Opts:NXCmdResetOpts()
         Nx.Quest:OptsReset()
         Nx.Quest:CalcWatchColors()
         self:NXCmdHUDChange()
-        self:NXCmdGryphonsUpdate()
         self:NXCmdInfoWinUpdate()
         self:NXCmdUIChange()
     end

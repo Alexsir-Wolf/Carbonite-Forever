@@ -23,7 +23,7 @@
 -- Relocation note
 -------------------------------------------------------------------------------
 -- The 8457-line legacy UI engine: every Nx.prt* / Nx.Util_* helper
--- plus the Nx.Window / Nx.Button / Nx.List / Nx.Item / Nx.Title /
+-- plus the Nx.Window / Nx.Button / Nx.List / Nx.Item /
 -- Nx.NXMiniMapBut classes, relocated from Carbonite/NxUI.lua.
 -- Methods continue to attach to the same legacy tables that
 -- Carbonite.lua initialises. A separate, newer UI primitive tree
@@ -4457,11 +4457,6 @@ Nx.Button.TypeData = {
         Up = "But",
         Dn = "ButChk",
     },
-    ["MapEvents"] = {
-        Up = "$INV_Misc_Note_03",
-        SizeUp = 22,
-        SizeDn = 22,
-    },
     ["MapGuide"] = {
         Up = "$INV_Misc_QuestionMark",
         SizeUp = 22,
@@ -4644,9 +4639,6 @@ Nx.Button.ClientAtlases.MapZOut = {
 }
 Nx.Button.ClientAtlases.MapGuide = {
     AtlasUp = "common-search-magnifyingglass", AtlasDn = "common-search-magnifyingglass", Untinted = true,
-}
-Nx.Button.ClientAtlases.MapEvents = {
-    AtlasUp = "worldquest-icon-clock", AtlasDn = "worldquest-icon-clock", Untinted = true,
 }
 -- Expand / collapse of a list header (quest log, Notes, Guide), registered
 -- by Carbonite.Quests: minus while open, plus while closed.

@@ -1,7 +1,7 @@
 -- Carbonite | Modules / MainUpdater / NXOnUpdate
 -- The legacy per-frame OnUpdate handler from Carbonite.lua.
 -- Drives the addon's core tick: post-load init kick, the gossip
--- auto-clicker for the /carb loot debug toggle, Nx.Proc, the
+-- auto-clicker for the /carb loot debug toggle, the
 -- GameTooltip-text taint-safe scanner, Nx.Com / Nx.Map / Nx.Quest
 -- per-frame work, periodic character-record save, and the one-shot
 -- "Whats New!" menu append. Carbonite.xml's NxFrame OnUpdate
@@ -41,8 +41,6 @@ function Nx:NXOnUpdate (elapsed)
     if Nx.LootOn then
         Nx:LootIt()
     end
-
-    Nx.Proc:OnUpdate (elapsed)
 
     -- Tooltip stuff
 

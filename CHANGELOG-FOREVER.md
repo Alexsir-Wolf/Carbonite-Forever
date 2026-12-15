@@ -9,6 +9,12 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 - **Barra do mapa mais enxuta:** saíram os botões Combate, que não fazia nada, e Notas. A janela de Notas continua no menu do botão do minimapa.
 - **Limpeza:** saíram cerca de 50 arquivos de código que nada usava e alguns itens que não faziam nada: "Mostrar Chefes de Raide da Instância" no menu do mapa e o tamanho deles nas opções, "Mostrar Áreas de Arqueologia" e a transparência delas (o Forever não tem arqueologia), a opção "Ativar Canal Global", que só levava a versão, e os comandos `/carb com`, `/carb debug comt`, `skyriding` e `unitc`. O addon carrega um pouco menos de código ao entrar no jogo.
 
+### Removido
+- **Janela de Eventos:** saiu a janela "Eventos", com o botão na barra do mapa, o item "Mostrar Eventos" no menu do botão do minimapa, o "Alternar Eventos" do LDB e o comando `/carb events`. Com ela saíram os ícones de abates e mortes no mapa ("Mostrar Ícones de Abates") e os marcadores de morte das opções do Info. A coleta de ervas, minérios e madeira continua sendo gravada no mapa como antes. O resumo ao sair de um campo de batalha ou arena agora fica na Jornada, no filtro "Campos de batalha". A lista antiga de eventos de cada personagem é apagada no primeiro login.
+- **Missões de mundo no Forever:** o Forever não tem missões de mundo, e o addon não carrega mais a lista delas. As ofertas de missão no mapa continuam.
+- **Câmera e grifos:** saíram as opções "Forçar Distância Máxima da Câmera" e "Esconder Gráficos de Grifo da Barra de Ação". A distância da câmera fica como está no jogo, e os grifos voltam a aparecer para quem os tinha escondido.
+- **Tela de abertura:** saíram a imagem e o som do Carbonite ao entrar no jogo ("Mostrar Gráfico de Login" e "Tocar Som de Login") e o comando `/carb splash`.
+
 ## v1.5.18
 
 ### Correções

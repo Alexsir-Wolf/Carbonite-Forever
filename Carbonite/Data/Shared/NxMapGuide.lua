@@ -1954,7 +1954,7 @@ function Nx.Map.Guide:UpdateMapIcons()
     end
 
     -- A guide refresh (e.g. toggling "Show Quest Givers") re-stamps the guide
-    -- layers and triggers the KillShow pass that hides any pin NOT re-stamped
+    -- layers and triggers the render pass that hides any pin NOT re-stamped
     -- this render. The Notes integrations (RXP/Questie/HandyNotes/RareScanner)
     -- skip re-stamping when their source data is unchanged (dirty-check), so
     -- their pins get killed and stay gone until something changes. Bust their

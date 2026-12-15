@@ -98,7 +98,6 @@ NxMapOptsDefaults = {
     NXAutoScaleMax = 4,             -- Maximum auto-scale value
 
     -- Display toggles
-    NXKillShow = false,             -- Show kill locations on map
     NXShowUnexplored = false,       -- Show unexplored areas
 
     -- Minimap settings
@@ -509,7 +508,6 @@ function Nx.Map:UpdateOptions(index)
 
     -- Display settings
     dst.NXShowUnexplored = src.ShowUnexplored
-    dst.NXKillShow = src.KillShow
 
     -- Transparency settings
     dst.NXBackgndAlphaFade = src.BackgndAlphaFade
@@ -741,7 +739,6 @@ function Nx.Map:Create(index)
         and index == 1                      -- Owns minimap?
 
     m.ShowUnexplored = opts.NXShowUnexplored    -- Show unexplored areas
-    m.KillShow = opts.NXKillShow                -- Show kill locations
 
     ---------------------------------------------------------------------------
     -- Layout and Dimensions
@@ -1291,9 +1288,6 @@ function Nx.Map:Create(index)
     item:SetChecked(m, "NXCitiesUnder")
 
 
-    -- Kill tracking toggle
-    local item = showMenu:AddItem(0, L["Show Kill Icons"], self.Menu_OnShowKills, m)
-    item:SetChecked(m.KillShow)
 
 
     ---------------------------------------------------------------------------
@@ -1857,10 +1851,6 @@ function Nx.Map:CreateIconMenu(frm)
     -- Note finding
     self.GIconMenuIFindNote = menu:AddItem(0, L["Find Note"], self.GMenu_OnFindNote, self)
 
-    -- Clear historical kill/death marker (only visible when right-clicking
-    -- a "Kill" or "Death" icon, gated dynamically in GMenuOpen).
-    self.GIconMenuIClearKill = menu:AddItem(0, L["Clear"] or "Clear", self.GMenu_OnClearKill, self)
-
     -- Navigation options
     menu:AddItem(0, L["Goto"], self.GMenu_OnGoto, self)
     menu:AddItem(0, L["Clear Goto"], self.Menu_OnClearGoto, self)
@@ -1947,13 +1937,6 @@ end
 -------------------------------------------------------------------------------
 -- UPDATE AND EVENT HANDLING
 -------------------------------------------------------------------------------
-
----
--- Startup zoom handler (currently disabled)
---
-function Nx.Map:StartupZoom()
-    -- Placeholder for startup zoom behavior
-end
 
 ---
 -- Main frame update event handler
@@ -2384,10 +2367,6 @@ end
 
 function Nx.Map:OnButToggleGuide (but)
     self.Guide:ToggleShow()
-end
-
-function Nx.Map:OnButToggleEvent (but)
-    Nx.UEvents.List:Open()
 end
 
 -- Enemy radar window (Modules/Radar/RadarWindow.lua, #352).
@@ -4441,10 +4420,6 @@ function Nx.Map:Menu_OnShowPlayerZone()
     self:GotoCurrentZone()
 end
 
-function Nx.Map:Menu_OnShowKills (item)
-    self.KillShow = item:GetChecked()
-end
-
 function Nx.Map:Menu_OnOptions (item)
     Nx.Opts:Open ("Map")
 end
@@ -4558,7 +4533,6 @@ function Nx.Map:GMenuOpen (icon, typ)
 
     self.GIconMenuITogInst:Show (false)
     self.GIconMenuIFindNote:Show (false)
-    self.GIconMenuIClearKill:Show (false)
 
     if typ == 3000 then
         if icon.UData then
@@ -4569,28 +4543,8 @@ function Nx.Map:GMenuOpen (icon, typ)
             self.GIconMenuIFindNote:Show()
         end
 
-        if icon.iconType == "Kill" or icon.iconType == "Death" then
-            self.GIconMenuIClearKill:Show()
-        end
     end
     self.GIconMenu:Open()
-end
-
----
--- Remove the underlying kill/death event record for the right-clicked icon.
--- The render loop in Carbonite.lua (UEvents:UpdateMap) tags each Kill/Death
--- icon with its source index in Nx.CurCharacter.E; we use that to splice out
--- the record. The next call to UEvents:UpdateMap (driven by the per-tick map
--- update) will re-init the icon types and the dropped record won't reappear.
-function Nx.Map:GMenu_OnClearKill()
-    local icon = self.ClickIcon
-    if not icon or not icon.EventIndex then return end
-    local events = Nx.CurCharacter and Nx.CurCharacter.E
-    if not events then return end
-    table.remove(events, icon.EventIndex)
-    if Nx.UEvents and Nx.UEvents.UpdateMap then
-        Nx.UEvents:UpdateMap()
-    end
 end
 
 -------------------------------------------------------------------------------
@@ -6656,7 +6610,12 @@ function Nx.Map:UpdateWorld(mapId)
 
     self:UpdateOverlayUnexplored()
 
-    Nx.UEvents:UpdateMap (true)
+    -- The guide follows the new map; this went through the Events module
+    -- until it left the addon (#359).
+    local guideMap = Nx.Map:GetMap (1)
+    if guideMap then
+        guideMap.Guide:Update()
+    end
     local dungeonLevel = Nx.Map:GetCurrentMapDungeonLevel();
     --[[if (DungeonUsesTerrainMap()) then
         dungeonLevel = dungeonLevel - 1;
@@ -6949,34 +6908,12 @@ function Nx.Map:Update (elapsed)
 
         local cb = Nx.Combat
 
+        -- The summary goes to the character's Journey (#359).
+        local Journey = Carbonite.Modules.Journey
         if Nx.InArena then
-            local s = Nx.Map:GetShortName (Nx.InArena)
-            Nx.UEvents:AddInfo (format (L["Left %s %d %d %dD %dH"], s, cb.KBs, cb.Deaths, cb.DamDone, cb.HealDone))
-
+            Journey:LeftBattleground(Nx.Map:GetShortName (Nx.InArena), cb, true)
         else
-            local total = cb.KBs + cb.Deaths + cb.HKs + cb.Honor
-            if total > 0 then
-                local sname = Nx.Map:GetShortName (Nx.InBGMapId) or "?"
-                Nx.UEvents:AddInfo (format (L["Left %s %d %d %d %d"], sname, cb.KBs, cb.Deaths, cb.HKs, cb.Honor))
-
-                local tm = GetTime() - cb.BGEnterTime
-                --local _, honor = GetCurrencyInfo (392)        --V4
-                --local hGain = honor - cb.BGEnterHonor
-
-                RequestBattlefieldScoreData();
-
-                for i=1, GetNumBattlefieldScores() do
-                    local name, killingBlows, honorableKills, deaths, hGain, faction, rank, race, class = GetBattlefieldScore(i);
-                    if (name == UnitName("player")) then
-                        Nx.UEvents:AddInfo (format (" %s +%d honor, +%d hour", Nx.Util_GetTimeElapsedMinSecStr (tm), hGain, hGain / tm * 3600))
-                    end
-                end
-
-                local xpGain = UnitXP ("player") - cb.BGEnterXP
-                if xpGain > 0 then
-                    Nx.UEvents:AddInfo (format (" +%d xp, +%d hour", xpGain, xpGain / tm * 3600))
-                end
-            end
+            Journey:LeftBattleground(Nx.Map:GetShortName (Nx.InBGMapId) or "?", cb)
         end
 
         cb.KBs = 0
@@ -6993,12 +6930,6 @@ function Nx.Map:Update (elapsed)
 
     if inBG and Nx.InBGMapId ~= rid then
         Nx.InBGMapId = rid
-
-        local cb = Nx.Combat
-        cb.BGEnterTime = GetTime()
-        --local _, honor = GetCurrencyInfo (392)        --V4
-        cb.BGEnterHonor = 0
-        cb.BGEnterXP = UnitXP ("player")
 
         if self.MapWorldInfo[rid].Arena then
             Nx.InArena = rid
@@ -8268,7 +8199,7 @@ function Nx.Map:Update (elapsed)
         self.Level = self.Level + 2
     end
 
-    self:UpdateIcons (self.KillShow)
+    self:UpdateIcons()
     if drawDetail then
         self:UpdateAreaLabels()
         self:UpdateZoneLevelLabels()
