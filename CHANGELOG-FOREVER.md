@@ -6,6 +6,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ### Correções
 - **Progresso das missões no chat do grupo:** em grupo, o Carbonite mandava avisos de missões para o chat a todo momento e, ao mudar de zona, o progresso de quase todas as missões de uma vez. O diário de missões muda de ordem ao mudar de zona, e o Carbonite comparava cada objetivo com o de outra missão. Agora ele confere a missão e só avisa quando você conclui um objetivo (ou a cada tantos itens, se você escolher em "Anunciar após número de mudanças"). A opção desses avisos, "Anunciar Mudanças de Missões", passa a vir desligada. A opção "Compartilhar Progresso de Missões" não escreve no chat: só troca dados com quem também usa o Carbonite.
+- **Ícones do minimapa soltos na tela:** com o minimapa do jogo dentro do mapa do Carbonite, fechar o mapa grande em combate deixava os ícones do minimapa (coleta, missões e rastreamento) soltos no meio da tela até o fim do combate. A correção da v1.3.1 usava funções que o Forever não tem. Agora, enquanto o mapa está fechado em combate, os ícones encolhem até sumir e depois voltam ao tamanho escolhido no Modo de Edição.
 
 ## v1.6.0
 
