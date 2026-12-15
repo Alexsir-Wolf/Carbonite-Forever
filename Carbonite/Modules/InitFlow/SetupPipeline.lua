@@ -39,8 +39,6 @@ function Nx:SetupEverything()
 
     Nx:UIInit()
     Nx.Item:Init()
-    Nx.Proc:Init()
-    Nx.Title:Init()
     Nx.NXMiniMapBut:Init()
 
     Nx.Com:Init()
@@ -51,9 +49,6 @@ function Nx:SetupEverything()
 
     Nx.Map:Open()
     Nx.Travel:Init()
-
-    Nx.UEvents:Init()
-    Nx.UEvents.List:Open()
 
     if Nx.db.profile.General.LoginMessage then
         Nx.prt (L["Loading Done"])

@@ -32,16 +32,8 @@ L["Turns on or off displaying your battleground k/d and honor gained in chat dur
 L["General Options"] = true
 L["Show Login Message"] = true
 L["When Enabled, displays the Carbonite loading messages in chat."] = true
-L["Show Login Graphic"] = true
-L["When Enabled, displays the Carbonite graphic during initialization."] = true
-L["Play Login Sound"] = true
-L["When Enabled, plays a sound when Carbonite is loaded."] = true
 L["Default Chat Channel"] = true
 L["Allows selection of which chat window to display Carbonite messages"] = true
-L["Force Max Camera Distance"] = true
-L["When enabled, sets the max camera distance higher then Blizzards options normally allows."] = true
-L["Hide Action Bar Gryphon Graphics"] = true
-L["Attempts to hide the two gryphons on your action bar."] = true
 
 -- Map Options
 L["Map Options"] = true

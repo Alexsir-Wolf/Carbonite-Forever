@@ -353,7 +353,7 @@ Carbonite.Core.EventBus:Subscribe("CARBONITE_ENABLE", function() TomTom:Emulate(
 -- Carbonite (and therefore before CARBONITE_LOADED). Map:Init in
 -- MapEngine also calls it from inside SetupEverything; if it was nil
 -- there the error aborted the rest of Init and left Nx.Map.Maps[1]
--- unpopulated, cascading into a second crash inside Nx.UEvents:GetPlyrPos.
+-- unpopulated, cascading into a second crash where the player position is read.
 if _G.Nx then
     _G.Nx.EmulateTomTom = function() TomTom:Emulate() end
 end

@@ -14,6 +14,11 @@
 --   Gather:IsGathering(spellName)     -> "Herb Gathering"/"Mining"/nil
 --   Gather:RecordHerb(id, mapID, x, y, level)
 --   Gather:RecordMine(id, mapID, x, y, level)
+--   Gather:PlayerPos()                -> mapID, x, y, level of the player
+--   Gather:GatheredHerb(name)         - record what the player just gathered
+--   Gather:GatheredMine(name)           where the player stands (#359)
+--   Gather:GatheredTimber(name)
+--   Gather:GatheredOpen(typ)
 --   Gather:GetMaxSkill()              -> per-client cap
 --   Gather:ShouldShowNode(skill, exp) -> bool
 --
@@ -115,6 +120,73 @@ function Gather:RecordMine(id, mapID, x, y, level)
     local n = nx()
     if n and n.GatherMine then n:GatherMine(id, mapID, x, y, level) end
     Carbonite.Core.EventBus:Fire("GATHER_RECORDED", "mine", id, mapID, x, y)
+end
+
+-- ----------------------------------------------------------------
+-- What the player just gathered, recorded where the player stands.
+-- It came from the Events module (AddHerb / AddMine / AddTimber /
+-- AddOpen), which left the addon (#359): the event list
+-- went with it, the recording stays.
+-- ----------------------------------------------------------------
+
+function Gather:PlayerPos()
+    local Map = nx().Map
+    local mapID = Map.GetPlayerMapAreaID and Map:GetPlayerMapAreaID() or Map:GetRealMapId()
+    local map = Map:GetMap(1)
+    if not map then return mapID, nil, nil, Map.DungeonLevel end
+    return mapID, map.PlyrRZX, map.PlyrRZY, Map.DungeonLevel
+end
+
+-- The player's position, when gathering is on and the position is known.
+local function gatherPos()
+    local n = nx()
+    if not (n and n.db and n.db.profile.Guide.GatherEnabled) then return end
+    local mapID, x, y, level = Gather:PlayerPos()
+    if mapID and x and y then return mapID, x, y, level end
+end
+
+-- The guide redraws its gather folders with the new node.
+local function updateGuide()
+    local map = nx().Map:GetMap(1)
+    if map and map.Guide then map.Guide:Update() end
+end
+
+function Gather:GatheredHerb(name)
+    local mapID, x, y, level = gatherPos()
+    local id = mapID and nx():HerbNameToId(name)
+    if not id then return end
+    self:RecordHerb(id, mapID, x, y, level)
+    updateGuide()
+end
+
+function Gather:GatheredMine(name)
+    local mapID, x, y, level = gatherPos()
+    local id = mapID and nx():MineNameToId(name)
+    if not id then return end
+    self:RecordMine(id, mapID, x, y, level)
+    updateGuide()
+end
+
+-- Timber size by node name (retail logging).
+local function timberSize(name)
+    local L = LibStub("AceLocale-3.0"):GetLocale("Carbonite")
+    if name == L["Small Timber"] then return 1 end
+    if name == L["Timber"] or name == L["Medium Timber"] then return 2 end
+    if name == L["Large Timber"] then return 3 end
+end
+
+function Gather:GatheredTimber(name)
+    local mapID, x, y, level = gatherPos()
+    local size = mapID and timberSize(name)
+    if not size then return end
+    nx():GatherTimber(size, mapID, x, y, level)
+    updateGuide()
+end
+
+-- Opened objects (artifacts, gas, Everfrost) go to the "Misc" gather list.
+function Gather:GatheredOpen(typ)
+    local mapID, x, y, level = gatherPos()
+    if mapID then nx():Gather("Misc", typ, mapID, x, y, level, "ShowGatherA") end
 end
 
 -- ----------------------------------------------------------------

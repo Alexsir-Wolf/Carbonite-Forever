@@ -34,7 +34,6 @@ local function nx() return _G.Nx end
 -- it here so the new module can answer the same question without
 -- calling into legacy when avoidable.
 local SCOPE = {
-    Events    = function() return nx().CurCharacter and nx().CurCharacter.E end,
     List      = function() return nx().CurCharacter and nx().CurCharacter["L"] end,
     Quests    = function() return nx().CurCharacter and nx().CurCharacter.Q end,
     Win       = function() return nx().db and nx().db.profile and nx().db.profile.WinSettings end,

@@ -95,7 +95,7 @@ local LAYOUT = {
 -- keeps the whole group. A section listed with no paths only appears in the
 -- advanced mode; a section not listed (About, Privacy, plugins) never hides.
 local BASIC = {
-    General = { "loginMsg", "versionCheck", "maxCamera", "hideGriff" },
+    General = { "loginMsg", "versionCheck" },
     Maps = {
         "mainMap.maxMap", "mainMap.hidecombat", "mainMap.useRoute", "mainMap.groundRoute", "mainMap.teleportRoute", "mainMap.showTrail",
         "mainMap.showToolBar", "mainMap.showTitleXY", "mainMap.showPOI",
@@ -115,7 +115,7 @@ local BASIC = {
     ["Warehouse Module"] = {
         "main.toolTip", "main.showGold", "seller.greys.sellgreys", "repair.autorepair", "repair.guildrepair",
     },
-    ["Info Module"] = { "InfoLock", "KillIconsEnable" },
+    ["Info Module"] = { "InfoLock" },
     Skin = { "SkinSelect" },
     Fonts = { "MediumFontSize", "MapFontSize" },
     Radar = { "Enable", "ScreenAlert", "SoundAlert", "ShowNoPvP", "OpenWindow" },

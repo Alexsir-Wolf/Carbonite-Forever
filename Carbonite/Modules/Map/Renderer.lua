@@ -125,7 +125,7 @@ local drawInstUpdate, drawInstRMap, drawInstCanvas = false, false, false
 local function computeEnabled(cls, layer, drawNonGuide, map)
     if not layer.visible then return false, nil end
     -- "!" prefix OR cls.alwaysShow == user content that ignores the
-    -- guide-mode (KillShow) gate. The Notes layer is named "Note"
+    -- guide-mode gate. The Notes layer is named "Note"
     -- (no "!" prefix) because clicks route by FavData, not layer name;
     -- alwaysShow restores the legacy "!Fav" always-on behaviour.
     local enabled = drawNonGuide or cls.alwaysShow or strbyte(layer.name, 1) == 33

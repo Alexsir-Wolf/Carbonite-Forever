@@ -36,16 +36,8 @@ L["Turns on or off displaying your battleground k/d and honor gained in chat dur
 L["General Options"] = "Opções Gerais"
 L["Show Login Message"] = "Mostrar Mensagem de Login"
 L["When Enabled, displays the Carbonite loading messages in chat."] = "Quando ativado, exibe as mensagens de carregamento do Carbonite-Forever no chat."
-L["Show Login Graphic"] = "Mostrar Gráfico de Login"
-L["When Enabled, displays the Carbonite graphic during initialization."] = "Quando ativado, exibe o gráfico do Carbonite-Forever durante a inicialização."
-L["Play Login Sound"] = "Tocar Som de Login"
-L["When Enabled, plays a sound when Carbonite is loaded."] = "Quando ativado, toca um som quando o Carbonite-Forever é carregado."
 L["Default Chat Channel"] = "Canal de Chat Padrão"
 L["Allows selection of which chat window to display Carbonite messages"] = "Permite selecionar em qual janela de chat exibir as mensagens do Carbonite-Forever"
-L["Force Max Camera Distance"] = "Forçar Distância Máxima da Câmera"
-L["When enabled, sets the max camera distance higher then Blizzards options normally allows."] = "Quando ativado, define a distância máxima da câmera além do que as opções da Blizzard normalmente permitem."
-L["Hide Action Bar Gryphon Graphics"] = "Esconder Gráficos de Grifo da Barra de Ação"
-L["Attempts to hide the two gryphons on your action bar."] = "Tenta esconder os dois grifos na sua barra de ação."
 
 -- Map Options
 L["Map Options"] = "Opções do Mapa"

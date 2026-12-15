@@ -36,7 +36,6 @@ function Nx.NXMiniMapBut:Init()
     self.Menu = menu
     menu:AddItem (0, L["Options"], self.Menu_OnOptions, self)
     menu:AddItem (0, L["Show Map"], self.Menu_OnShowMap, self)
-    menu:AddItem (0, L["Show Events"], self.Menu_OnShowEvents, self)
     menu:AddItem (0, L["Show Journey"], self.Menu_OnShowJourney, self)
     menu:AddItem (0, L["Show Enemy Radar"], self.Menu_OnShowRadar, self)
 
@@ -120,10 +119,6 @@ function Nx.NXMiniMapBut:Menu_OnShowRadar()
     local mods = _G.Carbonite and _G.Carbonite.Modules
     local radar = mods and mods.Radar
     if radar and radar.Window then radar.Window:ToggleShow() end
-end
-
-function Nx.NXMiniMapBut:Menu_OnShowEvents()
-    Nx.UEvents.List:Open()
 end
 
 function Nx.NXMiniMapBut:Menu_OnShowJourney()

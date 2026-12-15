@@ -815,7 +815,6 @@ function Nx.Com:OnChat_msg_addon(args, distribution, target)
                 if Nx.db.profile.Comm.LvlUpShow and #msg >= 2 then
                     local s = format("%s " .. L["reached level"] .. " %d!", name, strbyte(msg, 2) - 35)
                     Nx.prt(s)
-                    Nx.UEvents:AddInfo(s)
                 end
 
             elseif id == 81 then    -- Q (Quest)

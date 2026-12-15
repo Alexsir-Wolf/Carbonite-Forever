@@ -114,23 +114,11 @@
     <!-- Enemy player radar: list, screen and sound alerts (#352). -->
     <Script file="Radar\EnemyRadar.lua" />
     <Script file="Radar\RadarWindow.lua" />
-    <Script file="TitleScreen\TitleScreen.lua" />
-    <!-- Splash-frame animation extracted from Carbonite.lua;
-         driven by Nx.Proc tick callbacks. -->
-    <Script file="TitleScreen\TitleScreenEngine.lua" />
-    <Script file="UserEvents\UserEvents.lua" />
     <!-- WoW event handlers (OnPlayer_regen_*, OnUnit_spellcast_sent,
          OnZone_changed_new_area, OnPlayer_level_up,
          OnParty_members_changed, OnUpdate_battlefield_score)
          extracted from Carbonite.lua. -->
     <Script file="UserEvents\EventHandlers.lua" />
-    <!-- Per-character event log (kills/deaths/gathers) extracted
-         from Carbonite.lua. Nx.UEvents:Add (in NXOnUpdate) still
-         calls Nx:AddXEvent for each kind. -->
-    <Script file="UserEvents\EventLog.lua" />
-    <!-- The Nx.UEvents class (event log + display window) extracted
-         from Carbonite.lua. -->
-    <Script file="UserEvents\UEventsEngine.lua" />
     <Script file="GroupMembers\GroupMembers.lua" />
     <!-- Nx.Item class (Load / EnableLoadFromServer / ShowTooltip / etc.)
          extracted from Carbonite.lua. -->
@@ -144,8 +132,6 @@
     <!-- Character journey diary: milestones per character, /carb jornada (#69). -->
     <Script file="Journey\Journey.lua" />
     <Script file="MainUpdater\MainUpdater.lua" />
-    <!-- Nx.Proc tick scheduler extracted from Carbonite.lua. -->
-    <Script file="MainUpdater\ProcScheduler.lua" />
     <!-- Nx:NXOnUpdate (the per-frame pump) extracted from Carbonite.lua. -->
     <Script file="MainUpdater\NXOnUpdate.lua" />
     <Script file="Window\WindowLayout.lua" />

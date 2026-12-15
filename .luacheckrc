@@ -56,4 +56,6 @@ include_files = {
     "Carbonite/Util/Distance.lua",
     "Carbonite/Modules/Map/IconStyle.lua",
     "Carbonite/Modules/Map/Motion.lua",
+    "Carbonite/Modules/Gather/Gather.lua",
+    "Carbonite.Quests/WorldQuestNone.lua",
 }
