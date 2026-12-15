@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.6.0
 
 ### Melhorias
 - **Radar de inimigos:** o radar de jogadores inimigos do Carbonite oficial voltou. A janela "Radar", pequena e translúcida como o Monitor de missões para não tapar o jogo, lista só os nomes dos inimigos por perto, na cor da classe; quem sai de vista fica em cinza. Com o mouse sobre um nome, um pop-up mostra nível, raça, classe, guilda, PvP ativo ou desativado e há quanto tempo o jogador foi visto. Quando chega um inimigo novo, o aviso aparece no meio da tela, como um aviso de raide, e toca um som. Vários inimigos de uma vez geram um aviso só. O radar vê os jogadores que o jogo mostra: placas de nome, alvo, foco, mouseover e o alvo do grupo. Por isso, as placas de nome dos inimigos precisam estar ligadas para ver mais longe. Em campo de batalha e arena ele descansa, e em santuário não avisa. Abre pelo botão do radar na barra do mapa (a mira vermelha), pelo `/carb radar`, pelo menu do botão do minimapa ou sozinho com o primeiro aviso. Em Opções > Radar de inimigos dá para desligar o aviso na tela, o som ou os inimigos sem PvP.
