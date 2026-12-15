@@ -22,7 +22,9 @@
 --   round, in a ring of the theme's colors (#346). Maximized, it sits square
 --   in the boss panel, in the theme's frame (DungeonGuide.lua).
 -- * The live minimap sits one strata above the map window, so it is kept
---   out of the toolbar band at the bottom; otherwise it covers the buttons.
+--   out of the toolbar band at the bottom of the map when the tools sit
+--   there (maximized without the game's frame); otherwise it covers the
+--   buttons. On a strip of the window (#362) they leave the map's area free.
 -- * The tracking arrow (HUD) hides: the player has no position here, and the
 --   distance to an outdoor destination is measured from the entrance.
 -- * Carbonite's minimap button hides: it rides the minimap's rim, which now
@@ -122,8 +124,10 @@ local function LayoutCover(map, x, y, w, h)
     if not cover:IsShown() then cover:Show() end
 end
 
--- Height of the toolbar band at the bottom of the map area.
+-- Height of the toolbar band at the bottom of the map area. None when the
+-- tools sit on a strip of the window, outside the map (#362).
 local function Band(map)
+    if map.ToolBarInStrip then return 0 end
     local bar = map.ToolBar and map.ToolBar.Frm
     if bar and bar:IsShown() then
         return (tonumber(bar:GetHeight()) or 0) + 2

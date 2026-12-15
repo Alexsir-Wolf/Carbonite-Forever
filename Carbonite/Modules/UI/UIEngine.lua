@@ -1875,6 +1875,9 @@ function Nx.Window:SetBordersFade (fade)
     if self.TitleBar then
         self.TitleBar:SetAlpha (fade)
     end
+    if self.FootBar then
+        self.FootBar:SetAlpha (fade)
+    end
     if self.HeaderRule then
         self.HeaderRule:SetAlpha (fade)
     end
@@ -1899,6 +1902,7 @@ function Nx.Window:ResetBackdrops()
                 else
                     win.Frm:SetBackdrop (win.NoEdgeInGameStyle and win:GetSkinBackdrop() or bk)
                     win:PlaceTitleBar()        -- The new border may be thicker
+                    win:PlaceFootBar()
                 end
                 win.BackgndFade = win.BackgndFadeTarget + .0001        -- Cause refresh
             end
@@ -1927,6 +1931,9 @@ Nx.Window.GameFrameVariant = false    -- false (full) or "compact"
 Nx.Window.GameFrameAuto = false       -- true when the frame is the default one
 Nx.Window.ButLock = false             -- optional lock button, last title slot
 Nx.Window.ToolBarHidden = false       -- tool strip hidden (ShowToolBar)
+Nx.Window.ToolBarBottom = false       -- tool strip at the bottom (SetToolBarBottom)
+Nx.Window.ToolBarBottomH = 26         -- its height without the game's frame
+Nx.Window.FootBar = false             -- strip behind it (PlaceFootBar)
 
 -- Title band buttons, right to left, each in its own slot of the same size.
 Nx.Window.TitleButtonOrder = { "ButClose", "ButMaxer", "ButMiner", "ButLock" }
@@ -2067,13 +2074,25 @@ function Nx.Window:GetToolBar()
         tb = CreateFrame ("Frame", nil, self.Frm)
         tb:SetSize (1, 1)
         self.ToolBar = tb
+        self:FitToolBarRoom()        -- Make room under the band or at the bottom
+    end
+    return tb
+end
+
+-- The strip came, went or moved: the room for it follows. On the game's frame
+-- the band's height counts the strip under it (StyleTitleBar places the strip
+-- too); a strip at the bottom takes its room from the content in any theme.
+function Nx.Window:FitToolBarRoom()
+
+    if self.GameFrameOn then
+        self:StyleTitleBar()
+        self:Adjust()
+    else
         self:PlaceToolBar()
-        if self.GameFrameOn then        -- Make room under the band
-            self:StyleTitleBar()
+        if self.ToolBarBottom then
             self:Adjust()
         end
     end
-    return tb
 end
 
 function Nx.Window:PlaceToolBar()
@@ -2083,13 +2102,22 @@ function Nx.Window:PlaceToolBar()
         return
     end
     local spec = self.GameFrameOn and self.GameFrameSpec
-    local y = spec and -(spec.band + 2) or -self.BorderH
     tb:ClearAllPoints()
-    tb:SetPoint ("TOPLEFT", self.Frm, "TOPLEFT", self.BorderW, y)
-    -- As wide as the content; on the title line, clear of the window buttons.
-    local r = self.BorderW + (spec and 0 or max (self.ButW or 0, 0))
-    tb:SetPoint ("TOPRIGHT", self.Frm, "TOPRIGHT", -r, y)
-    tb:SetHeight (spec and spec.toolBarH or self.TitleLineH)
+    if self.ToolBarBottom then
+        -- At the bottom (#362): as wide as the content, under it, inside the
+        -- border or the metal.
+        tb:SetPoint ("BOTTOMLEFT", self.Frm, "BOTTOMLEFT", self.BorderW, self.BorderH)
+        tb:SetPoint ("BOTTOMRIGHT", self.Frm, "BOTTOMRIGHT", -self.BorderW, self.BorderH)
+        tb:SetHeight (spec and spec.toolBarH or self.ToolBarBottomH)
+    else
+        local y = spec and -(spec.band + 2) or -self.BorderH
+        tb:SetPoint ("TOPLEFT", self.Frm, "TOPLEFT", self.BorderW, y)
+        -- As wide as the content; on the title line, clear of the window buttons.
+        local r = self.BorderW + (spec and 0 or max (self.ButW or 0, 0))
+        tb:SetPoint ("TOPRIGHT", self.Frm, "TOPRIGHT", -r, y)
+        tb:SetHeight (spec and spec.toolBarH or self.TitleLineH)
+    end
+    self:PlaceFootBar()
 end
 
 -- Tool strip order (#42): navigation, common actions (grey), then the
@@ -2146,7 +2174,7 @@ function Nx.Window:GetGameFrameTop()
 
     local spec = self.GameFrameSpec
     local top = spec.band + spec.gap
-    if self.ToolBar and not self.ToolBarHidden then
+    if self.ToolBar and not self.ToolBarHidden and not self.ToolBarBottom then
         top = top + spec.toolBarH
     end
     return top
@@ -2160,10 +2188,64 @@ function Nx.Window:ShowToolBar (on)
     local tb = self:GetToolBar()
     self.ToolBarHidden = not on
     tb:SetShown (on)
-    if self.GameFrameOn then
-        self:StyleTitleBar()
-        self:Adjust()
+    self:FitToolBarRoom()
+end
+
+-- The tool strip at the bottom of the window instead of under the title (the
+-- map as the minimap, #362): the content ends above it.
+function Nx.Window:SetToolBarBottom (on)
+
+    on = on and true or false
+    if self.ToolBarBottom == on then
+        return
     end
+    self.ToolBarBottom = on
+    if self.ToolBar then
+        self:FitToolBarRoom()
+    end
+end
+
+-- Room a shown tool strip at the bottom takes from the content: the strip and,
+-- on the game's frame, the gap above it. 0 without one.
+function Nx.Window:GetFootH()
+
+    if not (self.ToolBarBottom and self.ToolBar and not self.ToolBarHidden) then
+        return 0
+    end
+    local spec = self.GameFrameOn and self.GameFrameSpec
+    return spec and spec.toolBarH + spec.gap or self.ToolBarBottomH
+end
+
+-- Strip of the theme's title color behind the tools at the bottom (#362), the
+-- title strip's twin: from the inner edge of the border up to the content.
+function Nx.Window:PlaceFootBar()
+
+    local foot = self.FootBar
+    local h = self.Border and self:GetFootH() or 0
+    if h <= 0 then
+        if foot then
+            foot:Hide()
+        end
+        return
+    end
+    if not foot then
+        foot = self.Frm:CreateTexture (nil, "BACKGROUND", nil, 7)
+        Carbonite.UI.Skin:Paint (foot, "titleBar")
+        -- Faded as the title strip is now (SetBordersFade).
+        foot:SetAlpha (self.TitleBar and self.TitleBar:GetAlpha() or 1)
+        self.FootBar = foot
+    end
+    local game = self.GameFrameOn and self.GameFrameSpec
+    local bk = game and game.backdrop or Nx.Skin:GetBackdrop()
+    local ins = bk and bk.insets
+    local l = ins and ins.left or 0
+    local r = ins and ins.right or 0
+    local b = ins and ins.bottom or 0
+    foot:ClearAllPoints()
+    foot:SetPoint ("BOTTOMLEFT", self.Frm, "BOTTOMLEFT", l, b)
+    foot:SetPoint ("BOTTOMRIGHT", self.Frm, "BOTTOMRIGHT", -r, b)
+    foot:SetHeight (self.BorderH - b + h)
+    foot:Show()
 end
 
 ---------------------------------------------------------------------------------------
@@ -2243,7 +2325,7 @@ function Nx.Window:Adjust (skipChildren)
     local f = self.Frm
 
     local w = f:GetWidth() - self.BorderW * 2
-    local h = f:GetHeight() - self.TitleH - self.BorderH * 2
+    local h = f:GetHeight() - self.TitleH - self.BorderH * 2 - self:GetFootH()
 
     for _, fstr in ipairs (self.TitleFStr) do
         fstr:SetWidth (w - self.ButW)
@@ -2809,8 +2891,9 @@ function Nx.Window:PlaceTitleBar()
         local y = -(self.BorderH + self.TitleH)
         if game then
             y = y + 1
-            -- The band has its own edge; the rule closes a tool strip only.
-            rule:SetShown (self.ToolBar and not self.ToolBarHidden and true or false)
+            -- The band has its own edge; the rule closes a tool strip under it only.
+            rule:SetShown (self.ToolBar and not self.ToolBarHidden
+                and not self.ToolBarBottom and true or false)
         else
             rule:Show()
         end
@@ -2895,7 +2978,7 @@ function Nx.Window:SetSize (width, height, skipChildren)
         return
     end
     self.Frm:SetWidth (width + self.BorderW * 2)
-    self.Frm:SetHeight (height + self.TitleH + self.BorderH * 2)
+    self.Frm:SetHeight (height + self.TitleH + self.BorderH * 2 + self:GetFootH())
 
     self:Adjust (skipChildren)
 end

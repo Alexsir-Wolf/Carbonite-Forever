@@ -1614,9 +1614,11 @@ function Nx.Map:SyncGameFrame()
 
     local on = win.GameFrameOn and (win.GameFrameVariant or "full") or false
     local tools = Nx.db.profile.Map.ShowToolBar and true or false
-    if (on ~= self.GameFramePlaced or tools ~= self.GameFrameTools)
-            and self.ToolBar and self.ButAutoScaleOn then
-        self.GameFramePlaced, self.GameFrameTools = on, tools
+    -- The size counts too: the minimap keeps its tools at the bottom in any
+    -- theme (#362), where `on` does not change with the size.
+    if (on ~= self.GameFramePlaced or tools ~= self.GameFrameTools
+            or max ~= self.GameFrameMax) and self.ToolBar and self.ButAutoScaleOn then
+        self.GameFramePlaced, self.GameFrameTools, self.GameFrameMax = on, tools, max
         self:PlaceMapToolBar()
     end
 end
@@ -1662,10 +1664,13 @@ end
 
 ---
 -- Where the map tools go. With the full frame they leave the map's corner
--- for the window's tool strip, toggle icons of one size from the right
--- (R9, old #204), with the auto scale toggle at the right end. Otherwise
--- they stay in the map (the minimap keeps its area: no strip) and auto
--- scale returns to the title line.
+-- for the window's tool strip under the band, toggle icons of one size from
+-- the right (R9, old #204), with the auto scale toggle at the right end. As
+-- the minimap they go to a strip at the bottom of the window, under the map,
+-- in any theme (#362): in the map's corner the live minimap, always inside
+-- the map, took their clicks. Maximized in a theme without the frame they
+-- stay in the map's corner. Off the top strip, auto scale returns to the
+-- title line (hidden on the compact band, UpdateAutoScaleBut).
 -- @param inMap  Force the tools back into the map
 --
 function Nx.Map:PlaceMapToolBar(inMap)
@@ -1674,21 +1679,27 @@ function Nx.Map:PlaceMapToolBar(inMap)
         return
     end
 
-    local strip = not inMap and win.GameFrameOn and not win.GameFrameVariant
-        and Nx.db.profile.Map.ShowToolBar and true or false
+    local tools = not inMap and Nx.db.profile.Map.ShowToolBar and true or false
+    local top = tools and win.GameFrameOn and not win.GameFrameVariant and true or false
+    local bottom = tools and not top and not win:IsSizeMax() and true or false
+    local strip = top or bottom
     local f = bar.Frm
     self.ToolBarInStrip = strip
 
     if strip then
+        win:SetToolBarBottom(bottom)
         win:ShowToolBar(true)
         local tb = win:GetToolBar()
         f:SetParent(tb)
         f:SetScale(1)
         f:ClearAllPoints()
         f:SetAllPoints(tb)
-        -- Right to left: auto scale, then the tools from the last one, so
-        -- they read in the bar's order.
-        local items = { { auto, "toggle" } }
+        -- Right to left: auto scale (top strip only), then the tools from the
+        -- last one, so they read in the bar's order.
+        local items = {}
+        if top then
+            items[1] = { auto, "toggle" }
+        end
         for n = #bar.Tools, 1, -1 do
             local but = bar.Tools[n].But
             if but then
@@ -1709,6 +1720,8 @@ function Nx.Map:PlaceMapToolBar(inMap)
             end
             Nx.ToolBar.Update(bar)
         end
+    end
+    if not top then
         local _, bh = win:GetBorderSize()
         auto:SetSize(12, 12)
         auto.Frm:ClearAllPoints()
@@ -3182,7 +3195,9 @@ end
 -- took the clicks of the tool bar under it: the radar button answered only
 -- on its bottom edge (#352). While the two overlap, the tools go to the
 -- minimap's strata, above it and its layers (up to its level + 3);
--- otherwise they go back to the map's strata.
+-- otherwise they go back to the map's strata. Since #362 the minimap's tools
+-- sit on a strip under the map; this still guards the maximized map's corner
+-- in a theme without the game's frame, and a strip the minimap is moved over.
 --
 function Nx.Map:KeepToolBarAboveMinimap()
     local bar, win = self.ToolBar, self.Win
