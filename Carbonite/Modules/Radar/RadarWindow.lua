@@ -24,6 +24,10 @@ local GREY = "|cff808080"
 Window.WIDTH, Window.HEIGHT = 140, 100
 Window.MIN_W, Window.MIN_H = 110, 64
 
+-- The pop-up sits beside the pointer, not under it: TIP_GAP between them,
+-- and on the left when less than TIP_ROOM is left on the right.
+Window.TIP_GAP, Window.TIP_ROOM = 24, 280
+
 -- Columns: label key, width (clipped to the window), justify.
 Window.COLUMNS = {
     { "Name", 400 },
@@ -81,13 +85,30 @@ end
 --- The tooltip of the line under the mouse, or none. Carbonite's own
 --- tooltip, never the game's (taint). Only with the mouse on the list: the
 --- scans show it again, and a line left behind must not bring it back.
+--- The anchor of the pop-up and its x offset: right of the pointer, so it
+--- does not cover the text (near the top of the screen the game pushed the
+--- old cursor anchor down over it), or left of it at the right edge.
+function Window:TipAnchor()
+    local ui = _G.UIParent
+    local scale = ui and ui.GetEffectiveScale and ui:GetEffectiveScale() or 1
+    if not scale or scale <= 0 then scale = 1 end
+    local cursor = _G.GetCursorPosition
+    local x = (type(cursor) == "function" and cursor() or 0) / scale
+    local width = ui and ui.GetWidth and ui:GetWidth()
+    if width and x + self.TIP_GAP + self.TIP_ROOM > width then
+        return "ANCHOR_CURSOR_LEFT", -self.TIP_GAP
+    end
+    return "ANCHOR_CURSOR_RIGHT", self.TIP_GAP
+end
+
 function Window:ShowTip()
     local Tooltip = Carbonite.UI and Carbonite.UI.Tooltip
     local owner = self.List and self.List.Frm
     if not (Tooltip and owner) then return end
     local entry = self.TipLine and self.Rows and self.Rows[self.TipLine]
     if entry and owner.IsMouseOver and owner:IsMouseOver() then
-        Tooltip:Show(owner, "ANCHOR_CURSOR", self:TipLines(entry, now()))
+        local anchor, x = self:TipAnchor()
+        Tooltip:Show(owner, anchor, self:TipLines(entry, now()), x, 0)
         -- Carbonite's watch (NXOnUpdate) hides it if the list goes away.
         local Nx = _G.Nx
         if Nx then Nx.TooltipOwner = owner end
@@ -157,6 +178,9 @@ function Window:Create()
     if game then Nx.List:SetCreateFont("Role.list", 16) end
     local list = Nx.List:Create(false, 0, 0, 1, 1, win.Frm, nil, true)
     self.List = list
+    -- The first alert often comes in combat, when the window is built:
+    -- the list takes its size then too, or it shows no name (#352).
+    list.SizeInCombat = true
     if game then list:SetModernRows() end
     for n, c in ipairs(self.COLUMNS) do
         list:ColumnAdd(L[c[1]], n, c[2], c[3])
