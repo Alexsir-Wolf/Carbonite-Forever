@@ -381,57 +381,52 @@ end
 
 -------------------------------------------------------------------------------
 -- Tell party of quest changes
+-- Says in the party chat ("P") that an objective was just completed, or that
+-- its count went up past a multiple of BroadcastQChangesNum (#365). The log is
+-- read by index, and an index can hold another quest by now: the log reorders
+-- when you change zones. Compared with another quest's texts, every objective
+-- looked changed and the whole log went to the chat, so a quest whose index
+-- moved is left alone. A first reading ("?" or empty) is no change either.
 -------------------------------------------------------------------------------
 
 function Nx.Quest:TellPartyOfChanges()
 
---PAIDS!
-
-    local entryCount = QuestAPI and QuestAPI:GetNumEntries() or 0
-    if self.RealQEntries ~= entryCount then    -- Quests added or removed?
+    if not QuestAPI or not Nx.qdb.profile.Quest.BroadcastQChanges then
         return
     end
 
-    local opts = self.GOpts
-    if not Nx.qdb.profile.Quest.BroadcastQChanges then
+    if self.RealQEntries ~= QuestAPI:GetNumEntries() then    -- Quests added or removed?
         return
     end
 
-    local curq = self.CurQ
+    local num = Nx.qdb.profile.Quest.BroadcastQChangesNum
 
-    for _, cur in ipairs (curq) do
+    for _, cur in ipairs (self.CurQ) do
 
-        if cur.QI > 0 then
+        if cur.QI > 0 and QuestAPI:GetQuestIDForLogIndex (cur.QI) == cur.QId then
 
             for n = 1, cur.LBCnt do
 
-                local skip
-                local desc, _, done
-                if QuestAPI then
-                    desc, _, done = QuestAPI:GetObjectiveForLogIndex (n, cur.QI)
-                end
-                if desc then
-                    if not done then
+                local desc, _, done = QuestAPI:GetObjectiveForLogIndex (n, cur.QI)
+                local old = cur[n]
+                if desc and desc ~= "" and old and old ~= "" and old ~= "?" and desc ~= old then
 
-                        local num = Nx.qdb.profile.Quest.BroadcastQChangesNum
-                        local oldCnt = tonumber (strmatch (cur[n] or "", "(%d+)/"))
+                    local send
+                    if done then
+                        send = not cur[n + 100]
+                    else
+                        local oldCnt = tonumber (strmatch (old, "(%d+)/"))
                         local newCnt = tonumber (strmatch (desc, "(%d+)/"))
-                        if oldCnt and newCnt then
-                            if floor (oldCnt / num) == floor (newCnt / num) then
-                                skip = true
-                            end
-                        end
+                        send = oldCnt and newCnt and newCnt > oldCnt
+                            and floor (oldCnt / num) ~= floor (newCnt / num)
                     end
-                    if not skip and desc ~= cur[n] then
+                    if send then
                         Nx.Com:Send ("P", desc)
---                        Nx.prt ("%s", desc)
                     end
                 end
             end
         end
     end
-
---PAIDE!
 end
 
 -------------------------------------------------------------------------------
