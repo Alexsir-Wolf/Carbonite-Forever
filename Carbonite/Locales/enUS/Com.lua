@@ -23,6 +23,5 @@ L["Monk"] = true
 L["Com options reset (%f, %f)"] = true
 L["Disabling com functions!"] = true
 L["JoinChan Err %s"] = true
-L["SendSecG Error: %s"] = true
 L[" %s (pending)"] = true
 L["Com %d Bytes sec %d"] = true

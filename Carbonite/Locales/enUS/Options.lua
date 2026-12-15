@@ -277,8 +277,6 @@ L["Send Position & Level Ups To Zone"] = true
 L["When Enabled, Carbonite will send your current location and any levelups you get to other carbonite useres in your current zone"] = true
 L["Show Received Levelups"] = true
 L["When Enabled, Carbonite will show a message in chat whenever it gets a notice someone leveled up"] = true
-L["Enable Global Channel (Used for version checks/notices)"] = true
-L["When Enabled, Carbonite will listen on a global channel for versions others are using so it can tell you if an update is available"] = true
 L["Enable Zone Channel (Used for locations of others in your zone)"] = true
 L["When Enabled, Carbonite will send your current location and listen for messages from others who are in the same zone as you"] = true
 
@@ -394,7 +392,6 @@ L["Zoom from which the gather icons appear."] = true
 L["Zoom from which the points of interest appear."] = true
 L["Size of your arrow on dungeon maps."] = true
 L["Size of your group members on dungeon maps."] = true
-L["Size of the boss icons on dungeon maps."] = true
 L["Size of the other icons on dungeon maps."] = true
 L["Opacity of the detailed map graphics."] = true
 L["Map opacity while the mouse is over it."] = true

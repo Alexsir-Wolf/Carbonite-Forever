@@ -285,8 +285,6 @@ L["Send Position & Level Ups To Zone"] = "Enviar Posição e Níveis Ganhos para
 L["When Enabled, Carbonite will send your current location and any levelups you get to other carbonite useres in your current zone"] = "Quando ativado, o Carbonite-Forever enviará sua localização atual e os níveis que você ganhar para outros usuários do Carbonite-Forever na sua zona atual"
 L["Show Received Levelups"] = "Mostrar Níveis Ganhos Recebidos"
 L["When Enabled, Carbonite will show a message in chat whenever it gets a notice someone leveled up"] = "Quando ativado, o Carbonite-Forever mostrará uma mensagem no chat sempre que receber o aviso de que alguém subiu de nível"
-L["Enable Global Channel (Used for version checks/notices)"] = "Ativar Canal Global (usado para verificar versões/avisos)"
-L["When Enabled, Carbonite will listen on a global channel for versions others are using so it can tell you if an update is available"] = "Quando ativado, o Carbonite-Forever escutará um canal global para saber as versões que outros estão usando e avisar se há uma atualização disponível"
 L["Enable Zone Channel (Used for locations of others in your zone)"] = "Ativar Canal de Zona (usado para localizar outros na sua zona)"
 L["When Enabled, Carbonite will send your current location and listen for messages from others who are in the same zone as you"] = "Quando ativado, o Carbonite-Forever enviará sua localização atual e escutará mensagens de outros que estão na mesma zona que você"
 
@@ -403,7 +401,6 @@ L["Zoom from which the gather icons appear."] = "Zoom a partir do qual aparecem 
 L["Zoom from which the points of interest appear."] = "Zoom a partir do qual aparecem os pontos de interesse."
 L["Size of your arrow on dungeon maps."] = "Tamanho da sua seta nos mapas de masmorra."
 L["Size of your group members on dungeon maps."] = "Tamanho dos membros do grupo nos mapas de masmorra."
-L["Size of the boss icons on dungeon maps."] = "Tamanho dos ícones de chefe nos mapas de masmorra."
 L["Size of the other icons on dungeon maps."] = "Tamanho dos outros ícones nos mapas de masmorra."
 L["Opacity of the detailed map graphics."] = "Opacidade dos gráficos detalhados do mapa."
 L["Map opacity while the mouse is over it."] = "Opacidade do mapa com o mouse sobre ele."

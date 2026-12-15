@@ -25,8 +25,6 @@ SlashCommands:Register("track", function(rest)
     local name = firstWord(rest)
     if name ~= "" then map().TrackPlyrs[name] = true end
 end, "name - track a player on the map")
-SlashCommands:Register("com", function() Nx.Com.List:Open() end,
-    "open the list of Carbonite players")
 
 -- Developer tools: /carb debug <command>.
 SlashCommands:RegisterDebug("verbose", function()
@@ -35,14 +33,6 @@ SlashCommands:RegisterDebug("verbose", function()
 end, "toggle Carbonite debug messages in the chat")
 SlashCommands:RegisterDebug("editmode", function() map():ToggleEditMode() end,
     "toggle the quest objective rectangle editor")
-SlashCommands:RegisterDebug("comt", function(rest)
-    local a1, a2 = rest:match("^(%S*)%s*(%S*)")
-    Nx.Com:Test(a1, a2)
-end, "send a comm test message")
-SlashCommands:RegisterDebug("unitc", function()
-    Nx.db.profile.Debug.DebugUnit = true
-    Nx:UnitDCapture()
-end, "capture the data of the unit under the mouse")
 SlashCommands:RegisterDebug("vehpos", function() map():VehicleDumpPos() end,
     "print the vehicle positions on the map")
 SlashCommands:RegisterDebug("item", function(rest)

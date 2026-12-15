@@ -276,8 +276,6 @@ L["Send Position & Level Ups To Zone"] = "현재 지역에 있는 다른 플레�
 L["When Enabled, Carbonite will send your current location and any levelups you get to other carbonite useres in your current zone"] = "사용할 경우, Carbonite를 사용하는 같은 지역에 있는 다른 플레이어에게 레벨업 및 위치를 전송합니다."
 L["Show Received Levelups"] = "레벨업 수신 보기"
 L["When Enabled, Carbonite will show a message in chat whenever it gets a notice someone leveled up"] = "사용할 경우, Carbonite를 사용하는 플레이어 중에 누군가 레벨업을 하였을 경우 대화창에 알려줍니다."
-L["Enable Global Channel (Used for version checks/notices)"] = "전역 채널 사용 (버전 체크/알림에 사용)"
-L["When Enabled, Carbonite will listen on a global channel for versions others are using so it can tell you if an update is available"] = "사용할 경우, 전역 채널을 통하여 다른 Carbonite 사용자로부터 사용 가능한 업데이트가 있는지 확인하여 알려줍니다."
 L["Enable Zone Channel (Used for locations of others in your zone)"] = "지역 채널 사용 (같은 지역에서 Carbonite 사용자를 찾는데 사용)"
 L["When Enabled, Carbonite will send your current location and listen for messages from others who are in the same zone as you"] = "사용할 경우, 같은 지역에 있는 Carbonite 사용자와 위치 정보를 교환하는데 사용됩니다."
 

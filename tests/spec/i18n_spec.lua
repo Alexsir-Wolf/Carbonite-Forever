@@ -29,13 +29,9 @@ local SKIP = {
 -- An entry starting with "^" is a Lua pattern.
 local ALLOWED = {
     ["Carbonite/Core/SlashCommands.lua"] = { "  /carb debug - " },
-    -- /carb debug comt and the channel log of the Com list.
-    ["Carbonite/Modules/Comm/AddonPrefix.lua"] = {
-        "Carbonite core wire format (position / target / quest sync)",
-        "Cross-plugin module sync (Notes, Warehouse, Quests)", "(plugin registered)",
-    },
+    -- The channel log of the Com list.
     ["Carbonite/Modules/Comm/CommEngine.lua"] = {
-        "CJ:", "CN:", "CL:", "OnJoinChanATimer", "ComZ", "OnJoinChanZTimer ",
+        "CJ:", "CN:", "CL:", "ComZ", "OnJoinChanZTimer ",
         "^Com self:", "^  self keys:", "  no remote player entries",
     },
     -- Gather type ids compared with the profession names in the data.

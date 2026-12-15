@@ -184,7 +184,6 @@ end
 -- Changing the docked size needs the minimap to recompute its zoom.
 local function mmZoomChanged(m) m.MMZoomChanged = true end
 local function updateGatherFolders(m) m.Guide:UpdateGatherFolders() end
-local function noMiniMap() return Nx.Free end
 
 -------------------------------------------------------------------------------
 -- MAIN CONFIGURATION
@@ -692,7 +691,6 @@ local function mapConfig()
                         },
                         InstancePlayerSize = mapRange(21, L["Player Arrow"], 1, 50, 1, mapProfile, "InstancePlayerSize"),
                         InstanceGroupSize = mapRange(22, L["Group Player Size"], 1, 50, 1, mapProfile, "InstanceGroupSize"),
-                        InstanceBossSize = mapRange(23, L["Raid Boss Size"], 1, 50, 1, mapProfile, "InstanceBossSize"),
                         InstanceScale = mapRange(24, L["Icon Scaling Size"], 1, 50, 1, mapProfile, "InstanceScale"),
                     },
                 },
@@ -1679,7 +1677,6 @@ local function mapConfig()
                             order = 100,
                             type = "header",
                             name = L["Transparency and Docking"],
-                            hidden = noMiniMap,
                         },
                         MMAlpha = mapRange(101, L["Transparency"], 0, 1, .01, mapSettings, "NXMMAlpha"),
                         MMTrackAlpha = mapRange(101.5, L["Transparency While Tracking on the Minimap"], 0, 1, .01, mapSettings, "NXMMTrackAlpha"),
@@ -1883,10 +1880,8 @@ local function mapConfig()
                 },
             },
         }
-        -- The free edition has no minimap docking, as the old menu did.
-        for _, key in ipairs({ "MMAlpha", "MMTrackAlpha", "MMDockScale", "MMDockScaleBG", "MMDockAlpha", "MMDockOnAtScale" }) do
-            map.args.miniMap.args[key].hidden = noMiniMap
-        end
+        -- The Forever (vanilla) has no archaeology (#358).
+        map.args.mapAlpha.args.ArchAlpha.hidden = function() return Nx.isCamelot == true end
         -- Unit and help of the sliders built by mapRange (#64). "%" shows an
         -- alpha (0 to 1) as a percentage; the saved value stays the same.
         local sliderHelp = {
@@ -1904,7 +1899,6 @@ local function mapConfig()
                 POIAtScale = { "×", L["Zoom from which the points of interest appear."] },
                 InstancePlayerSize = { "px", L["Size of your arrow on dungeon maps."] },
                 InstanceGroupSize = { "px", L["Size of your group members on dungeon maps."] },
-                InstanceBossSize = { "px", L["Size of the boss icons on dungeon maps."] },
                 InstanceScale = { nil, L["Size of the other icons on dungeon maps."] },
             },
             mapAlpha = {
@@ -3040,19 +3034,6 @@ local function commConfig()
                     end,
                     set = function()
                         Nx.db.profile.Comm.LvlUpShow = not Nx.db.profile.Comm.LvlUpShow
-                    end,
-                },
-                commDisG = {
-                    order = 5,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Enable Global Channel (Used for version checks/notices)"],
-                    desc = L["When Enabled, Carbonite will listen on a global channel for versions others are using so it can tell you if an update is available"],
-                    get = function()
-                        return Nx.db.profile.Comm.Global
-                    end,
-                    set = function()
-                        Nx.db.profile.Comm.Global = not Nx.db.profile.Comm.Global
                     end,
                 },
                 commDisZ = {

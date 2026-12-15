@@ -1203,19 +1203,19 @@ function Nx.Map:Create(index)
     local item = showMenu:AddItem(0, L["Show Custom Icons"], func, m)
     item:SetChecked(Nx.db.char.Map, "ShowCustom")
 
-    local item = showMenu:AddItem(0, L["Show Instance Raid Bosses"], func, m)
-    item:SetChecked(Nx.db.char.Map, "ShowRaidBoss")
-
     -- World Quests are Legion+ only
     if Nx.LegionMaps then
         local item = showMenu:AddItem(0, L["Show World Quests"], func, m)
         item:SetChecked(Nx.db.char.Map, "ShowWorldQuest")
     end
 
-    -- Blobs are Cataclysm+ only
+    -- Blobs are Cataclysm+ only, and the Forever (vanilla) has no
+    -- archaeology (#358)
     if Nx.BlobsAvailable then
-        local item = showMenu:AddItem(0, L["Show Archaeology Blobs"], func, m)
-        item:SetChecked(Nx.db.char.Map, "ShowArchBlobs")
+        if not Nx.isCamelot then
+            local item = showMenu:AddItem(0, L["Show Archaeology Blobs"], func, m)
+            item:SetChecked(Nx.db.char.Map, "ShowArchBlobs")
+        end
 
         local item = showMenu:AddItem(0, L["Show Quest Blobs"], func, m)
         item:SetChecked(Nx.db.char.Map, "ShowQuestBlobs")
@@ -1301,7 +1301,7 @@ function Nx.Map:Create(index)
     -- Transparency and docking sliders are in Options > Maps > MiniMap
     ---------------------------------------------------------------------------
 
-    if not Nx.Free then
+    do
         local function func(self, item)
             self.LOpts.NXMMFull = item:GetChecked()
             self.MMZoomChanged = true
@@ -1575,11 +1575,8 @@ function Nx.Map:CreateToolBar()
     -- MapToolBar.DEFAULTS (#248).
     Carbonite.Modules.Map.MapToolBar:RegisterDefaults(true)
 
-    -- Add buttons (limited in free version)
-    for i, b in ipairs(Nx.BarData) do
-        if Nx.Free and i > 3 then
-            break
-        end
+    -- Add buttons
+    for _, b in ipairs(Nx.BarData) do
         bar:AddButton(b[1], b[2], nil, b[3], b[4])
     end
 
@@ -2208,7 +2205,7 @@ function Nx.Map:UpdateWorldMap()
         local isZooming = abs(self.ScaleDraw - self.Scale) > 0.001
         if isZooming or self.Scrolling or isInstanceMap then
             self.Arch:Hide()
-        elseif Nx.db.char.Map.ShowArchBlobs then
+        elseif Nx.db.char.Map.ShowArchBlobs and not Nx.isCamelot then
             local digSites = C_ResearchInfo.GetDigSitesForMap(Nx.Map:GetCurrentMapAreaID());
             for i, digSite in ipairs(digSites) do
                 self.Arch:DrawBlob(digSite.poiBlobID, true)
@@ -2949,13 +2946,6 @@ function Nx.Map:MinimapButtonShowUpdate(justNameplate)
 
     for n = 1, #t, 2 do
         local skip
-
-        -- Skip certain frames in free version
-        if Nx.Free then
-            if t[n] == "MinimapCluster" then
-                skip = true
-            end
-        end
 
         -- Don't modify during combat
         if InCombatLockdown() then
@@ -5355,11 +5345,6 @@ end
 -- global func
 
 function Nx:NXMapKeyTogMiniFull()
-
-    if Nx.Free then
-        return
-    end
-
     local map = Nx.Map:GetMap (1)
     map.LOpts.NXMMFull = not map.LOpts.NXMMFull
     map.MMZoomChanged = true
@@ -16865,13 +16850,6 @@ function Nx.Map.Dock:OtherCollector()
 end
 
 function Nx.Map.Dock:Create()
-
---PAIDS!
-
-    if Nx.Free then
-        return
-    end
-
     self.UpdateMod = 100        -- Prevent error
 
     if not Nx.db.profile.MiniMap.ButOwn or self:OtherCollector() then
@@ -18884,52 +18862,6 @@ function Nx.Map.MoveWorldMap(map, mapID, zoomable)
     NXWorldMapUnitPositionFrame:SetFrameLevel(Nx.Map.WMDF:GetFrameLevel() + 4)
     NXWorldMapUnitPositionFrame:Show()
     Nx.Map.NXWorldMapUnitPositionFrame_UpdatePlayerPins(curId)
-
---[[    local numEncounters = 0;
-    if Nx.db.char.Map.ShowRaidBoss then
-        local width = Nx.Map.WMDF:GetWidth();
-        local height = Nx.Map.WMDF:GetHeight();
-
-        local mapEncounters = C_EncounterJournal.GetCurrentMapEncounters(WorldMapFrame.fromJournal);
-        if ( mapEncounters ) then
-            numEncounters = #mapEncounters;
-            for index, mapEncounterInfo in ipairs(mapEncounters) do
-                local bossButton = _G["NXEJMapButton"..index]
-                if not bossButton then -- create button
-                    bossButton = CreateFrame("Button", "NXEJMapButton"..index, Nx.Map.WMDF, "EncounterMapButtonTemplate");
-                end
-
-                local name, description, encounterID, rootSectionID, link, instanceID = EJ_GetEncounterInfo(mapEncounterInfo.encounterID);
-                bossButton.instanceID = instanceID;
-                bossButton.encounterID = encounterID;
-                bossButton.tooltipTitle = name;
-                bossButton.tooltipText = description;
-                bossButton:SetPoint("CENTER", Nx.Map.WMDF, "BOTTOMLEFT", mapEncounterInfo.mapX*width, mapEncounterInfo.mapY*height);
-                bossButton:SetFrameStrata("HIGH");
-                local _, _, _, displayInfo = EJ_GetCreatureInfo(1, encounterID);
-                bossButton.displayInfo = displayInfo;
-                bossButton:SetWidth(Nx.db.profile.Map.InstanceBossSize);
-                bossButton:SetHeight(Nx.db.profile.Map.InstanceBossSize);
-                if ( displayInfo ) then
-                    SetPortraitTexture(bossButton.bgImage, displayInfo);
-                    bossButton.bgImage:SetWidth(Nx.db.profile.Map.InstanceBossSize / 1.3);
-                    bossButton.bgImage:SetHeight(Nx.db.profile.Map.InstanceBossSize / 1.3);
-                else
-                    bossButton.bgImage:SetTexture("DoesNotExist");
-                end
-                bossButton:Show();
-            end
-        end
-    end
-
-    WorldMapFrame.hasBosses = numEncounters > 0;
-    index = numEncounters + 1;
-    local bossButton = _G["NXEJMapButton"..index];
-    while bossButton do
-        bossButton:Hide();
-        index = index + 1;
-        bossButton = _G["NXEJMapButton"..index];
-    end    ]]--
 end
 
 -------------------------------------------------------------------------------

@@ -6,7 +6,7 @@
 -- file stops carrying ~230 lines of saved-data plumbing.
 --
 -- Methods stay on the Nx namespace because external callers
--- (CharacterRoster module, OptionsEngine page handlers, NxQuest,
+-- (OptionsEngine page handlers, NxQuest,
 -- NxWarehouse) still call them as Nx:InitCharacter / GetRealmCharName
 -- / FindCharacter / CalcRealmChars / RecordCharacter / GetUnitClass /
 -- DeleteCharacterData. The public PlayerCharacter accessor module

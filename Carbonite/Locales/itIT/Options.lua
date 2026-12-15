@@ -276,8 +276,6 @@ L["Send Position & Level Ups To Zone"] = "Posizione + Livellamento a chiunque"
 L["When Enabled, Carbonite will send your current location and any levelups you get to other carbonite useres in your current zone"] = "Quando abilitato, Carbonite invier\195\160 informazioni sulla tua posizione ed i tuoi passaggi di livello, a tutti coloro che utilizzano Carbonite loro stessi"
 L["Show Received Levelups"] = "Mostra Livellamenti Ricevuti"
 L["When Enabled, Carbonite will show a message in chat whenever it gets a notice someone leveled up"] = "Quando abilitato, Carbonite mostrer\195\160 un messaggio in chat quando ricever\195\160 un avviso che qualcuno \195\168 passato di Livello"
-L["Enable Global Channel (Used for version checks/notices)"] = "Abilita Canale Globale (usato per controllo aggiornamenti/notifiche)"
-L["When Enabled, Carbonite will listen on a global channel for versions others are using so it can tell you if an update is available"] = "Quando abilitato, Carbonite rester\195\160 in ascolto sul Canale Globale per ricevere notifiche di aggiornamenti di Carbonite stesso"
 L["Enable Zone Channel (Used for locations of others in your zone)"] = "Abilita Canale Zona"
 L["When Enabled, Carbonite will send your current location and listen for messages from others who are in the same zone as you"] = "Quando abilitato, Carbonite invier\195\160 la tua posizione e rester\195\160 in ascolto di eventuali messaggi da altri utenti"
 

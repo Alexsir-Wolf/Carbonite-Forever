@@ -10,7 +10,7 @@ end
 describe("padrões de privacidade (#57)", function()
     it("não entra nos canais nem envia a posição", function()
         local comm = defaults().Comm
-        expect(comm.Global).toBe(false)
+        expect(comm.Global).toBeNil()   -- the global channel left (#358)
         expect(comm.Zone).toBe(false)
         expect(comm.SendToFriends).toBe(false)
         expect(comm.SendToGuild).toBe(false)

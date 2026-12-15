@@ -45,7 +45,7 @@ describe("menu do botão direito do mapa", function()
 end)
 
 -- Builds the Maps page of the Options with a fake db and main map.
-local function mapsPage(free)
+local function mapsPage(camelot)
     local env = wow.lenientEnv()
     local providers = {}
     env.Carbonite.GetModule = function()
@@ -60,7 +60,7 @@ local function mapsPage(free)
     }
     local db = { profile = { MapSettings = {}, Map = {}, Route = {}, MiniMap = {} }, char = {} }
     env.Nx = wow.namespace({
-        Opts = {}, db = db, Free = free,
+        Opts = {}, db = db, isCamelot = camelot,
         Map = wow.namespace({ Maps = { map }, GetMap = function(self, i) return self.Maps[i] end }),
     })
     loader.run(env, "Carbonite/Modules/Options/OptionsEngine.lua")
@@ -83,7 +83,6 @@ local MOVED = {
     { "mapScale", "POIAtScale", "MapSettings", "NXPOIAtScale", .1, 10 },
     { "mapScale", "InstancePlayerSize", "Map", "InstancePlayerSize", 1, 50 },
     { "mapScale", "InstanceGroupSize", "Map", "InstanceGroupSize", 1, 50 },
-    { "mapScale", "InstanceBossSize", "Map", "InstanceBossSize", 1, 50 },
     { "mapScale", "InstanceScale", "Map", "InstanceScale", 1, 50 },
     { "mapAlpha", "DetailAlpha", "MapSettings", "NXDetailAlpha", .25, 1 },
     { "mapAlpha", "BackgndAlphaFull", "MapSettings", "NXBackgndAlphaFull", .25, 1, "BackgndAlphaFull" },
@@ -136,9 +135,14 @@ describe("sliders do menu do mapa nas Opções", function()
         expect(refreshed()).toBe(1)
     end)
 
-    it("os do minimapa ficam ocultos na edição sem minimapa, como no menu", function()
-        local page = mapsPage(true)
-        expect(page.args.miniMap.args.MMAlpha.hidden()).toBe(true)
-        expect(page.args.miniMap.args.MMDockOnAtScale.hidden()).toBe(true)
+    it("a transparência da arqueologia some no Forever, que não tem arqueologia (#358)", function()
+        expect(mapsPage(true).args.mapAlpha.args.ArchAlpha.hidden()).toBe(true)
+        expect(mapsPage(false).args.mapAlpha.args.ArchAlpha.hidden()).toBe(false)
+    end)
+
+    it("os do minimapa não dependem mais da versão grátis (#358)", function()
+        local args = mapsPage(false).args.miniMap.args
+        expect(args.MMAlpha.hidden).toBeNil()
+        expect(args.mmSlidersHeader.hidden).toBeNil()
     end)
 end)

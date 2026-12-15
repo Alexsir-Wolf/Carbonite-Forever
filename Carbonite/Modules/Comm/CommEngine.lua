@@ -226,7 +226,7 @@ local PLAYER_NOT_FOUND_PATTERN = _buildPlayerNotFoundPattern()
 -- All methods continue to attach to the Nx.Com table that
 -- Carbonite.lua initialises (Nx.Com = {}, Nx.Com.List = {}). The
 -- Modules/Comm shell (Comm.lua, CommSend.lua, CommReceive.lua,
--- WireFormat.lua, ChannelManager.lua, PositionShare.lua, etc.) wraps
+-- WireFormat.lua, etc.) wraps
 -- this engine through Nx.Com references; subsequent ports will move
 -- behaviour out of these methods piecemeal.
 
@@ -266,8 +266,8 @@ function Nx.Com:Init()
     self.Data.Send = {}      -- Messages to send
     self.Name = "Crb"        -- Addon message prefix
 
-    -- Channel letter: Y for free, M for ads, B for standard
-    self.ChanALetter = Nx.Free and "Y" or Nx.Ads and "M" or "B"
+    -- Letter of the old global channel, still left at login (#358)
+    self.ChanALetter = "B"
 
     self.SendRate = 1        -- Message send rate multiplier
 
@@ -347,30 +347,6 @@ function Nx.Com:Init()
     -- Hook into chat system
     hooksecurefunc("SendChatMessage", self.SendChatHook)
     Nx:RegisterComm(self.Name, Nx.Com.OnChat_msg_addon)
-end
-
----------------------------------------------------------------------------------------
--- Testing Functions
----------------------------------------------------------------------------------------
-
---- Test communication function
--- @param a1 First argument
--- @param a2 Second argument
-function Nx.Com:Test(a1, a2)
-    self:SendSecG("? }a", "")    -- Ask for response
-end
-
---- Timer callback for communication testing
--- @param name Timer name
--- @return Next timer interval
-function Nx.Com:OnTestTimer(name)
-    self:SendPals("!" .. name)
-
-    if random() < .5 then
-        -- Could trigger level up test here
-    end
-
-    return .1 + random() * 5
 end
 
 ---------------------------------------------------------------------------------------
@@ -487,18 +463,11 @@ function Nx.Com:OnLoginTimer()
     -- Allow manual disable of com features with Ctrl+Alt
     if IsControlKeyDown() and IsAltKeyDown() then
         Nx.prt(L["Disabling com functions!"])
-        Nx.db.profile.Comm.Global = false
         Nx.db.profile.Comm.Zone = false
     end
 
-    -- Calculate how many channels we need
-    local need = 2
-    if not Nx.db.profile.Comm.Global then
-        need = 1
-    end
-    if not Nx.db.profile.Comm.Zone then
-        need = need - 1
-    end
+    -- Calculate how many channels we need: only the zone one (#358)
+    local need = Nx.db.profile.Comm.Zone and 1 or 0
 
     -- Check available channel slots
     local free = max(10 - self:GetChanCount(), 0)
@@ -512,9 +481,6 @@ function Nx.Com:OnLoginTimer()
     -- Scan and update channels
     self:ScanChans()
     self:UpdateChannels()
-
-    -- Join addon channel
-    self:JoinChan("A")
 end
 
 --- Timer callback for leaving addon channel
@@ -715,12 +681,7 @@ function Nx.Com:OnChatEvent(event, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg
             if arg1 == "YOU_JOINED" or arg1 == "YOU_CHANGED" then
                 local typ = strupper(strsub(arg9, 4, 4))
 
-                if typ == self.ChanALetter then
-                    -- Joined addon channel
-                    self.ChanAName = arg9
-                    Nx:CancelTimer(ComA)
-
-                elseif typ == "Z" then
+                if typ == "Z" then
                     -- Joined zone channel
                     local mapId = tonumber(strsub(nameRoot, 5))
                     if mapId then
@@ -1092,17 +1053,9 @@ function Nx.Com:UpdateChannelsTimer()
 end
 
 --- Join a Carbonite channel
--- @param chanId Channel identifier ("A" for addon, "Z" for zone)
+-- @param chanId Channel identifier ("Z" for zone)
 function Nx.Com:JoinChan(chanId)
-    if chanId == "A" then
-        -- Addon channel (global)
-        if Nx.db.profile.Comm.Global then
-            self.ChanAName = nil
-            self.TryA = 0
-            ComA = Nx:ScheduleTimer(self.OnJoinChanATimer, 0, self)
-        end
-
-    elseif chanId == "Z" then
+    if chanId == "Z" then
         -- Zone channel
         if Nx.db.profile.Comm.Zone then
             local mapId = Nx.Map:GetRealMapId()
@@ -1117,21 +1070,6 @@ function Nx.Com:JoinChan(chanId)
     else
         Nx.prt(L["JoinChan Err %s"], chanId)
     end
-end
-
---- Timer callback for joining addon channel
-function Nx.Com:OnJoinChanATimer()
-    self.List:AddInfo("", "OnJoinChanATimer")
-
-    -- Wait if all channels are full
-    if self:GetChanCount() >= 10 then
-        return 10
-    end
-
-    self.TryA = self.TryA + 1
-    JoinChannelByName(self.Name .. self.ChanALetter .. self.TryA)
-
-    return 3
 end
 
 --- Timer callback for joining zone channel
@@ -1178,7 +1116,6 @@ end
 -- @param chanId Channel identifier ("A" for addon, "Z" for zone)
 function Nx.Com:LeaveChan(chanId)
     if chanId == "A" then
-        self.ChanAName = nil
         self:LeaveChans(self.ChanALetter)
 
     elseif chanId == "Z" then
@@ -1289,24 +1226,6 @@ end
 function Nx.Com:SendPals(msg)
     assert(msg)
     self.PalsSendQ[#self.PalsSendQ + 1] = msg
-end
-
---- Send a secure message to the global addon channel
--- @param pre Message prefix/type
--- @param msg Message body
-function Nx.Com:SendSecG(pre, msg)
-    if self.ChanAName then
-        local num = GetChannelName(self.ChanAName)
-
-        if num ~= 0 then
-            local cs = self:Chksum(msg)
-            local str = self:Encode(format("%s%c%c%s", pre, floor(cs / 16) + 65, bit.band(cs, 15) + 65, msg))
-
-            self:SendChan(num, str)
-        else
-            Nx.prt(L["SendSecG Error: %s"], pre)
-        end
-    end
 end
 
 --- Send a secure message via addon whisper
@@ -1946,7 +1865,6 @@ function Nx.Com:UpdatePlyrIcons(info, map, iconName)
     local inBG = Nx.InBG
 
     local t = GetTime()
-    local showTargetText = not Nx.Free
 
     for name, pl in pairs(info) do
         -- Remove stale entries
@@ -2008,7 +1926,7 @@ function Nx.Com:UpdatePlyrIcons(info, map, iconName)
 
                 -- Show name text when Alt is held
                 if alt then
-                    local s = pl.TType == 2 and showTargetText and (name .. tStr) or name
+                    local s = pl.TType == 2 and (name .. tStr) or name
                     local txt = map:GetText(s)
                     map:MoveTextToIcon(txt, f, 15, 1)
                 end
@@ -2078,11 +1996,6 @@ end
 ---------------------------------------------------------------------------------------
 -- Communication Message List Window
 ---------------------------------------------------------------------------------------
-
---- Open the communication list window (debug)
-function Nx.Com.List:Open()
-    -- Currently empty - list window is optional debug feature
-end
 
 --- Add info entry to the message list
 -- @param type Message type

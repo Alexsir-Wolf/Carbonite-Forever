@@ -422,7 +422,7 @@ describe("seta de quest: opção", function()
 
     it("quem lia o super-track lê o lógico", function()
         for _, path in ipairs({ "Carbonite/Modules/Map/MapEngine.lua", "Carbonite.Quests/MapIcons.lua",
-            "Carbonite.Quests/QuestRouting.lua", "Carbonite.Quests/WatchWindow.lua" }) do
+            "Carbonite.Quests/WatchWindow.lua" }) do
             expect(read(path):find("C_SuperTrack.GetSuperTrackedQuestID()", 1, true)).toBe(nil)
         end
     end)

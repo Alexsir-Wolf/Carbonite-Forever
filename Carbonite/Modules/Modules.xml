@@ -20,10 +20,7 @@
          the shell so subsequent submodules see Nx.Com fully populated. -->
     <Script file="Comm\Comm.lua" />
     <Script file="Comm\CommEngine.lua" />
-    <Script file="Comm\CommQueue.lua" />
-    <Script file="Comm\PositionShare.lua" />
     <Script file="Comm\CommReceive.lua" />
-    <Script file="Comm\ChannelManager.lua" />
     <Script file="Comm\WireFormat.lua" />
     <!-- Notice of a newer Carbonite-Forever seen in group/guild (#92). -->
     <Script file="Comm\VersionCheck.lua" />
@@ -66,22 +63,14 @@
     <Script file="Map\MinimapButtonEngine.lua" />
     <Script file="Map\POICache.lua" />
     <Script file="Map\MapOpen.lua" />
-    <Script file="Map\TravelGraph.lua" />
     <Script file="Map\MapToolBar.lua" />
     <Script file="Map\AddonButtons.lua" />
     <Script file="Map\MapTooltip.lua" />
     <Script file="Map\ScrollScale.lua" />
-    <Script file="Map\TaxiCapture.lua" />
-    <Script file="Map\MountHelper.lua" />
-    <Script file="Map\FlightPathFinder.lua" />
     <Script file="Map\ZoneConnections.lua" />
     <!-- Ships, zeppelins and tram on the map, departure times on piers (#78). -->
     <Script file="Map\Transports.lua" />
-    <Script file="Map\Pins\QuestPin.lua" />
-    <Script file="Map\Pins\GatherPin.lua" />
-    <Script file="Map\Pins\PlayerPin.lua" />
     <Script file="Map\Pins\NotePin.lua" />
-    <Script file="Map\Pins\TrainerPin.lua" />
     <Script file="Map\Pins\PathPin.lua" />
     <Script file="Map\Map.lua" />
     <!-- The 15600-line legacy map engine, relocated from NxMap.lua.
@@ -143,7 +132,6 @@
          from Carbonite.lua. -->
     <Script file="UserEvents\UEventsEngine.lua" />
     <Script file="GroupMembers\GroupMembers.lua" />
-    <Script file="ItemRegistry\ItemRegistry.lua" />
     <!-- Nx.Item class (Load / EnableLoadFromServer / ShowTooltip / etc.)
          extracted from Carbonite.lua. -->
     <Script file="ItemRegistry\ItemEngine.lua" />
@@ -155,8 +143,6 @@
     <Script file="SlashHandler\SlashCommandEngine.lua" />
     <!-- Character journey diary: milestones per character, /carb jornada (#69). -->
     <Script file="Journey\Journey.lua" />
-    <Script file="EventDispatcher\EventDispatcher.lua" />
-    <Script file="ChatHooks\ChatHooks.lua" />
     <Script file="MainUpdater\MainUpdater.lua" />
     <!-- Nx.Proc tick scheduler extracted from Carbonite.lua. -->
     <Script file="MainUpdater\ProcScheduler.lua" />
@@ -167,7 +153,6 @@
     <Script file="Window\WindowMenu.lua" />
     <Script file="Window\WindowFade.lua" />
     <Script file="Window\WindowAttach.lua" />
-    <Script file="ZoneTransition\ZoneTransition.lua" />
     <Script file="PlayerCharacter\PlayerCharacter.lua" />
     <!-- Saved-variable character record management
          (Init/Find/Copy/Delete/Calc + small data accessors)
@@ -183,14 +168,9 @@
          extracted from Carbonite.lua. -->
     <Script file="PlayerCharacter\MiscHelpers.lua" />
     <Script file="EditModeHooks\EditModeHooks.lua" />
-    <Script file="Map\GuideLocations.lua" />
-    <Script file="Map\WorldMapIntegration.lua" />
     <Script file="LootHandler\LootHandler.lua" />
-    <Script file="HotkeyBindings\HotkeyBindings.lua" />
     <Script file="Map\NameplateGlow.lua" />
     <Script file="Comm\CommSend.lua" />
-    <Script file="TooltipScanner\TooltipScanner.lua" />
-    <Script file="CharacterRoster\CharacterRoster.lua" />
     <Script file="InitFlow\InitFlow.lua" />
     <!-- Nx:InitEvents (AceEvent registrations for Nx / Com / Guide /
          AuctionAssist / Travel) extracted from Carbonite.lua. -->
@@ -202,44 +182,15 @@
          OnEnable / OnDisable) + NXOnLoad extracted from Carbonite.lua. -->
     <Script file="InitFlow\AceAddonLifecycle.lua" />
     <Script file="DebugFlags\DebugFlags.lua" />
-    <!-- Mouseover NPC debug capture (Nx:UnitDGet / UnitDCapture / UnitDTip)
-         extracted from Carbonite.lua. -->
-    <Script file="DebugFlags\UnitDataCapture.lua" />
-    <Script file="Comm\NetSend.lua" />
     <Script file="TaintlessHelpers\TaintlessHelpers.lua" />
-    <Script file="SoundPlayer\SoundPlayer.lua" />
-    <Script file="Map\IconTooltip.lua" />
-    <Script file="Map\DockOpts.lua" />
-    <Script file="HUD\HUDArrow.lua" />
-    <Script file="Map\GuidePane.lua" />
     <Script file="CombatLockdown\CombatLockdown.lua" />
     <Script file="Comm\CommChat.lua" />
-    <Script file="Map\DragonRiding.lua" />
     <Script file="ProfileSwitcher\ProfileSwitcher.lua" />
     <Script file="Comm\ChannelSpamFilter.lua" />
-    <Script file="Map\HotspotsRenderer.lua" />
-    <Script file="Integrations\GuildBank.lua" />
-    <Script file="Window\WindowEscape.lua" />
     <Script file="Window\WindowSearch.lua" />
     <Script file="Window\WindowCombat.lua" />
-    <Script file="TooltipPostHook\TooltipPostHook.lua" />
-    <Script file="ScriptProcessor\ScriptProcessor.lua" />
-    <Script file="DataExportImport\DataExportImport.lua" />
-    <Script file="Map\MapDrag.lua" />
-    <Script file="Map\MapView.lua" />
-    <Script file="CaptureMode\CaptureMode.lua" />
     <Script file="Gather\GatherEvents.lua" />
-    <Script file="MouseoverHandler\MouseoverHandler.lua" />
-    <Script file="DurabilityWatcher\DurabilityWatcher.lua" />
-    <Script file="Comm\AddonPrefix.lua" />
-    <Script file="FriendsList\FriendsList.lua" />
     <Script file="MailboxNotice\MailboxNotice.lua" />
-    <Script file="PlayerSpec\PlayerSpec.lua" />
-    <Script file="AutoCompleteRealms\AutoCompleteRealms.lua" />
-    <Script file="InstanceDetector\InstanceDetector.lua" />
-    <Script file="CurrencyTracker\CurrencyTracker.lua" />
-    <Script file="AchievementHelper\AchievementHelper.lua" />
-    <Script file="PartyState\PartyState.lua" />
 
     <!-- Gather data registry. -->
     <Script file="Gather\Gather.lua" />
@@ -259,7 +210,6 @@
     <Script file="Integrations\Navigator.lua" />
     <Script file="Integrations\TomTom.lua" />
     <Script file="Integrations\TomTomWaypoints.lua" />
-    <Script file="Integrations\LDB.lua" />
     <Script file="Integrations\Spy.lua" />
     <!-- Optional quest/map measurements; loaded by Carbonite itself. -->
     <Script file="Diagnostics\QuestProfiler.lua" />

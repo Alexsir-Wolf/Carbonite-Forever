@@ -22,7 +22,6 @@ Nx.Defaults = {
             ShowQuestGivers = 1,
             ShowContPois = true,
             ShowMailboxes = true,
-            ShowRaidBoss = true,
             ShowWorldQuest = true,
             ShowCustom = true,
             ShowCCity = false,
@@ -324,7 +323,6 @@ Nx.Defaults = {
         },
         -- Off until the player opts in (privacy): no channels, no position sent.
         Comm = {
-            Global = false,
             Zone = false,
             LvlUpShow = true,
             SendToFriends = false,
@@ -338,8 +336,6 @@ Nx.Defaults = {
           DebugDock = false,
           DBGather = false,
           DBMapMax = false,
-          DebugCom = false,
-          DebugUnit = false,
         },
         Font = {
             Scale = 1,                  -- global scale of every Carbonite font (#44)
@@ -437,7 +433,6 @@ Nx.Defaults = {
             TrailTime = 90,
             WOwn = false,
             ZoneDrawCnt = 3,
-            InstanceBossSize = 32,
             InstancePlayerSize = 24,
             InstanceGroupSize = 24,
             InstanceScale = 16,

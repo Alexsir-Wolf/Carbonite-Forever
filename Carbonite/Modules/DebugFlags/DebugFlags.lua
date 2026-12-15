@@ -4,8 +4,7 @@
 -- the documented accessor + a slash command that lists them all.
 --
 -- Known flags (declared by NxOptions defaults):
---   DBGather, DBMapMax, DBUnit, DebugCom, DebugMap, DebugDock,
---   DebugUnit, VerDebug
+--   DBGather, DBMapMax, DebugMap, DebugDock, VerDebug
 --
 -- Public API:
 --   DebugFlags:Get(name)
@@ -20,8 +19,7 @@ local DebugFlags = {}
 Carbonite.Modules.DebugFlags = DebugFlags
 
 local KNOWN = {
-    "DBGather", "DBMapMax", "DBUnit", "DebugCom", "DebugMap",
-    "DebugDock", "DebugUnit", "VerDebug",
+    "DBGather", "DBMapMax", "DebugMap", "DebugDock", "VerDebug",
 }
 
 local function dbgTable()
