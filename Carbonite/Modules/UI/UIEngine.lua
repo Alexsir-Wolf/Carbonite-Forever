@@ -6965,7 +6965,11 @@ function Nx.List:Resize (width, height)
     width = max (self.MinW, width)
     height = max (self.MinH, height)
 
-    if(not InCombatLockdown()) then
+    -- Lists are not sized in combat (an upstream taint fix). A list with
+    -- no secure frame opts in with SizeInCombat, as the radar's (#352):
+    -- built on the first alert in combat, it kept no size and showed no
+    -- name, and SetSize never tried again, taking the size for applied.
+    if not InCombatLockdown() or self.SizeInCombat then
         f:SetWidth (width)
         f:SetHeight (height)
     end

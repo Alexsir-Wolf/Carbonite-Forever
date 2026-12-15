@@ -178,6 +178,9 @@ function Window:Create()
     if game then Nx.List:SetCreateFont("Role.list", 16) end
     local list = Nx.List:Create(false, 0, 0, 1, 1, win.Frm, nil, true)
     self.List = list
+    -- The first alert often comes in combat, when the window is built:
+    -- the list takes its size then too, or it shows no name (#352).
+    list.SizeInCombat = true
     if game then list:SetModernRows() end
     for n, c in ipairs(self.COLUMNS) do
         list:ColumnAdd(L[c[1]], n, c[2], c[3])

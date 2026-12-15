@@ -501,6 +501,30 @@ describe("radar: janela", function()
         expect(cleared).toBe(true)
     end)
 
+    it("a lista ganha tamanho também em combate, quando a janela nasce no primeiro aviso", function()
+        local Radar, _, _, env = load()
+        local function stub() return setmetatable({}, { __index = function() return function() end end }) end
+        local list = { Frm = { CreateFontString = function() return stub() end } }
+        function list.ColumnAdd() end
+        function list.SetHoverFunc() end
+        function list.SetModernRows() end
+        local marked
+        local win = { Frm = stub() }
+        function win.CreateButtons() end
+        function win.UseGameFrame() end
+        function win.InitLayoutData() end
+        function win.Show() end
+        function win.Attach(_, frm) marked = frm == list.Frm and list.SizeInCombat end
+        env.Nx.Window = { Create = function() return win end }
+        env.Nx.List = { Create = function() return list end, SetCreateFont = function() end }
+        env.Carbonite.UI = env.Carbonite.UI or {}
+        env.Carbonite.UI.Font = { SetRole = function() end }
+        env.Carbonite.UI.Skin = { PaintText = function() end }
+        Radar.Window:Create()
+        expect(Radar.Window.List).toBe(list)
+        expect(marked).toBe(true)
+    end)
+
     it("o tamanho mínimo cobre os cantos da moldura para ela não quebrar", function()
         local Radar = load()
         local function piece(w, h) return { GetSize = function() return w, h end } end
