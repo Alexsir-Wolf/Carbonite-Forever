@@ -3,6 +3,8 @@
 -- players of EnemyRadar.lua, in the colour of their class and grey once out
 -- of sight, as the user asked in the test. The rest (level, race, class,
 -- guild, PvP and when seen) shows in a tooltip with the mouse over a name.
+-- See-through like the quest watch, so it does not hide the game (asked in
+-- the test): no game frame, no border, the theme's panel color behind it.
 --
 -- It opens by itself with the first alert (AutoOpen option) and then closes
 -- by itself when the list empties; opened by hand, it stays. /carb radar,
@@ -19,8 +21,7 @@ Radar.Window = Window
 local PVP_ON, PVP_OFF = "|cffff4040", "|cff9d9d9d"
 local GREY = "|cff808080"
 
--- Default size, about five names, and the smallest one; Create raises the
--- smallest to what the corners of the frame's metal need.
+-- Default size, about five names, and the smallest one.
 Window.WIDTH, Window.HEIGHT = 140, 100
 Window.MIN_W, Window.MIN_H = 110, 64
 
@@ -118,29 +119,17 @@ function Window:ShowTip()
     if tip and tip:IsOwned(owner) then tip:Hide() end
 end
 
--- Width and height of a piece of the frame's metal (0 when missing).
-local function pieceSize(frame, name)
-    local piece = frame[name]
-    if not (piece and piece.GetSize) then return 0, 0 end
-    local w, h = piece:GetSize()
-    return tonumber(w) or 0, tonumber(h) or 0
-end
-
---- The smallest size that keeps the frame's metal whole: shrunk below its
---- corners, the sides of the frame stuck out above and below the window
---- (seen in the test).
-function Window:FrameMin(win)
-    local minW, minH = self.MIN_W, self.MIN_H
-    local frame = win.GameFrameOn and win.GameFrame
-    if frame then
-        local scale = frame.GetScale and frame:GetScale() or 1
-        local leftW, topH = pieceSize(frame, "TopLeftCorner")
-        local rightW = pieceSize(frame, "TopRightCorner")
-        local _, bottomH = pieceSize(frame, "BottomLeftCorner")
-        minW = math.max(minW, math.ceil((leftW + rightW) * scale))
-        minH = math.max(minH, math.ceil((topH + bottomH) * scale))
+--- The quest watch's header: the title in the "title" role and colour and
+--- the gold rule under it, which fades with the window (SetBordersFade).
+function Window:StyleHeader(win)
+    local UI = Carbonite.UI
+    for _, fs in ipairs(win.TitleFStr) do
+        UI.Font:SetRole(fs, "title")
     end
-    return minW, minH
+    win:StyleTitleBar()
+    if not win.HeaderRule then
+        win.HeaderRule = UI.Skin:AddHeaderRule(win.Frm, -win.TopH)
+    end
 end
 
 --- The text over the empty list, or nil when there are enemies.
@@ -160,28 +149,30 @@ end
 function Window:Create()
     local Nx = _G.Nx
     if not (Nx and Nx.Window and Nx.List) then return end
-    local win = Nx.Window:Create("NxRadarList", self.MIN_W, self.MIN_H, nil, 1)
+    -- Borderless, as the quest watch: the theme's panel color (panelBg) behind
+    -- it instead of the game's frame, which is solid and hid the game.
+    local win = Nx.Window:Create("NxRadarList", self.MIN_W, self.MIN_H, nil, 1, false)
     self.Win = win
     win.Frm.NxInst = self
+    -- A borderless window comes fixed in size: the edges still resize it.
+    win.Sizeable = true
+    -- Clear to the panel color with the fade (FI, FO), as on the watch.
+    win:SetBGAlpha(0, 1)
     win:CreateButtons(true)
-    -- The compact frame of the small windows: a low title band, thin metal.
-    win:UseGameFrame({ compact = true })
-    local minW, minH = self:FrameMin(win)
-    win.Frm:SetResizeBounds(minW, minH)
-    win:InitLayoutData(nil, -.7, -.3, math.max(self.WIDTH, minW), math.max(self.HEIGHT, minH))
+    self:StyleHeader(win)
+    win:InitLayoutData(nil, -.7, -.3, self.WIDTH, self.HEIGHT)
     win.Frm:SetToplevel(true)
     win:Show(false)
 
     -- The list font and rows of the other windows (#42); no header, as one
     -- column of names needs no title.
-    local game = win.GameFrameOn
-    if game then Nx.List:SetCreateFont("Role.list", 16) end
+    Nx.List:SetCreateFont("Role.list", 16)
     local list = Nx.List:Create(false, 0, 0, 1, 1, win.Frm, nil, true)
     self.List = list
     -- The first alert often comes in combat, when the window is built:
     -- the list takes its size then too, or it shows no name (#352).
     list.SizeInCombat = true
-    if game then list:SetModernRows() end
+    list:SetModernRows()
     for n, c in ipairs(self.COLUMNS) do
         list:ColumnAdd(L[c[1]], n, c[2], c[3])
     end
