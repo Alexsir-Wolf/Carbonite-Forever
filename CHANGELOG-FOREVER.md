@@ -4,6 +4,9 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ## Em desenvolvimento
 
+### Melhorias
+- **Configuração inicial sem repetir:** a configuração inicial abre de novo a cada versão nova do addon, para mostrar as perguntas novas. Na última página, o botão "Não exibir novamente" a encerra de vez: ela não abre mais sozinha, nem nas próximas versões. O `/carb init` continua abrindo.
+
 ### Correções
 - **Progresso das missões no chat do grupo:** em grupo, o Carbonite mandava avisos de missões para o chat a todo momento e, ao mudar de zona, o progresso de quase todas as missões de uma vez. O diário de missões muda de ordem ao mudar de zona, e o Carbonite comparava cada objetivo com o de outra missão. Agora ele confere a missão e só avisa quando você conclui um objetivo (ou a cada tantos itens, se você escolher em "Anunciar após número de mudanças"). A opção desses avisos, "Anunciar Mudanças de Missões", passa a vir desligada. A opção "Compartilhar Progresso de Missões" não escreve no chat: só troca dados com quem também usa o Carbonite.
 
