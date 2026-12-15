@@ -1977,10 +1977,33 @@ end
 
 -- The bottom of the game's frame as the title band's twin (#362, asked in the
 -- test with a picture of the title band): the layout with its bottom pieces
--- drawn from the top ones, upside down. mirrorLayout flips a bottom piece
--- (NineSlice.lua), the bottom right corner both ways: it comes from the top
--- left one. Built once per layout.
+-- drawn from the top ones, upside down, each corner from the one above it.
+-- NineSlice's own mirror (mirrorLayout) turns the bottom right corner sideways
+-- too, as it builds four corners from one: from the top left one, it broke
+-- the right side in the test. So the band paints its pieces itself.
 local footBandLayouts = {}
+
+-- A piece painted as NineSlice.lua paints it (SetupPieceVisuals): the flip
+-- first, which the atlas keeps, and the tiling of the atlas. flipV turns the
+-- piece upside down.
+local function paintFootBandPiece (container, piece, setup, pieceLayout)
+
+    piece:SetTexCoord (0, 1, pieceLayout.flipV and 1 or 0, pieceLayout.flipV and 0 or 1)
+    local atlas = pieceLayout.atlas
+    local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo (atlas)
+    piece:SetHorizTile (info and info.tilesHorizontally or false)
+    piece:SetVertTile (info and info.tilesVertically or false)
+    if info then
+        piece:SetAtlas (atlas, true)
+    end
+end
+
+-- A top piece moved to the bottom, upside down: the same offsets below.
+local function flipPiece (piece)
+
+    return { layer = piece.layer, subLevel = piece.subLevel, atlas = piece.atlas,
+             x = piece.x, y = piece.y and -piece.y, flipV = true }
+end
 
 local function getFootBandLayout (name)
 
@@ -1990,21 +2013,20 @@ local function getFootBandLayout (name)
     end
     local layouts = _G.NineSliceLayouts
     local base = layouts and layouts[name]
-    local corner = base and base.TopLeftCorner
+    local left = base and base.TopLeftCorner
+    local right = base and base.TopRightCorner
     local edge = base and base.TopEdge
-    if not (corner and corner.atlas and edge and edge.atlas) then
+    if not (left and left.atlas and right and right.atlas and edge and edge.atlas) then
         return nil
     end
     layout = {}
     for key, piece in pairs (base) do
         layout[key] = piece
     end
-    local y = corner.y and -corner.y
-    layout.BottomLeftCorner = { layer = corner.layer, subLevel = corner.subLevel, atlas = corner.atlas,
-                                x = corner.x, y = y, mirrorLayout = true }
-    layout.BottomRightCorner = { layer = corner.layer, subLevel = corner.subLevel, atlas = corner.atlas,
-                                 x = corner.x and -corner.x, y = y, mirrorLayout = true }
-    layout.BottomEdge = { layer = edge.layer, subLevel = edge.subLevel, atlas = edge.atlas, mirrorLayout = true }
+    layout.setupPieceVisualsFunction = paintFootBandPiece
+    layout.BottomLeftCorner = flipPiece (left)
+    layout.BottomRightCorner = flipPiece (right)
+    layout.BottomEdge = flipPiece (edge)
     footBandLayouts[name] = layout
     return layout
 end

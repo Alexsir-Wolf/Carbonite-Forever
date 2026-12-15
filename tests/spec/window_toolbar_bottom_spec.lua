@@ -54,6 +54,12 @@ local function load(theme, pieces)
             ApplyLayout = function(frame, layout) frame.nineSlice = layout end,
         },
         NineSliceLayouts = { ButtonFrameTemplateNoPortrait = pieces or {} },
+        -- Os atlas do jogo: as bordas de cima e de baixo ladrilham na horizontal.
+        C_Texture = { GetAtlasInfo = function(name)
+            return ({ TL = {}, TR = {}, BL = {}, BR = {}, LE = { tilesVertically = true },
+                      RE = { tilesVertically = true }, TE = { tilesHorizontally = true },
+                      BE = { tilesHorizontally = true } })[name]
+        end },
     })
     env.Carbonite.UI = {}
     env.Nx = wow.namespace({ db = { profile = { Skin = {}, Map = {} } } })
@@ -155,23 +161,85 @@ describe("faixa de ferramentas na base da janela (#362)", function()
         expect(band.TopEdge).toBe(base.TopEdge)
         expect(band.LeftEdge).toBe(base.LeftEdge)
         expect(band.disableSharpening).toBe(true)
-        -- A base: o canto esquerdo e a borda do topo, espelhados (mirrorLayout
-        -- vira as peças de baixo); o canto direito é o esquerdo virado.
+        -- A base: cada canto e a borda vêm da peça de cima do mesmo lado,
+        -- virados só na vertical, com os mesmos deslocamentos para baixo. Do
+        -- canto de cima à esquerda espelhado, a lateral direita quebrou no teste.
         expect(band.BottomLeftCorner.atlas).toBe("TL")
         expect(band.BottomLeftCorner.x).toBe(-8)
         expect(band.BottomLeftCorner.y).toBe(-16)
-        expect(band.BottomLeftCorner.mirrorLayout).toBe(true)
+        expect(band.BottomLeftCorner.flipV).toBe(true)
         expect(band.BottomLeftCorner.layer).toBe("OVERLAY")
-        expect(band.BottomRightCorner.atlas).toBe("TL")
-        expect(band.BottomRightCorner.x).toBe(8)
+        expect(band.BottomRightCorner.atlas).toBe("TR")
+        expect(band.BottomRightCorner.x).toBe(4)
         expect(band.BottomRightCorner.y).toBe(-16)
-        expect(band.BottomRightCorner.mirrorLayout).toBe(true)
+        expect(band.BottomRightCorner.flipV).toBe(true)
         expect(band.BottomEdge.atlas).toBe("TE")
-        expect(band.BottomEdge.mirrorLayout).toBe(true)
+        expect(band.BottomEdge.flipV).toBe(true)
         expect(band.BottomEdge.layer).toBe("OVERLAY")
+        -- O espelho do jogo viraria o canto direito também para o lado.
+        expect(band.BottomRightCorner.mirrorLayout).toBeNil()
+        expect(band.mirrorLayout).toBeNil()
+        expect(type(band.setupPieceVisualsFunction)).toBe("function")
         -- O layout do jogo não muda.
         expect(base.BottomLeftCorner.atlas).toBe("BL")
         expect(base.BottomEdge.atlas).toBe("BE")
+    end)
+
+    it("as peças da faixa são pintadas como no jogo: viradas antes do atlas, com o ladrilho do atlas (RN-10)", function()
+        local Nx = load("Blizzard", gamePieces())
+        local win = window(Nx)
+        win:UseGameFrame({ compact = true })
+        win:SetToolBarBottom(true)
+        win:ShowToolBar(true)
+        local band = win.GameFrame.nineSlice
+        local paint = band.setupPieceVisualsFunction
+
+        -- Peça falsa que guarda as chamadas, em ordem.
+        local function piece()
+            local calls, p = {}, {}
+            for _, k in ipairs({ "SetTexCoord", "SetHorizTile", "SetVertTile", "SetAtlas" }) do
+                p[k] = function(_, ...) calls[#calls + 1] = { k, ... } end
+            end
+            return p, calls
+        end
+
+        -- A borda de baixo: de cabeça para baixo antes do atlas, ladrilhada na horizontal.
+        local p, calls = piece()
+        paint(win.GameFrame, p, {}, band.BottomEdge)
+        expect(calls[1][1]).toBe("SetTexCoord")
+        expect(calls[1][2]).toBe(0)
+        expect(calls[1][3]).toBe(1)
+        expect(calls[1][4]).toBe(1)
+        expect(calls[1][5]).toBe(0)
+        expect(calls[2][1]).toBe("SetHorizTile")
+        expect(calls[2][2]).toBe(true)
+        expect(calls[3][1]).toBe("SetVertTile")
+        expect(calls[3][2]).toBe(false)
+        expect(calls[4][1]).toBe("SetAtlas")
+        expect(calls[4][2]).toBe("TE")
+        expect(calls[4][3]).toBe(true)
+
+        -- O canto de baixo à direita: só de cabeça para baixo, não de lado.
+        p, calls = piece()
+        paint(win.GameFrame, p, {}, band.BottomRightCorner)
+        expect(calls[1][2]).toBe(0)
+        expect(calls[1][3]).toBe(1)
+        expect(calls[1][4]).toBe(1)
+        expect(calls[4][2]).toBe("TR")
+
+        -- Uma peça do topo fica de pé; a lateral ladrilha na vertical.
+        p, calls = piece()
+        paint(win.GameFrame, p, {}, band.TopLeftCorner)
+        expect(calls[1][4]).toBe(0)
+        expect(calls[1][5]).toBe(1)
+        p, calls = piece()
+        paint(win.GameFrame, p, {}, band.RightEdge)
+        expect(calls[3][2]).toBe(true)
+
+        -- Atlas que o jogo não tem: fica sem atlas, como no NineSlice.lua.
+        p, calls = piece()
+        paint(win.GameFrame, p, {}, { atlas = "nenhum" })
+        expect(#calls).toBe(3)
     end)
 
     it("a base volta ao metal comum quando a faixa some ou sobe, e a faixa volta depois (RN-10)", function()
