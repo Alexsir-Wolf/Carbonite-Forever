@@ -114,7 +114,9 @@ local function fakeTooltip(env)
     }
     env.Carbonite.UI = env.Carbonite.UI or {}
     env.Carbonite.UI.Tooltip = {
-        Show = function(_, owner, anchor, lines) tip.owner, tip.anchor, tip.lines = owner, anchor, lines end,
+        Show = function(_, owner, anchor, lines, x)
+            tip.owner, tip.anchor, tip.lines, tip.x = owner, anchor, lines, x
+        end,
         Hide = frame.Hide,
         Get = function() return frame end,
     }
@@ -458,6 +460,23 @@ describe("radar: janela", function()
         W.List.Frm.over = true
         Radar:Tick()
         expect(tip.lines[1]).toBe("|cffc69b6dGrom|r")
+    end)
+
+    it("o pop-up fica à direita do ponteiro, e à esquerda na borda direita da tela", function()
+        local Radar, w, _, env = load()
+        local W = fakeWindow(Radar.Window)
+        local tip = fakeTooltip(env)
+        local cursorX = 300
+        env.UIParent = { GetEffectiveScale = function() return 2 end, GetWidth = function() return 1000 end }
+        env.GetCursorPosition = function() return cursorX * 2, 400 end
+        plate(Radar, w, 1, horde("Grom"))
+        W:OnHover(1)
+        expect(tip.anchor).toBe("ANCHOR_CURSOR_RIGHT")
+        expect(tip.x).toBe(W.TIP_GAP)
+        cursorX = 1000 - W.TIP_ROOM
+        W:OnHover(1)
+        expect(tip.anchor).toBe("ANCHOR_CURSOR_LEFT")
+        expect(tip.x).toBe(-W.TIP_GAP)
     end)
 
     it("o pop-up fica com o vigia de dicas do Carbonite", function()
