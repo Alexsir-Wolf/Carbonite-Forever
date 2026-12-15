@@ -28,10 +28,28 @@ function Tooltip:Get()
     return tt
 end
 
-function Tooltip:Show(owner, anchor, lines)
+-- The anchors beside the pointer take offsets; a client that refuses
+-- them gets the plain cursor anchor.
+local BESIDE_CURSOR = { ANCHOR_CURSOR_RIGHT = true, ANCHOR_CURSOR_LEFT = true }
+
+local function setOwner(tt, owner, anchor, x, y)
+    if BESIDE_CURSOR[anchor] then
+        local ok = pcall(tt.SetOwner, tt, owner, anchor, x or 0, y or 0)
+        if ok and (not tt.GetAnchorType or tt:GetAnchorType() == anchor) then return end
+        anchor, x, y = "ANCHOR_CURSOR", nil, nil
+    end
+    if x or y then
+        tt:SetOwner(owner, anchor, x or 0, y or 0)
+    else
+        tt:SetOwner(owner, anchor)
+    end
+end
+
+--- x and y offset the anchor (ignored by ANCHOR_CURSOR).
+function Tooltip:Show(owner, anchor, lines, x, y)
     local tt = self:Get()
     tt:ClearLines()
-    tt:SetOwner(owner or UIParent, anchor or "ANCHOR_RIGHT")
+    setOwner(tt, owner or UIParent, anchor or "ANCHOR_RIGHT", x, y)
     if type(lines) == "string" then
         tt:SetText(lines)
     elseif type(lines) == "table" then

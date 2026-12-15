@@ -52,3 +52,56 @@ describe("dica do Carbonite: uma caixa só", function()
         expect(src:find("Nx.TooltipText = _G.NxTooltipText or CreateFrame(", 1, true) ~= nil).toBe(true)
     end)
 end)
+
+describe("dica do Carbonite ao lado do ponteiro (#352)", function()
+    -- Caixa falsa: guarda o SetOwner e responde a âncora que aceitou.
+    local function fakeTip(refuse)
+        local tip = { calls = {} }
+        function tip:ClearLines() end
+        function tip:SetText() end
+        function tip:AddLine() end
+        function tip:Show() self.shown = true end
+        function tip:SetOwner(owner, anchor, ...)
+            if refuse == "error" and anchor == "ANCHOR_CURSOR_RIGHT" then error("anchor") end
+            self.calls[#self.calls + 1] = { owner = owner, anchor = anchor, n = select("#", ...), x = (...) }
+            self.anchor = (refuse == "ignore" and anchor == "ANCHOR_CURSOR_RIGHT") and "ANCHOR_NONE" or anchor
+        end
+        function tip:GetAnchorType() return self.anchor end
+        return tip
+    end
+
+    local function load(tip)
+        local env = wow.env()
+        env.Carbonite.UI = {}
+        env.Nx = { TooltipText = tip }
+        loader.run(env, "Carbonite/UI/Tooltip.lua")
+        return env.Carbonite.UI.Tooltip
+    end
+
+    it("à direita do ponteiro, com o deslocamento", function()
+        local tip = fakeTip()
+        load(tip):Show("dono", "ANCHOR_CURSOR_RIGHT", { "Grom" }, 24, 0)
+        local last = tip.calls[#tip.calls]
+        expect(last.anchor).toBe("ANCHOR_CURSOR_RIGHT")
+        expect(last.x).toBe(24)
+        expect(tip.shown).toBe(true)
+    end)
+
+    it("cliente que recusa a âncora volta para ANCHOR_CURSOR", function()
+        for _, refuse in ipairs({ "error", "ignore" }) do
+            local tip = fakeTip(refuse)
+            load(tip):Show("dono", "ANCHOR_CURSOR_RIGHT", { "Grom" }, 24, 0)
+            local last = tip.calls[#tip.calls]
+            expect(last.anchor).toBe("ANCHOR_CURSOR")
+            expect(last.n).toBe(0)
+        end
+    end)
+
+    it("as âncoras de sempre seguem sem deslocamento", function()
+        local tip = fakeTip()
+        load(tip):Show("dono", "ANCHOR_RIGHT", { "Grom" })
+        local last = tip.calls[#tip.calls]
+        expect(last.anchor).toBe("ANCHOR_RIGHT")
+        expect(last.n).toBe(0)
+    end)
+end)
