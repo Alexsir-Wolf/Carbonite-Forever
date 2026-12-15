@@ -501,43 +501,68 @@ describe("radar: janela", function()
         expect(cleared).toBe(true)
     end)
 
-    it("a lista ganha tamanho também em combate, quando a janela nasce no primeiro aviso", function()
+    -- Window:Create num mundo falso: guarda o que a janela e a lista receberam.
+    local function created()
         local Radar, _, _, env = load()
         local function stub() return setmetatable({}, { __index = function() return function() end end }) end
+        local got = { roles = {} }
         local list = { Frm = { CreateFontString = function() return stub() end } }
         function list.ColumnAdd() end
         function list.SetHoverFunc() end
-        function list.SetModernRows() end
-        local marked
-        local win = { Frm = stub() }
+        function list.SetModernRows() got.modernRows = true end
+        local win = { Frm = stub(), TitleFStr = { {} }, TopH = 21, HeaderRule = false }
         function win.CreateButtons() end
-        function win.UseGameFrame() end
-        function win.InitLayoutData() end
+        function win.UseGameFrame() got.gameFrame = true end
+        function win.SetBGAlpha(_, min, max) got.bgAlpha = { min, max } end
+        function win.StyleTitleBar() got.styled = true end
+        function win.InitLayoutData(_, _, _, _, w, h) got.size = { w, h } end
         function win.Show() end
-        function win.Attach(_, frm) marked = frm == list.Frm and list.SizeInCombat end
-        env.Nx.Window = { Create = function() return win end }
-        env.Nx.List = { Create = function() return list end, SetCreateFont = function() end }
+        function win.Attach(_, frm) got.sized = frm == list.Frm and list.SizeInCombat end
+        env.Nx.Window = { Create = function(_, ...) got.create = { ... }; return win end }
+        env.Nx.List = { Create = function() return list end,
+                        SetCreateFont = function(_, font) got.listFont = font end }
         env.Carbonite.UI = env.Carbonite.UI or {}
-        env.Carbonite.UI.Font = { SetRole = function() end }
-        env.Carbonite.UI.Skin = { PaintText = function() end }
+        env.Carbonite.UI.Font = { SetRole = function(_, fs, role) got.roles[fs] = role end }
+        env.Carbonite.UI.Skin = {
+            PaintText = function() end,
+            AddHeaderRule = function(_, frame, y) got.rule = { frame, y }; return "rule" end,
+        }
         Radar.Window:Create()
+        return Radar, win, list, got
+    end
+
+    it("a lista ganha tamanho também em combate, quando a janela nasce no primeiro aviso", function()
+        local Radar, _, list, got = created()
         expect(Radar.Window.List).toBe(list)
-        expect(marked).toBe(true)
+        expect(got.sized).toBe(true)
     end)
 
-    it("o tamanho mínimo cobre os cantos da moldura para ela não quebrar", function()
-        local Radar = load()
-        local function piece(w, h) return { GetSize = function() return w, h end } end
-        local win = { GameFrameOn = true, GameFrame = {
-            GetScale = function() return 1 end,
-            TopLeftCorner = piece(60, 70), TopRightCorner = piece(62, 70), BottomLeftCorner = piece(30, 41),
-        } }
-        local minW, minH = Radar.Window:FrameMin(win)
-        expect(minW).toBe(122)
-        expect(minH).toBe(111)
-        local plainW, plainH = Radar.Window:FrameMin({ GameFrameOn = false })
-        expect(plainW).toBe(Radar.Window.MIN_W)
-        expect(plainH).toBe(Radar.Window.MIN_H)
+    it("translúcida como o Monitor de missões: sem borda e sem moldura do jogo (CA-16)", function()
+        local Radar, win, _, got = created()
+        -- Sem borda (borderType false): o fundo é o painel do tema, panelBg.
+        expect(got.create[1]).toBe("NxRadarList")
+        expect(got.create[5]).toBe(1)
+        expect(got.create[6]).toBe(false)
+        expect(got.gameFrame).toBeNil()
+        -- Do transparente à cor do painel com o esmaecer, como o monitor.
+        expect(got.bgAlpha[1]).toBe(0)
+        expect(got.bgAlpha[2]).toBe(1)
+        -- Continua redimensionável, no tamanho padrão.
+        expect(win.Sizeable).toBe(true)
+        expect(got.size[1]).toBe(Radar.Window.WIDTH)
+        expect(got.size[2]).toBe(Radar.Window.HEIGHT)
+    end)
+
+    it("cabeçalho do monitor: título no papel title e a linha dourada sob ele (CA-16)", function()
+        local _, win, _, got = created()
+        expect(got.roles[win.TitleFStr[1]]).toBe("title")
+        expect(got.styled).toBe(true)
+        expect(got.rule[1]).toBe(win.Frm)
+        expect(got.rule[2]).toBe(-win.TopH)
+        expect(win.HeaderRule).toBe("rule")
+        -- Linhas modernas e a fonte de lista em qualquer tema.
+        expect(got.modernRows).toBe(true)
+        expect(got.listFont).toBe("Role.list")
     end)
 
     it("com as placas dos inimigos desligadas, a lista vazia explica o alcance", function()
