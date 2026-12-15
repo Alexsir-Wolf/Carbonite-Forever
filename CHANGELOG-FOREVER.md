@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Progresso das missões no chat do grupo:** em grupo, o Carbonite mandava avisos de missões para o chat a todo momento e, ao mudar de zona, o progresso de quase todas as missões de uma vez. O diário de missões muda de ordem ao mudar de zona, e o Carbonite comparava cada objetivo com o de outra missão. Agora ele confere a missão e só avisa quando você conclui um objetivo (ou a cada tantos itens, se você escolher em "Anunciar após número de mudanças"). A opção desses avisos, "Anunciar Mudanças de Missões", passa a vir desligada. A opção "Compartilhar Progresso de Missões" não escreve no chat: só troca dados com quem também usa o Carbonite.
+
 ## v1.6.0
 
 ### Melhorias
