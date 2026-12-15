@@ -111,7 +111,6 @@ L["Grow Conflict Bars"] = true
 L["Zoom In"] = true
 L["Zoom Out"] = true
 L["Guide"] = true
-L["Combat"] = true
 L["Toggle Instance Map"] = true
 L["Find Note"] = true
 L["Paste Link"] = true

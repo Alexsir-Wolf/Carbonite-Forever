@@ -4457,11 +4457,6 @@ Nx.Button.TypeData = {
         Up = "But",
         Dn = "ButChk",
     },
-    ["MapCombat"] = {
-        Up = "$Ability_DualWield",
-        SizeUp = 22,
-        SizeDn = 22,
-    },
     ["MapEvents"] = {
         Up = "$INV_Misc_Note_03",
         SizeUp = 22,
@@ -4633,7 +4628,8 @@ Nx.Button.ClientAtlases.TxtGreyB = { FileUp = PANEL_UP, FileDn = PANEL_UP, UV = 
 -- Map tool bar (#248): pictures that say what the button does, instead of
 -- spell icons (charges +/-, question mark, dual wield, note). The first
 -- look this client has wins; the skin's spell icon stays otherwise.
--- Magnifying glass, combat swords and clock are used by Forever addons.
+-- Magnifying glass and clock are used by Forever addons. The Combat button
+-- left the bar (#356): its handler never existed.
 Nx.Button.ClientAtlases.MapZIn = {
     { AtlasUp = "common-icon-zoomin", AtlasDn = "common-icon-zoomin", Untinted = true },
     { AtlasUp = "UI-HUD-Minimap-Zoom-In", AtlasDn = "UI-HUD-Minimap-Zoom-In-Down", Untinted = true },
@@ -4648,9 +4644,6 @@ Nx.Button.ClientAtlases.MapZOut = {
 }
 Nx.Button.ClientAtlases.MapGuide = {
     AtlasUp = "common-search-magnifyingglass", AtlasDn = "common-search-magnifyingglass", Untinted = true,
-}
-Nx.Button.ClientAtlases.MapCombat = {
-    AtlasUp = "UI-HUD-UnitFrame-Player-CombatIcon", AtlasDn = "UI-HUD-UnitFrame-Player-CombatIcon", Untinted = true,
 }
 Nx.Button.ClientAtlases.MapEvents = {
     AtlasUp = "worldquest-icon-clock", AtlasDn = "worldquest-icon-clock", Untinted = true,

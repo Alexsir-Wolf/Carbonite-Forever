@@ -5,7 +5,6 @@ L["Note Options"] = true
 L["Show Notes On Map"] = true
 L["Shows your notes on the carbonite map"] = true
 L["Show Notes"] = true
-L["-Notes-"] = true
 L["Add Note"] = true
 L["Notes Module"] = true
 L["Toggle Notes"] = true
