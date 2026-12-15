@@ -68,8 +68,9 @@ function Nx:UIInit()
     -- Create a dedicated tooltip frame for Carbonite UI text/item tooltips.
     -- Using a separate frame (instead of GameTooltip) prevents Carbonite from
     -- tainting GameTooltip's width, which would break Blizzard's own tooltip
-    -- and loot-money layout code.
-    Nx.TooltipText = CreateFrame("GameTooltip", "NxTooltipText", UIParent, "GameTooltipTemplate")
+    -- and loot-money layout code. One frame of that name only: a second
+    -- one (Carbonite.UI.Tooltip made it) came up as an empty box (#352).
+    Nx.TooltipText = _G.NxTooltipText or CreateFrame("GameTooltip", "NxTooltipText", UIParent, "GameTooltipTemplate")
     Nx.TooltipText:SetOwner(UIParent, "ANCHOR_NONE")
 
     -- Initialize UI subsystems in order
@@ -4471,6 +4472,12 @@ Nx.Button.TypeData = {
         SizeUp = 22,
         SizeDn = 22,
     },
+    -- Enemy radar (#352): the red crosshair of Hunter's Mark, in every client.
+    ["MapRadar"] = {
+        Up = "$Ability_Hunter_SniperShot",
+        SizeUp = 22,
+        SizeDn = 22,
+    },
     -- Drawn by the tool bar: its slot, a "3D" caption and the checked glow.
     ["Map3D"] = {
         Bool = true,
@@ -6958,7 +6965,11 @@ function Nx.List:Resize (width, height)
     width = max (self.MinW, width)
     height = max (self.MinH, height)
 
-    if(not InCombatLockdown()) then
+    -- Lists are not sized in combat (an upstream taint fix). A list with
+    -- no secure frame opts in with SizeInCombat, as the radar's (#352):
+    -- built on the first alert in combat, it kept no size and showed no
+    -- name, and SetSize never tried again, taking the size for applied.
+    if not InCombatLockdown() or self.SizeInCombat then
         f:SetWidth (width)
         f:SetHeight (height)
     end
@@ -7508,7 +7519,11 @@ end
 
 function Nx.List:OnModernLeave()
     self:SetScript ("OnUpdate", nil)
-    self.NxInst.HoverTex:Hide()
+    local inst = self.NxInst
+    if inst.HoverTex then
+        inst.HoverTex:Hide()
+    end
+    inst:SetHoverLine (nil)
 end
 
 function Nx.List:OnModernHover()
@@ -7521,13 +7536,41 @@ function Nx.List:OnModernHover()
         y = self:GetHeight() - y - inst.HdrH
         local row = floor (y / inst:GetLineH())
         if y >= 0 and row < inst.Vis and inst.Top + row <= inst.Num then
-            inst:PlaceRowBand (t, row)
-            t:Show()
+            if t then
+                inst:PlaceRowBand (t, row)
+                t:Show()
+            end
+            inst:SetHoverLine (inst.Top + row)
             return
         end
     end
 
-    t:Hide()
+    if t then
+        t:Hide()
+    end
+    inst:SetHoverLine (nil)
+end
+
+-- The line under the mouse, for a list that shows its own tooltip (#352):
+-- SetHoverFunc (user, func) calls func (user, line) once per change, with
+-- nil when the mouse leaves the lines. It shares the mouse tracking of the
+-- modern rows, so it works with them or without.
+function Nx.List:SetHoverFunc (user, func)
+    self.HoverUser = user
+    self.HoverFunc = func
+    local f = self.Frm
+    f:SetScript ("OnEnter", self.OnModernEnter)
+    f:SetScript ("OnLeave", self.OnModernLeave)
+end
+
+function Nx.List:SetHoverLine (line)
+    if self.HoverLine == line then
+        return
+    end
+    self.HoverLine = line
+    if self.HoverFunc then
+        self.HoverFunc (self.HoverUser, line)
+    end
 end
 
 ---------------------------------------------------------------------------------------

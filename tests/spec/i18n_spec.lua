@@ -161,6 +161,7 @@ for _, key in ipairs({
     " LR %f, %f", " BT %f, %f", "%s#%d %s ID%s (%s) show%d l%d x%d y%d", "!BUT %s", "XOff", "YOff",
     "PXOff", "PYOff", "ZWOff", "ZHOff", "LOOT_OPENED %s (%s %s)",
     " begins? in (%d+) ", "(%d+) minutes? until the battle",
+    "PvP", "Radar (%d)",
 }) do SAME[key] = true end
 
 -- Blocks of dead code, from the line matching the first pattern to the line matching the

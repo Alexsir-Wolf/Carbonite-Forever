@@ -197,6 +197,6 @@ describe("barra de ferramentas do mapa", function()
         local src = loader.read("Carbonite/Modules/Map/MapToolBar.lua")
         local ids = {}
         for id in src:gmatch('%{ "(Map%w+)",%s+"') do ids[#ids + 1] = id end
-        expect(table.concat(ids, ",")).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapCombat,MapEvents")
+        expect(table.concat(ids, ",")).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapCombat,MapEvents,MapRadar")
     end)
 end)

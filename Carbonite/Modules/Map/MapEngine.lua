@@ -2393,6 +2393,14 @@ function Nx.Map:OnButToggleEvent (but)
     Nx.UEvents.List:Open()
 end
 
+-- Enemy radar window (Modules/Radar/RadarWindow.lua, #352).
+function Nx.Map:OnButToggleRadar (but)
+    local radar = Carbonite.Modules.Radar
+    if radar and radar.Window then
+        radar.Window:ToggleShow()
+    end
+end
+
 --------
 -- Init static map frames
 
@@ -3197,6 +3205,45 @@ function Nx.Map:MinimapCoveredByWindow()
         end
     end
     return false
+end
+
+---
+-- The live minimap sits at the tool bar's level or one strata above the
+-- map window (blips tracked, #214, or docked), so over the map's corner it
+-- took the clicks of the tool bar under it: the radar button answered only
+-- on its bottom edge (#352). While the two overlap, the tools go to the
+-- minimap's strata, above it and its layers (up to its level + 3);
+-- otherwise they go back to the map's strata.
+--
+function Nx.Map:KeepToolBarAboveMinimap()
+    local bar, win = self.ToolBar, self.Win
+    if not (bar and win) then return end
+    local f = self.ToolBarInStrip and win:GetToolBar() or bar.Frm
+    local host = self.ToolBarInStrip and win.Frm or self.Frm
+    if not (f and host) then return end
+    local strata = host:GetFrameStrata()
+    local mm = self.MMOwn and self.MMFrm
+    local over = false
+    if mm and mm:IsVisible() then
+        local l, b, r, t = screenRect(mm)
+        local fl, fb, fr, ft = screenRect(f)
+        over = l and fl and fl < r and fr > l and fb < t and ft > b and true or false
+    end
+    if over then
+        strata = mm:GetFrameStrata()
+    end
+    if f:GetFrameStrata() ~= strata then
+        f:SetFrameStrata(strata)
+    end
+    if over then
+        local level = mm:GetFrameLevel() + 5
+        if self.ToolBarInStrip then
+            f:SetFrameLevel(level)
+            level = level + 1
+        end
+        bar:SetLevels(level)
+    end
+    return over
 end
 
 -- UIParent ownership keeps the minimap outside the movable map hierarchy.
@@ -8392,6 +8439,7 @@ function Nx.Map:Update (elapsed)
     self.LocTipFrm:SetFrameLevel (self.Level + 2)
 
     self:RaiseGameFrame (self.Level + 3)
+    self:KeepToolBarAboveMinimap()
 
     -- Hide leftovers
 

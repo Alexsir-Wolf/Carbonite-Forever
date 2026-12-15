@@ -33,6 +33,11 @@ describe("ícones da barra do mapa", function()
         expect(t.MapZOut.Dn).toBe("Interface\\Minimap\\UI-Minimap-ZoomOutButton-Down")
     end)
 
+    it("o radar usa a mira da Marca do Caçador, que todo cliente tem", function()
+        expect(types({}).MapRadar.Up).toBe("$Ability_Hunter_SniperShot")
+        expect(types({ ["worldquest-icon-clock"] = true }).MapRadar.AtlasUp).toBeNil()
+    end)
+
     it("sem os atlas, Guia, Combate e Eventos ficam com o ícone de antes", function()
         local t = types({})
         expect(t.MapGuide.AtlasUp).toBeNil()
@@ -53,7 +58,8 @@ describe("uma definição só da barra", function()
         }
         local handlers = {}
         for _, name in ipairs({ "OnButToggle3D", "OnButZoomIn", "OnButZoomOut",
-                                "OnButToggleGuide", "OnButToggleCombat", "OnButToggleEvent" }) do
+                                "OnButToggleGuide", "OnButToggleCombat", "OnButToggleEvent",
+                                "OnButToggleRadar" }) do
             handlers[name] = function() return name end
         end
         env.Nx = { BarData = barData, Map = handlers }
@@ -70,7 +76,7 @@ describe("uma definição só da barra", function()
     it("os botões padrão, com o 3D, em ordem e com dica", function()
         local T, Nx = load(nil)
         T:RegisterDefaults(true)
-        expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapCombat,MapEvents")
+        expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapCombat,MapEvents,MapRadar")
         for _, b in ipairs(Nx.BarData) do
             expect(type(b[2])).toBe("string")
             expect(type(b[3])).toBe("function")
@@ -81,14 +87,31 @@ describe("uma definição só da barra", function()
         local T, Nx, subs = load(nil)
         T:RegisterDefaults(true)
         subs.CARBONITE_LOADED()
-        expect(#Nx.BarData).toBe(6)
+        expect(#Nx.BarData).toBe(7)
     end)
 
     it("não apaga os botões de addons que já estavam na barra", function()
         local adopted = { "NxAddonBut_Questie", "Questie", function() end, false }
         local T, Nx = load({ adopted })
         T:RegisterDefaults(true)
-        expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapCombat,MapEvents,NxAddonBut_Questie")
+        expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapCombat,MapEvents,MapRadar,NxAddonBut_Questie")
+    end)
+
+    it("o botão do radar abre e fecha a janela do radar (#352)", function()
+        local src = loader.read("Carbonite/Modules/Map/MapEngine.lua")
+        local first = assert(src:find("function Nx.Map:OnButToggleRadar", 1, true))
+        local last = src:find("\nend", first, true)
+        local chunk = assert(loadstring(src:sub(first, last + 4)))
+        local window = { ToggleShow = function(self) self.toggled = (self.toggled or 0) + 1 end }
+        local env = { Nx = { Map = {} }, Carbonite = { Modules = { Radar = { Window = window } } } }
+        setfenv(chunk, env)
+        chunk()
+        env.Nx.Map:OnButToggleRadar()
+        expect(window.toggled).toBe(1)
+        -- sem o radar, o clique não faz nada (e não dá erro)
+        env.Carbonite.Modules.Radar = nil
+        env.Nx.Map:OnButToggleRadar()
+        expect(window.toggled).toBe(1)
     end)
 
     it("o mapa não tem mais a própria lista de botões", function()
