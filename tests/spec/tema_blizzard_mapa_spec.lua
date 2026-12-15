@@ -232,6 +232,23 @@ describe("ferramentas do mapa na faixa (R9, antiga #204)", function()
         expect(m.ButAutoScaleOn.Frm.shown).toBe(false)
     end)
 
+    it("no minimapa, os ícones têm o tamanho dos botões do título, dentro da faixa da base (RN-10 do #362)", function()
+        local Nx, Skin = load()
+        local m = map(Nx, false)
+        m:SyncGameFrame()
+        local _, compact = Skin:GetGameFrame("compact")
+        expect(m.Win.ToolBar.height).toBe(compact.band)
+        for _, tool in ipairs(m.ToolBar.Tools) do
+            expect(tool.But.size[1]).toBe(compact.butSize)
+        end
+        -- No mapa grande, a faixa do topo mantém o tamanho de sempre.
+        m.Win.LayoutMode = "Max"
+        m:SyncGameFrame()
+        for _, tool in ipairs(m.ToolBar.Tools) do
+            expect(tool.But.size[1]).toBe(Nx.Window.ToolIconSize)
+        end
+    end)
+
     it("barra desligada nas opções: sem faixa no mapa grande", function()
         local Nx = load()
         Nx.db.profile.Map.ShowToolBar = false

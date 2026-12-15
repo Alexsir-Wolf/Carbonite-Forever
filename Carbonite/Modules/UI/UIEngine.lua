@@ -1934,6 +1934,7 @@ Nx.Window.ToolBarHidden = false       -- tool strip hidden (ShowToolBar)
 Nx.Window.ToolBarBottom = false       -- tool strip at the bottom (SetToolBarBottom)
 Nx.Window.ToolBarBottomH = 26         -- its height without the game's frame
 Nx.Window.FootBar = false             -- strip behind it (PlaceFootBar)
+Nx.Window.FootBandOn = false          -- the game frame's bottom is a band (ApplyFootBand)
 
 -- Title band buttons, right to left, each in its own slot of the same size.
 Nx.Window.TitleButtonOrder = { "ButClose", "ButMaxer", "ButMiner", "ButLock" }
@@ -1972,6 +1973,40 @@ function Nx.Window:UseDefaultGameFrame()
     if Carbonite.UI.Skin:GetGameFrame (self.GameFrameVariant or nil) then
         self:ApplyGameFrame()
     end
+end
+
+-- The bottom of the game's frame as the title band's twin (#362, asked in the
+-- test with a picture of the title band): the layout with its bottom pieces
+-- drawn from the top ones, upside down. mirrorLayout flips a bottom piece
+-- (NineSlice.lua), the bottom right corner both ways: it comes from the top
+-- left one. Built once per layout.
+local footBandLayouts = {}
+
+local function getFootBandLayout (name)
+
+    local layout = footBandLayouts[name]
+    if layout then
+        return layout
+    end
+    local layouts = _G.NineSliceLayouts
+    local base = layouts and layouts[name]
+    local corner = base and base.TopLeftCorner
+    local edge = base and base.TopEdge
+    if not (corner and corner.atlas and edge and edge.atlas) then
+        return nil
+    end
+    layout = {}
+    for key, piece in pairs (base) do
+        layout[key] = piece
+    end
+    local y = corner.y and -corner.y
+    layout.BottomLeftCorner = { layer = corner.layer, subLevel = corner.subLevel, atlas = corner.atlas,
+                                x = corner.x, y = y, mirrorLayout = true }
+    layout.BottomRightCorner = { layer = corner.layer, subLevel = corner.subLevel, atlas = corner.atlas,
+                                 x = corner.x and -corner.x, y = y, mirrorLayout = true }
+    layout.BottomEdge = { layer = edge.layer, subLevel = edge.subLevel, atlas = edge.atlas, mirrorLayout = true }
+    footBandLayouts[name] = layout
+    return layout
 end
 
 function Nx.Window:ApplyGameFrame()
@@ -2061,6 +2096,37 @@ function Nx.Window:ApplyGameFrame()
         self:SetHeaderCounter (false)        -- Same text, new place
     end
     self:Adjust()
+    self:ApplyFootBand()
+end
+
+-- On the game's frame, the bottom is a band like the title's while the tool
+-- strip sits there (getFootBandLayout), and the plain metal otherwise.
+function Nx.Window:ApplyFootBand()
+
+    local gf = self.GameFrame
+    local util = _G.NineSliceUtil
+    if not (gf and self.GameFrameOn and util and util.ApplyLayout) then
+        return
+    end
+    local want = self:GetFootH() > 0
+    if self.FootBandOn == want then
+        return
+    end
+    local name = Carbonite.UI.Skin:GetGameFrame (self.GameFrameVariant or nil)
+    if not name then
+        return
+    end
+    -- Without the pieces the plain metal stays, and the band stays off.
+    local layout
+    if want then
+        layout = getFootBandLayout (name)
+    else
+        local layouts = _G.NineSliceLayouts
+        layout = layouts and layouts[name]
+    end
+    if layout and pcall (util.ApplyLayout, gf, layout) then
+        self.FootBandOn = want
+    end
 end
 
 -- Strip under the title for a window's action buttons (Back, Record, ...).
@@ -2087,6 +2153,7 @@ function Nx.Window:FitToolBarRoom()
     if self.GameFrameOn then
         self:StyleTitleBar()
         self:Adjust()
+        self:ApplyFootBand()
     else
         self:PlaceToolBar()
         if self.ToolBarBottom then
@@ -2103,12 +2170,17 @@ function Nx.Window:PlaceToolBar()
     end
     local spec = self.GameFrameOn and self.GameFrameSpec
     tb:ClearAllPoints()
-    if self.ToolBarBottom then
-        -- At the bottom (#362): as wide as the content, under it, inside the
-        -- border or the metal.
+    if self.ToolBarBottom and spec then
+        -- On the game's frame: in the band the bottom metal becomes
+        -- (ApplyFootBand), as tall as the title's, from metal to metal.
+        tb:SetPoint ("BOTTOMLEFT", self.Frm, "BOTTOMLEFT", self.BorderW, 0)
+        tb:SetPoint ("BOTTOMRIGHT", self.Frm, "BOTTOMRIGHT", -self.BorderW, 0)
+        tb:SetHeight (spec.band)
+    elseif self.ToolBarBottom then
+        -- At the bottom (#362): as wide as the content, under it, inside the border.
         tb:SetPoint ("BOTTOMLEFT", self.Frm, "BOTTOMLEFT", self.BorderW, self.BorderH)
         tb:SetPoint ("BOTTOMRIGHT", self.Frm, "BOTTOMRIGHT", -self.BorderW, self.BorderH)
-        tb:SetHeight (spec and spec.toolBarH or self.ToolBarBottomH)
+        tb:SetHeight (self.ToolBarBottomH)
     else
         local y = spec and -(spec.band + 2) or -self.BorderH
         tb:SetPoint ("TOPLEFT", self.Frm, "TOPLEFT", self.BorderW, y)
@@ -2153,7 +2225,7 @@ function Nx.Window:ArrangeToolBar (items)
     end
 
     local xr = 0
-    local size = self.ToolIconSize
+    local size = self:GetToolIconSize()
     for _, item in ipairs (items) do
         if item[2] == "toggle" then
             local but = item[1]
@@ -2167,6 +2239,17 @@ function Nx.Window:ArrangeToolBar (items)
         end
     end
     return x, xr
+end
+
+-- Toggle icons on the band at the bottom of the game's frame take the size of
+-- the title's buttons, to sit inside it as they do (#362).
+function Nx.Window:GetToolIconSize()
+
+    local spec = self.GameFrameOn and self.GameFrameSpec
+    if spec and self.ToolBarBottom and spec.butSize then
+        return spec.butSize
+    end
+    return self.ToolIconSize
 end
 
 -- Height a window with the game's frame keeps above its content.
@@ -2205,15 +2288,17 @@ function Nx.Window:SetToolBarBottom (on)
     end
 end
 
--- Room a shown tool strip at the bottom takes from the content: the strip and,
--- on the game's frame, the gap above it. 0 without one.
+-- Room a shown tool strip at the bottom takes from the content, past the
+-- bottom border. On the game's frame the band takes the metal's place: the
+-- content ends a gap above it, as it starts a gap under the title band.
+-- 0 without one.
 function Nx.Window:GetFootH()
 
     if not (self.ToolBarBottom and self.ToolBar and not self.ToolBarHidden) then
         return 0
     end
     local spec = self.GameFrameOn and self.GameFrameSpec
-    return spec and spec.toolBarH + spec.gap or self.ToolBarBottomH
+    return spec and spec.band + spec.gap - self.BorderH or self.ToolBarBottomH
 end
 
 -- Strip of the theme's title color behind the tools at the bottom (#362), the
@@ -2244,7 +2329,8 @@ function Nx.Window:PlaceFootBar()
     foot:ClearAllPoints()
     foot:SetPoint ("BOTTOMLEFT", self.Frm, "BOTTOMLEFT", l, b)
     foot:SetPoint ("BOTTOMRIGHT", self.Frm, "BOTTOMRIGHT", -r, b)
-    foot:SetHeight (self.BorderH - b + h)
+    -- On the game's frame, the title strip's twin: the band less the inset.
+    foot:SetHeight (game and game.band - b or self.BorderH - b + h)
     foot:Show()
 end
 

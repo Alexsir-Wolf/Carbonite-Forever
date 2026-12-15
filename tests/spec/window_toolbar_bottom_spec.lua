@@ -1,6 +1,7 @@
 -- Faixa de ferramentas na base da janela (#362): o minimapa leva as
 -- ferramentas do mapa para baixo do mapa, num fundo na cor da faixa do título
--- do tema. O conteúdo termina acima da faixa.
+-- do tema. O conteúdo termina acima da faixa. No quadro do jogo, a base vira
+-- uma faixa igual à do título, com as peças do topo viradas para baixo (RN-10).
 
 -- Frame, textura ou font string falsa: guarda o que recebeu e aceita qualquer método.
 local function fake(width, height)
@@ -43,12 +44,16 @@ local function button()
     return b
 end
 
-local function load(theme)
+-- `pieces`: as peças do layout do jogo; sem elas, o layout vem vazio.
+local function load(theme, pieces)
     local env = wow.lenientEnv({
         CreateFrame = function() return fake() end,
         GameFontNormal = {},
-        NineSliceUtil = { ApplyLayoutByName = function(frame, name) frame.layout = name end },
-        NineSliceLayouts = { ButtonFrameTemplateNoPortrait = {} },
+        NineSliceUtil = {
+            ApplyLayoutByName = function(frame, name) frame.layout = name end,
+            ApplyLayout = function(frame, layout) frame.nineSlice = layout end,
+        },
+        NineSliceLayouts = { ButtonFrameTemplateNoPortrait = pieces or {} },
     })
     env.Carbonite.UI = {}
     env.Nx = wow.namespace({ db = { profile = { Skin = {}, Map = {} } } })
@@ -94,8 +99,23 @@ local function fullHeight(win)
     return 383 - win.TitleH - win.BorderH * 2
 end
 
+-- As peças do ButtonFrameTemplateNoPortrait do jogo, com nomes curtos no lugar dos atlas.
+local function gamePieces()
+    return {
+        disableSharpening = true,
+        TopLeftCorner = { layer = "OVERLAY", atlas = "TL", x = -8, y = 16 },
+        TopRightCorner = { layer = "OVERLAY", atlas = "TR", x = 4, y = 16 },
+        BottomLeftCorner = { layer = "OVERLAY", atlas = "BL", x = -8, y = -3 },
+        BottomRightCorner = { layer = "OVERLAY", atlas = "BR", x = 4, y = -3 },
+        TopEdge = { layer = "OVERLAY", atlas = "TE" },
+        BottomEdge = { layer = "OVERLAY", atlas = "BE" },
+        LeftEdge = { layer = "OVERLAY", atlas = "LE" },
+        RightEdge = { layer = "OVERLAY", atlas = "RE" },
+    }
+end
+
 describe("faixa de ferramentas na base da janela (#362)", function()
-    it("no quadro compacto: a faixa fica na base, dentro do metal, e o conteúdo termina acima dela", function()
+    it("no quadro compacto: a faixa tem a altura da faixa do título, de metal a metal, e o conteúdo termina acima dela", function()
         local Nx, Skin = load()
         local win, content = window(Nx)
         win:UseGameFrame({ compact = true })
@@ -106,14 +126,105 @@ describe("faixa de ferramentas na base da janela (#362)", function()
         local tb = win.ToolBar
         expect(tb.points[1][1]).toBe("BOTTOMLEFT")
         expect(tb.points[1][4]).toBe(win.BorderW)
-        expect(tb.points[1][5]).toBe(win.BorderH)
+        expect(tb.points[1][5]).toBe(0)
         expect(tb.points[2][1]).toBe("BOTTOMRIGHT")
-        expect(tb.height).toBe(compact.toolBarH)
+        expect(tb.points[2][4]).toBe(-win.BorderW)
+        expect(tb.height).toBe(compact.band)
 
-        -- O título não ganha a altura da faixa; o conteúdo perde.
+        -- O título não ganha a altura da faixa; o conteúdo termina um gap acima
+        -- dela, como começa um gap abaixo da faixa do título.
         expect(win.TopH).toBe(compact.band + compact.gap)
-        expect(win:GetFootH()).toBe(compact.toolBarH + compact.gap)
-        expect(content.height).toBe(fullHeight(win) - compact.toolBarH - compact.gap)
+        expect(win.BorderH + win:GetFootH()).toBe(compact.band + compact.gap)
+        expect(content.height).toBe(fullHeight(win) - win:GetFootH())
+        expect(content.height).toBe(383 - 2 * (compact.band + compact.gap))
+    end)
+
+    it("no tema Blizzard, a base vira uma faixa igual à do título: as peças do topo viradas para baixo (RN-10)", function()
+        local base = gamePieces()
+        local Nx = load("Blizzard", base)
+        local win = window(Nx)
+        win:UseGameFrame({ compact = true })
+        win:SetToolBarBottom(true)
+        win:ShowToolBar(true)
+
+        local band = win.GameFrame.nineSlice
+        expect(win.FootBandOn).toBe(true)
+        -- O topo fica como está.
+        expect(band.TopLeftCorner).toBe(base.TopLeftCorner)
+        expect(band.TopRightCorner).toBe(base.TopRightCorner)
+        expect(band.TopEdge).toBe(base.TopEdge)
+        expect(band.LeftEdge).toBe(base.LeftEdge)
+        expect(band.disableSharpening).toBe(true)
+        -- A base: o canto esquerdo e a borda do topo, espelhados (mirrorLayout
+        -- vira as peças de baixo); o canto direito é o esquerdo virado.
+        expect(band.BottomLeftCorner.atlas).toBe("TL")
+        expect(band.BottomLeftCorner.x).toBe(-8)
+        expect(band.BottomLeftCorner.y).toBe(-16)
+        expect(band.BottomLeftCorner.mirrorLayout).toBe(true)
+        expect(band.BottomLeftCorner.layer).toBe("OVERLAY")
+        expect(band.BottomRightCorner.atlas).toBe("TL")
+        expect(band.BottomRightCorner.x).toBe(8)
+        expect(band.BottomRightCorner.y).toBe(-16)
+        expect(band.BottomRightCorner.mirrorLayout).toBe(true)
+        expect(band.BottomEdge.atlas).toBe("TE")
+        expect(band.BottomEdge.mirrorLayout).toBe(true)
+        expect(band.BottomEdge.layer).toBe("OVERLAY")
+        -- O layout do jogo não muda.
+        expect(base.BottomLeftCorner.atlas).toBe("BL")
+        expect(base.BottomEdge.atlas).toBe("BE")
+    end)
+
+    it("a base volta ao metal comum quando a faixa some ou sobe, e a faixa volta depois (RN-10)", function()
+        local base = gamePieces()
+        local Nx = load("Blizzard", base)
+        local win = window(Nx)
+        win:UseGameFrame({ compact = true })
+        win:SetToolBarBottom(true)
+        win:ShowToolBar(true)
+        local band = win.GameFrame.nineSlice
+
+        win:ShowToolBar(false)
+        expect(win.GameFrame.nineSlice).toBe(base)
+        expect(win.FootBandOn).toBe(false)
+        win:ShowToolBar(true)
+        expect(win.GameFrame.nineSlice).toBe(band)
+        win:SetToolBarBottom(false)
+        expect(win.GameFrame.nineSlice).toBe(base)
+        expect(win.FootBandOn).toBe(false)
+    end)
+
+    it("sem as peças do jogo, a faixa mantém a altura sobre o metal comum (RN-10)", function()
+        local Nx, Skin = load()
+        local win = window(Nx)
+        win:UseGameFrame({ compact = true })
+        local _, compact = Skin:GetGameFrame("compact")
+        win:SetToolBarBottom(true)
+        win:ShowToolBar(true)
+        expect(win.FootBandOn).toBe(false)
+        expect(rawget(win.GameFrame, "nineSlice")).toBeNil()
+        expect(win.ToolBar.height).toBe(compact.band)
+        expect(win.FootBar.shown).toBe(true)
+    end)
+
+    it("na faixa da base do quadro, os ícones têm o tamanho dos botões do título e ficam centrados (RN-10)", function()
+        local Nx, Skin = load()
+        local win = window(Nx)
+        win:UseGameFrame({ compact = true })
+        local _, compact = Skin:GetGameFrame("compact")
+        win:SetToolBarBottom(true)
+        win:ShowToolBar(true)
+        local a, b = button(), button()
+        win:ArrangeToolBar({ { a, "toggle" }, { b, "toggle" } })
+        expect(a.size[1]).toBe(compact.butSize)
+        expect(a.size[2]).toBe(compact.butSize)
+        expect(b.size[1]).toBe(compact.butSize)
+        expect(a.Frm.points[1][1]).toBe("RIGHT")
+        expect(a.Frm.points[1][2]).toBe(win.ToolBar)
+        expect(a.Frm.points[1][5]).toBe(0)
+        -- Na faixa do topo, o tamanho de sempre.
+        win:SetToolBarBottom(false)
+        win:ArrangeToolBar({ { a, "toggle" } })
+        expect(a.size[1]).toBe(Nx.Window.ToolIconSize)
     end)
 
     it("o fundo da faixa tem a cor da faixa do título e vai da borda até o conteúdo", function()
@@ -132,7 +243,8 @@ describe("faixa de ferramentas na base da janela (#362)", function()
         local bottom = compact.backdrop.insets.bottom
         expect(foot.points[1][1]).toBe("BOTTOMLEFT")
         expect(foot.points[1][5]).toBe(bottom)
-        expect(foot.height).toBe(win.BorderH - bottom + win:GetFootH())
+        -- A gêmea da faixa do título: a altura da faixa menos o recuo.
+        expect(foot.height).toBe(compact.band - bottom)
     end)
 
     it("o fundo esmaece com a borda, como a faixa do título", function()
