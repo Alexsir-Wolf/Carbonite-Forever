@@ -241,6 +241,8 @@ function Travel:CaptureTaxi()
     self.TaxiNameStart = false
 
     local taxiT = Nx.db.char.Travel.Taxi["Taxi"]
+    local dataNames = self:TaxiDataNames()
+    local places, placesMap
 
     -- Iterate through all taxi nodes on the current map
     for n = 1, NumTaxiNodes() do
@@ -248,10 +250,21 @@ function Travel:CaptureTaxi()
         local locStatus = TaxiNodeGetType(n)
 
         -- Record whether node is reachable or not
-        if locStatus == "CURRENT" or locStatus == "REACHABLE" then
-            taxiT[locName] = true
-        else
-            taxiT[locName] = false
+        local usable = locStatus == "CURRENT" or locStatus == "REACHABLE"
+        taxiT[locName] = usable
+
+        -- The route asks by the data's name (FindClosest): a name the locale
+        -- does not translate is also recorded under the name of the data's
+        -- flight master at the node's place (#371)
+        if not dataNames[locName] then
+            if places == nil then
+                local ok, p, m = pcall(self.TaxiSlotPlaces, self)
+                places, placesMap = ok and p or false, m
+            end
+            local ok, node = pcall(self.TaxiDataNodeAt, self, n, places, placesMap)
+            if ok and node then
+                taxiT[node.LocName] = usable
+            end
         end
 
         -- Track the starting node (player's current location)
@@ -264,6 +277,151 @@ function Travel:CaptureTaxi()
             end
         end
     end
+end
+
+---------------------------------------------------------------------------------------
+-- Taxi Node Places (#371)
+---------------------------------------------------------------------------------------
+-- Flight nodes are found by name, and the game names them in the client's
+-- language: a name the locale does not translate (the Forever nodes in pt-BR)
+-- was never found. The node's place on the flight map finds it in any language.
+
+-- Levels a node's map is walked up to reach one Carbonite places.
+local TAXI_MAP_DEPTH = 4
+-- Farthest a flight master of the data may be from a node: 40 world units,
+-- about 180 yards. Flight masters are much farther apart than that.
+local TAXI_NODE_RANGE = 40
+
+--- Names the data gives the player's flight masters, as a set
+-- @return Table name -> true
+function Travel:TaxiDataNames()
+    local names = {}
+    for _, list in pairs(self.Travel or {}) do
+        for _, node in ipairs(list) do
+            if node.LocName then
+                names[node.LocName] = true
+            end
+        end
+    end
+    return names
+end
+
+--- Places of the flight map's nodes, by slot
+-- @return Table slot -> { x, y } (0..1 on the flight map) and the flight map's
+--         uiMapID, or nil when the client gives none
+function Travel:TaxiSlotPlaces()
+    local mapId = GetTaxiMapID and GetTaxiMapID()
+    if not (C_TaxiMap and C_TaxiMap.GetAllTaxiNodes and mapId) then
+        return nil
+    end
+    local ok, nodes = pcall(C_TaxiMap.GetAllTaxiNodes, mapId)
+    if not ok or type(nodes) ~= "table" then
+        return nil
+    end
+    local places = {}
+    for _, info in ipairs(nodes) do
+        local pos = info.position
+        if info.slotIndex and type(pos) == "table" and pos.GetXY then
+            local x, y = pos:GetXY()
+            if x and y then
+                places[info.slotIndex] = { x, y }
+            end
+        end
+    end
+    return places, mapId
+end
+
+--- Carbonite world point of a point on the flight map
+-- The flight map is usually a continent: the point goes to the map under it
+-- (its parents when Carbonite does not place it) through the client's world
+-- position, as the data's flight masters are placed on their zones.
+-- @param mapId  uiMapID of the flight map
+-- @param x      0..1 on it
+-- @param y      0..1 on it
+-- @return World x, y and the map placed on, or nil
+function Travel:TaxiMapToWorld(mapId, x, y)
+    local coords = Carbonite.Modules.Map and Carbonite.Modules.Map.Coords
+    if not (coords and C_Map and CreateVector2D) then
+        return nil
+    end
+
+    local placeId = mapId
+    local ok, info = pcall(C_Map.GetMapInfoAtPosition, mapId, x, y)
+    if ok and type(info) == "table" and info.mapID then
+        placeId = info.mapID
+    end
+    for _ = 1, TAXI_MAP_DEPTH do
+        if not placeId or coords:HasMap(placeId) then
+            break
+        end
+        local okParent, parent = pcall(C_Map.GetMapInfo, placeId)
+        placeId = okParent and type(parent) == "table" and parent.parentMapID or nil
+    end
+    if not (placeId and coords:HasMap(placeId)) then
+        return nil
+    end
+
+    local px, py = x, y
+    if placeId ~= mapId then
+        local okWorld, instance, world = pcall(C_Map.GetWorldPosFromMapPos, mapId, CreateVector2D(x, y))
+        if not (okWorld and instance and world) then
+            return nil
+        end
+        local okPlace, _, pos = pcall(C_Map.GetMapPosFromWorldPos, instance, world, placeId)
+        if not (okPlace and pos) then
+            return nil
+        end
+        px, py = pos:GetXY()
+        if not (px and py) then
+            return nil
+        end
+    end
+
+    local wx, wy = Nx.Map:GetWorldPos(placeId, px * 100, py * 100)
+    return wx, wy, placeId
+end
+
+--- Carbonite world point of a taxi slot, by its place on the flight map
+-- @param slot    Taxi node index
+-- @param places  TaxiSlotPlaces result, for many slots at once (optional)
+-- @param mapId   Flight map of those places
+-- @return World x, y and the map placed on, or nil
+function Travel:TaxiSlotWorldPos(slot, places, mapId)
+    if not places then
+        places, mapId = self:TaxiSlotPlaces()
+    end
+    local place = places and places[slot]
+    if place then
+        return self:TaxiMapToWorld(mapId, place[1], place[2])
+    end
+end
+
+--- Flight master of the data at a taxi slot's place on the flight map
+-- @param places  TaxiSlotPlaces result (false or nil: none)
+-- @return The travel node, or nil
+function Travel:TaxiDataNodeAt(slot, places, mapId)
+    if not places then
+        return nil
+    end
+    local wx, wy, placeId = self:TaxiSlotWorldPos(slot, places, mapId)
+    return wx and self:TaxiNodeNear(placeId, wx, wy) or nil
+end
+
+--- Flight master of the data nearest a world point, on the map's continent
+-- @return The travel node (LocName, MapId, WX, WY), or nil when none is in range
+function Travel:TaxiNodeNear(mapId, wx, wy)
+    local cont = Nx.Map:IdToContZone(mapId)
+    local list = self.Travel and self.Travel[cont]
+    local best, bestDist = nil, TAXI_NODE_RANGE ^ 2
+    for _, node in ipairs(list or {}) do
+        if node.WX and node.WY then
+            local dist = (node.WX - wx) ^ 2 + (node.WY - wy) ^ 2
+            if dist <= bestDist then
+                best, bestDist = node, dist
+            end
+        end
+    end
+    return best
 end
 
 ---------------------------------------------------------------------------------------
@@ -280,8 +438,16 @@ function Travel.TakeTaxiNode(node)
     -- Store destination name
     map.TaxiName = TaxiNodeName(node)
 
-    -- Find destination coordinates
+    -- Find destination coordinates: by name, else by the node's place on the
+    -- flight map, for a name the locale does not translate (#371). Nothing
+    -- here may keep the flight from starting.
     local name, x, y = Nx.Map.Guide:FindTaxis(map.TaxiName)
+    if not x then
+        local ok, px, py = pcall(self.TaxiSlotWorldPos, self, node)
+        if ok then
+            x, y = px, py
+        end
+    end
     map.TaxiX = x
     map.TaxiY = y
 
