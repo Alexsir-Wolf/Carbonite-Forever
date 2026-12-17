@@ -379,6 +379,47 @@ function Nx.Quest:RecordQuests(worldcheck)
 end
 
 -------------------------------------------------------------------------------
+-- Short tag of a quest in the watch list ("60+", "60R"), by the tag's ID: the
+-- ID is the same in every client language, the name is not ("Grupo" and
+-- "Raide" in pt-BR, and the Forever calls tag 1 "Elite"). The English name
+-- still counts for a tag without an ID (#373).
+-------------------------------------------------------------------------------
+
+local QuestTag = Enum and Enum.QuestTag or {}
+local TAG_ID_SHORT = {
+    [QuestTag.Group or 1] = "+",
+    [QuestTag.Raid or 62] = "R",
+    [QuestTag.Legendary or 83] = "L",
+    [QuestTag.Heroic or 85] = "H",
+    [QuestTag.Account or 102] = "A",
+}
+local TAG_ID_HEROIC = QuestTag.Heroic or 85
+
+-- A secret value (12.x engine) cannot be read or be a table key: no tag.
+local function TagValue (value)
+    local Value = SharedAPI and SharedAPI.Value
+    if value ~= nil and Value and Value.CanAccess and not Value:CanAccess (value) then
+        return nil
+    end
+    return value
+end
+
+function Nx.Quest:TagShort (tagID, tagName)
+    tagID, tagName = TagValue (tagID), TagValue (tagName)
+    local names = self.TagNames
+    return TAG_ID_SHORT[tagID] or (names and names[tagName]) or ""
+end
+
+-- A heroic quest is for a group of 5, whatever size the log suggests.
+function Nx.Quest:TagPartySize (tagID, tagName, groupCnt)
+    tagID, tagName = TagValue (tagID), TagValue (tagName)
+    if tagID == TAG_ID_HEROIC or tagName == "Heroic" then
+        return 5
+    end
+    return groupCnt or 1
+end
+
+-------------------------------------------------------------------------------
 
 function Nx.Quest:RecordQuestsLog (validatedQuestCount)
 
@@ -621,13 +662,9 @@ function Nx.Quest:RecordQuestsLog (validatedQuestCount)
 
                 --Nx.prt("%s", cur.Title)
 
-                cur.PartySize = groupCnt or 1
 --            if cur.Tag then Nx.prt ("%s %s", cur.Tag, cur.GCnt) end
-                if tag == "Heroic" then
-                    cur.PartySize = 5
-                end
-
-                cur.TagShort = self.TagNames[tag] or ""
+                cur.PartySize = self:TagPartySize (tagID, tag, groupCnt)
+                cur.TagShort = self:TagShort (tagID, tag)
 
                 cur.Daily = isDaily
                 if isDaily == LE_QUEST_FREQUENCY_DAILY then
