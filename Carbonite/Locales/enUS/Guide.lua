@@ -17,6 +17,15 @@ L["Transmogrifier"] = true
 L["Battle Pet Trainer"] = true
 L["Barber"] = true
 L["Mailbox"] = true
+-- Words of a city guard's option for a Guide type (GuardRoute), looked for
+-- inside the option: "bank" in "The bank"
+L["Bank"] = true
+L["Inn"] = true
+L["Auction House"] = true
+L["Gryphon"] = true
+L["Wind Rider"] = true
+L["Hippogryph"] = true
+L["Bat Handler"] = true
 L["Anvil"] = true
 L["Forge"] = true
 L["Class Trainer"] = true
