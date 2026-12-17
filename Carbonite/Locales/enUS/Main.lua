@@ -347,3 +347,6 @@ L["Seen now"] = true
 L["Seen %d s ago"] = true
 L["Show Enemy Radar"] = true
 L["open the enemy radar"] = true
+-- Radar button of the map tool bar, the radar's on/off switch (#377)
+L["On: click to turn it off."] = true
+L["Off: click to turn it on."] = true

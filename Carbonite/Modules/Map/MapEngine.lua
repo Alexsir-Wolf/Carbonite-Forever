@@ -1590,6 +1590,11 @@ function Nx.Map:CreateToolBar()
             but.FStr = fs
             but:SetPressed(self.View3D)
             self.But3D = but
+        elseif but and but.Type == Nx.Button.TypeData["MapRadar"] then
+            -- Lit while the radar is on, its state in the tooltip (#377).
+            self.ButRadar = but
+            local radar = Carbonite.Modules.Radar
+            if radar and radar.StyleButton then radar:StyleButton (but) end
         end
     end
 
@@ -2382,11 +2387,12 @@ function Nx.Map:OnButToggleGuide (but)
     self.Guide:ToggleShow()
 end
 
--- Enemy radar window (Modules/Radar/RadarWindow.lua, #352).
+-- Enemy radar (Modules/Radar, #352): the button turns the whole radar on
+-- and off, the same switch as the options page; on, the window opens (#377).
 function Nx.Map:OnButToggleRadar (but)
     local radar = Carbonite.Modules.Radar
-    if radar and radar.Window then
-        radar.Window:ToggleShow()
+    if radar and radar.ToggleByButton then
+        radar:ToggleByButton ()
     end
 end
 
