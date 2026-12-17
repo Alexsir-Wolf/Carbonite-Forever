@@ -4,11 +4,12 @@
 --
 -- Carbonite's camelot quest data was generated offline from an older Questie export, and
 -- Forever keeps adding quests. QuestieDB (a library addon, usable without Questie) carries the
--- current Forever data behind a versioned API: `LibQuestieDB`, contract 4. Once Carbonite has
--- processed its own data (Nx.Quest:ProcessQuestDB), this module converts every QuestieDB quest
--- Carbonite does not have into Carbonite's record format and adds it, with the same indexes
--- ProcessQuestDB builds (sorted list, quest givers per map, chains), so the map, the watch list,
--- Goto and the quest window treat it like any other quest.
+-- current Forever data behind a versioned API, asked for by name: `GetLibQuestieDB`, contract 6
+-- (#312). A QuestieDB before 1.1.12 has only the `LibQuestieDB` global, contract 4. Once
+-- Carbonite has processed its own data (Nx.Quest:ProcessQuestDB), this module converts every
+-- QuestieDB quest Carbonite does not have into Carbonite's record format and adds it, with the
+-- same indexes ProcessQuestDB builds (sorted list, quest givers per map, chains), so the map,
+-- the watch list, Goto and the quest window treat it like any other quest.
 --
 -- * Carbonite's own records keep what they have; only fields they lack (Start, End,
 --   Objectives) are filled. A record Carbonite synthesized from the quest log for a quest it
@@ -16,7 +17,8 @@
 -- * Forever redrew Mulgore, Eastern Plaguelands, Redridge and Stormwind. As each data file
 --   loads, Carbonite's Classic Era points there are projected with EraToForeverByUiMapId.
 -- * The work runs in batches over frames; quests in the player's log go first. No chat output
---   except one line when the installed QuestieDB speaks an incompatible contract.
+--   except one line when the installed QuestieDB cannot be used. When GetLibQuestieDB refuses
+--   Carbonite's contract, QuestieDB tells the player itself.
 -- * Nothing runs without QuestieDB. Loaded by the Forever (camelot) TOC only.
 --
 -- Record format written (DataAndComm.lua Unpack / UnpackSE / ParseLoc):
@@ -42,6 +44,7 @@
 --                        the range it asks, or a quest that excludes it done or in the log
 --   Nx.Quest:QuestieQuestKind(qId)  "event", "daily" (also weekly, monthly), "repeatable" or nil
 
+local addonName = ...
 local Nx = _G.Nx
 if not Nx or not Nx.Quest then return end
 local L = LibStub("AceLocale-3.0"):GetLocale("Carbonite.Quest", true)
@@ -53,7 +56,9 @@ local floor, format, max, min = math.floor, string.format, math.max, math.min
 local ipairs, pairs, pcall, tostring, type = ipairs, pairs, pcall, tostring, type
 local sort, tinsert = table.sort, table.insert
 
-local CONTRACT = 4
+local CONTRACT = 6          -- asked of GetLibQuestieDB (#312)
+local GLOBAL_CONTRACT = 4   -- checked on the LibQuestieDB global of a QuestieDB before 1.1.12
+local ADDON_NAME = type(addonName) == "string" and addonName ~= "" and addonName or "Carbonite.Quests"
 local BATCH = 50
 local MAX_POINTS = 20
 local BOTH_SIDES = 3
@@ -102,18 +107,46 @@ local function LoadZones(lib)
     return next(zoneMap) ~= nil
 end
 
--- The installed LibQuestieDB, or nil. An incompatible one is said once.
-local function Lib()
-    local lib = _G.LibQuestieDB
-    if type(lib) ~= "table" then return nil end
-    if type(lib.RequireContract) ~= "function" then
-        Say("QuestieDB has no RequireContract")
-        return nil
+-- QuestieDB, asked for once, by name and contract (#312). GetLibQuestieDB (QuestieDB 1.1.12,
+-- contract 6) checks the contract itself and tells the player when it refuses, so a refusal says
+-- nothing here; an error is said once. A QuestieDB before it has only the LibQuestieDB global,
+-- which is going away: it is read only then. Returns the library or nil, and true when it came
+-- from GetLibQuestieDB.
+local asked, askedLib = false, nil
+local function QuestieLib()
+    local get = _G.GetLibQuestieDB
+    if type(get) ~= "function" then
+        local lib = _G.LibQuestieDB
+        return type(lib) == "table" and lib or nil, false
     end
-    local ok, compatible, msg = pcall(lib.RequireContract, CONTRACT)
-    if not ok or not compatible then
-        Say(ok and msg or compatible)
-        return nil
+    if not asked then
+        asked = true
+        local ok, lib = pcall(get, CONTRACT, ADDON_NAME)
+        if not ok then
+            Say(lib)
+        elseif type(lib) == "table" then
+            askedLib = lib
+        end
+    end
+    return askedLib, true
+end
+
+-- The installed QuestieDB with everything this module reads, or nil. A problem is said once.
+-- RequireContract is only for the global: GetLibQuestieDB already checked the contract, and
+-- RequireContract goes away with the global.
+local function Lib()
+    local lib, named = QuestieLib()
+    if not lib then return nil end
+    if not named then
+        if type(lib.RequireContract) ~= "function" then
+            Say("QuestieDB has no RequireContract")
+            return nil
+        end
+        local ok, compatible, msg = pcall(lib.RequireContract, GLOBAL_CONTRACT)
+        if not ok or not compatible then
+            Say(ok and msg or compatible)
+            return nil
+        end
     end
     for _, name in ipairs({ "Quest", "Npc", "Object", "Item" }) do
         if type(lib[name]) ~= "table" or type(lib[name].Get) ~= "function" then
@@ -687,7 +720,7 @@ end
 -- The XP table. QuestieDB publishes it through Support, but drops it from there
 -- after Questie's QuestXP module has taken it; that module keeps it in `db`.
 local function XPTable()
-    local lib = _G.LibQuestieDB
+    local lib = QuestieLib()
     local support = type(lib) == "table" and type(lib.Support) == "table" and lib.Support.Get
     local data = support and support("QuestXP")
     if type(data) == "table" and type(data.db) == "table" then return data.db end
@@ -737,7 +770,7 @@ local function Requirements(qId)
     local cached = requirements[qId]
     if cached ~= nil then return cached end
     -- Only Quest.GetAll is needed: no zone data, unlike Lib().
-    local lib = _G.LibQuestieDB
+    local lib = QuestieLib()
     local getAll = type(lib) == "table" and type(lib.Quest) == "table" and lib.Quest.GetAll
     local ok, v = false, nil
     if type(getAll) == "function" then ok, v = pcall(getAll, qId, { "requiredSkill", "exclusiveTo", "requiredMinRep", "requiredMaxRep" }) end
@@ -804,7 +837,7 @@ local kinds = {}            -- qId -> "event" | "daily" | "repeatable" | false
 function Nx.Quest:QuestieQuestKind(qId)
     local cached = kinds[qId]
     if cached ~= nil then return cached or nil end
-    local lib = _G.LibQuestieDB
+    local lib = QuestieLib()
     local getAll = type(lib) == "table" and type(lib.Quest) == "table" and lib.Quest.GetAll
     local ok, v = false, nil
     if type(getAll) == "function" then ok, v = pcall(getAll, qId, { "questFlags", "specialFlags", "zoneOrSort" }) end
