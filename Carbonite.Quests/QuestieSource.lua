@@ -41,7 +41,11 @@
 --   Nx.Quest:XPText(qId) the XP as " 1.650 XP" for lists and tooltips, or ""
 --   Nx.Quest:MeetsQuestieRequirements(qId)  false when QuestieDB says the character cannot
 --                        take it: a profession below the skill it asks, reputation outside
---                        the range it asks, or a quest that excludes it done or in the log
+--                        the range it asks, a quest that excludes it done or in the log, or
+--                        the next quest of its chain done or in the log
+--   Nx.Quest:QuestiePrereqMet(qId)  whether QuestieDB's prerequisites are done, or nil when
+--                        QuestieDB lists none (Nx.Quest:PrereqMet then reads Nx.QuestPrev)
+--   Nx.Quest:QuestieRequiredLevel(qId)  QuestieDB's minimum level, or nil
 --   Nx.Quest:QuestieQuestKind(qId)  "event", "daily" (also weekly, monthly), "repeatable" or nil
 
 local addonName = ...
@@ -764,7 +768,18 @@ end
 -- Requirements Carbonite's data lacks (#80)
 --------------------------------------------------------------------------------------------
 
-local requirements = {}     -- qId -> { skill, exclusive, minRep, maxRep } or false
+-- qId -> { skill, exclusive, minRep, maxRep, preSingle, preGroup, level, nextId } or false
+local requirements = {}
+
+-- A list of quest ids, or nil when it has none.
+local function QuestIds(list)
+    if type(list) ~= "table" then return nil end
+    local ids = {}
+    for _, id in ipairs(list) do
+        if type(id) == "number" and id ~= 0 then ids[#ids + 1] = id end
+    end
+    return ids[1] and ids or nil
+end
 
 local function Requirements(qId)
     local cached = requirements[qId]
@@ -773,7 +788,10 @@ local function Requirements(qId)
     local lib = QuestieLib()
     local getAll = type(lib) == "table" and type(lib.Quest) == "table" and lib.Quest.GetAll
     local ok, v = false, nil
-    if type(getAll) == "function" then ok, v = pcall(getAll, qId, { "requiredSkill", "exclusiveTo", "requiredMinRep", "requiredMaxRep" }) end
+    if type(getAll) == "function" then
+        ok, v = pcall(getAll, qId, { "requiredSkill", "exclusiveTo", "requiredMinRep", "requiredMaxRep",
+            "preQuestSingle", "preQuestGroup", "requiredLevel", "nextQuestInChain" })
+    end
     local req = false
     if ok and type(v) == "table" then
         local skill, exclusive = v[1], v[2]
@@ -790,6 +808,20 @@ local function Requirements(qId)
                 req = req or {}
                 req[key] = r
             end
+        end
+        -- Prerequisites, minimum level and the next quest of the chain (#337)
+        local preSingle, preGroup = QuestIds(v[5]), QuestIds(v[6])
+        if preSingle or preGroup then
+            req = req or {}
+            req.preSingle, req.preGroup = preSingle, preGroup
+        end
+        if type(v[7]) == "number" and v[7] > 1 then
+            req = req or {}
+            req.level = floor(v[7])
+        end
+        if type(v[8]) == "number" and v[8] > 0 then
+            req = req or {}
+            req.nextId = v[8]
         end
     end
     requirements[qId] = req
@@ -876,6 +908,53 @@ function Nx.Quest:MeetsQuestieRequirements(qId)
     for _, other in ipairs(req.exclusive or {}) do
         if Done(other) or (self.IdToCurQ and self.IdToCurQ[other]) then return false end
     end
+    -- The next quest of the chain done or in the log: this one is behind the player (#337)
+    if req.nextId and (Done(req.nextId) or (self.IdToCurQ and self.IdToCurQ[req.nextId])) then
+        return false
+    end
     return true
+end
+
+--------------------------------------------------------------------------------------------
+-- Prerequisites and minimum level from QuestieDB (#337)
+--------------------------------------------------------------------------------------------
+-- Carbonite's own Nx.QuestPrev has one quest before each and misses many; QuestieDB has them
+-- all. Read as Questie's QuestieDB.IsDoable does.
+
+-- A quest of a preQuestGroup is done, or one exclusive to it is, since the player could take
+-- only one of them. A negative id asks for that quest itself.
+local function GroupPartDone(id)
+    if id < 0 then return Done(-id) end
+    if Done(id) then return true end
+    local other = Requirements(id)
+    for _, exclusive in ipairs(other and other.exclusive or {}) do
+        if Done(exclusive) then return true end
+    end
+    return false
+end
+
+-- One quest of preQuestSingle done is enough. preQuestGroup, read only without preQuestSingle,
+-- needs all of its quests. nil when QuestieDB lists no prerequisite.
+function Nx.Quest:QuestiePrereqMet(qId)
+    local req = Requirements(qId)
+    if not req then return nil end
+    if req.preSingle then
+        for _, id in ipairs(req.preSingle) do
+            if id > 0 and Done(id) then return true end
+        end
+        return false
+    end
+    if req.preGroup then
+        for _, id in ipairs(req.preGroup) do
+            if not GroupPartDone(id) then return false end
+        end
+        return true
+    end
+    return nil
+end
+
+function Nx.Quest:QuestieRequiredLevel(qId)
+    local req = Requirements(qId)
+    return req and req.level or nil
 end
 
