@@ -6,6 +6,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ### Correções
 - **Progresso das missões no chat do grupo:** em grupo, o Carbonite mandava avisos de missões para o chat a todo momento e, ao mudar de zona, o progresso de quase todas as missões de uma vez. O diário de missões muda de ordem ao mudar de zona, e o Carbonite comparava cada objetivo com o de outra missão. Agora ele confere a missão e só avisa quando você conclui um objetivo (ou a cada tantos itens, se você escolher em "Anunciar após número de mudanças"). A opção desses avisos, "Anunciar Mudanças de Missões", passa a vir desligada. A opção "Compartilhar Progresso de Missões" não escreve no chat: só troca dados com quem também usa o Carbonite.
+- **O botão do radar desliga o radar:** o botão do radar na barra do mapa (a mira vermelha) só abria e fechava a janela, e o radar continuava ligado: o próximo inimigo tocava o som, escrevia o aviso na tela e reabria a janela. Agora o botão liga e desliga o radar inteiro, como a opção "Ligar o radar de inimigos". Desligado, não há som, aviso nem janela. O botão aceso mostra que o radar está ligado, e a dica diz o estado. Ligar pelo botão também abre a janela. O menu do botão do minimapa e o `/carb radar` continuam abrindo e fechando a janela; abrir a janela com o radar desligado o liga.
 
 ## v1.6.0
 
