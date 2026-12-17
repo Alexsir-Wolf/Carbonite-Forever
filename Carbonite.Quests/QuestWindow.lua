@@ -749,8 +749,7 @@ function Nx.Quest.List:Open()
         self:Update()
     end, { maxLetters = 30 })
     self.FilterFrm = self.SearchBox.Frm
-
-    win:Attach (self.FilterFrm, 0, 1, 0, 18)
+    -- Placed by AttachFrames, over the list and as wide as it (#375).
 
     -- List
 
@@ -1004,20 +1003,24 @@ function Nx.Quest.List:AttachFrames()
     -- the tabs are on the tool strip at the top.
     local bottom = self.TabsOnTop and 1 or -(self.Bar and self.Bar:GetHeight() or Nx.TabBar:GetHeight())
 
+    -- The search sits right over the list, as wide as it (#375).
     if Nx.qdb.profile.Quest.SideBySide then
 
         local r = .55
         if self.TabSelected ~= 1 then
             r = 1
         end
+        win:Attach (self.FilterFrm, 0, r, 0, 18)
         win:Attach (list.Frm, 0, r, 18, bottom)
-        win:Attach (self.DetailsFrm, .55, 1, 18, bottom)
+        -- Beside the search and the list, from the top: no empty strip above.
+        win:Attach (self.DetailsFrm, .55, 1, 0, bottom)
 
     else
         local bot = .6
         if self.TabSelected ~= 1 then
             bot = bottom
         end
+        win:Attach (self.FilterFrm, 0, 1, 0, 18)
         win:Attach (list.Frm, 0, 1, 18, bot)
         win:Attach (self.DetailsFrm, 0, 1, .6, bottom)
     end
