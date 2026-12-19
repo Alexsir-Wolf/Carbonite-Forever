@@ -41,11 +41,7 @@ end
 
 --- True unless the game says the enemy nameplates are off.
 function Window:NameplatesOn()
-    local cvar = _G.C_CVar
-    local get = (cvar and cvar.GetCVarBool) or _G.GetCVarBool
-    if type(get) ~= "function" then return true end
-    local ok, on = pcall(get, "nameplateShowEnemies")
-    return not ok or on ~= false
+    return not Radar:PlatesOff()
 end
 
 --- The cells of one row: the name in its class colour, grey out of sight.
@@ -138,6 +134,10 @@ function Window:EmptyText(count)
     local text = L["No enemies nearby."]
     if not self:NameplatesOn() then
         text = text .. "\n" .. L["Turn on enemy nameplates to see farther."]
+    elseif Radar:PlatesLimited() then
+        -- Plates only in combat: out of it, only the target and mouseover (#383).
+        text = text .. "\n"
+            .. L["Enemy nameplates show only in combat: out of it, the radar sees only your target and the mouseover."]
     end
     return text
 end
