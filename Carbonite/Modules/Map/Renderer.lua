@@ -139,6 +139,108 @@ local function computeEnabled(cls, layer, drawNonGuide, map)
     return enabled, frameLvl
 end
 
+-- Icons that did not change stay as they are (#246) -------------------------
+-- Every map update rewinds the static frame pool (ResetIcons) and each layer
+-- stamped its pins again: frame, clip, texture, colour, about ten API calls a
+-- pin, 64% of the map's time with the big map open and still. A WP/ZP/ZR
+-- layer now keeps its frames when they hold exactly what it would stamp:
+--   * Render ran in the previous update (map.IconPass, counted by ResetIcons);
+--   * the layer starts at the same pool slot and ended within RETAIN_MAX_SLOT
+--     (past 1500 frames the pool reuses its last frame);
+--   * the view is the previous update's, not tilted, not on the instance
+--     canvas and not being dragged;
+--   * the class and every pin field that goes into the stamp are the same,
+--     compared field by field, so a pin changed in place is caught;
+--   * nothing in the layer depends on time (alphaNear, onStamp, a colour
+--     table that can change in place);
+--   * it was stamped less than RETAIN_REFRESH seconds ago.
+-- Line layers (paths), the route and the producers outside Render are not
+-- touched. The snapshot is taken only once the view is still, so dragging
+-- and zooming cost what they did.
+local RETAIN_REFRESH = 1
+local RETAIN_MAX_SLOT = 1500
+local PIN_STRIDE = 20
+local VIEW_N = 29
+local retainOn = true
+local retained = setmetatable({}, { __mode = "k" })   -- map -> state
+-- Gather frames stamped by the layer being drawn, so a skipped layer can
+-- register the same frames over the minimap again.
+local collect
+
+-- Fills st.cur with what places the icons; true when it equals the
+-- previous update's view.
+local function sameView(st, map, drawNonGuide, wpMin)
+    local mm = Nx.db.profile.MiniMap
+    local opts = map.CurOpts
+    local v = st.cur
+    v[1], v[2], v[3], v[4], v[5] = map.ScaleDraw, map.MapPosXDraw, map.MapPosYDraw, map.MapW, map.MapH
+    v[6], v[7], v[8], v[9], v[10] = map.TitleH, map.IconScale, map.IconNavScale, map.Level, map.MapId
+    v[11], v[12], v[13] = map.UpdateMapID, map.RMapId, map.DungeonLevel
+    v[14], v[15], v[16] = map:GetCurrentMapDungeonLevel(), map.Win and map.Win:IsSizeMax(),
+        map:GetCurrentMapAreaID()
+    v[17], v[18], v[19], v[20] = wpMin, Nx.db.profile.Map.InstanceScale, drawInstUpdate, drawInstRMap
+    v[21], v[22], v[23], v[24], v[25] = opts and opts.NXInstanceMaps, drawNonGuide,
+        map.MMOwn, map.MMZoomType, map.MMFScale
+    v[26], v[27], v[28], v[29] = mm and mm.DockRight, mm and mm.DockBottom, mm and mm.DXO, mm and mm.DYO
+    local old = st.view
+    local same = true
+    for i = 1, VIEW_N do
+        if old[i] ~= v[i] then
+            same = false
+            break
+        end
+    end
+    st.view, st.cur = v, old
+    return same
+end
+
+local function snapClass(c, cls)
+    c[1], c[2], c[3], c[4], c[5], c[6] = cls, cls.w, cls.h, cls.scale, cls.scaleMode, cls.tex
+    c[7], c[8], c[9], c[10], c[11] = cls.alpha, cls.clipKind, cls.rawSize, cls.noDockMinimap, cls.color
+end
+
+local function sameClass(c, cls)
+    return c[1] == cls and c[2] == cls.w and c[3] == cls.h and c[4] == cls.scale
+        and c[5] == cls.scaleMode and c[6] == cls.tex and c[7] == cls.alpha
+        and c[8] == cls.clipKind and c[9] == cls.rawSize and c[10] == cls.noDockMinimap
+        and c[11] == cls.color
+end
+
+-- Writes the pins into snap, PIN_STRIDE slots each; false when a pin
+-- depends on time and must be stamped every update.
+local function snapPins(snap, pins, n)
+    local k = 0
+    for i = 1, n do
+        local p = pins[i]
+        if p.onStamp or type(p.color) == "table" then return false end
+        snap[k + 1], snap[k + 2], snap[k + 3], snap[k + 4], snap[k + 5] = p, p.x, p.y, p.tex, p.color
+        snap[k + 6], snap[k + 7], snap[k + 8], snap[k + 9], snap[k + 10] = p.level, p.w, p.h, p.tip, p.NXType
+        snap[k + 11], snap[k + 12], snap[k + 13], snap[k + 14], snap[k + 15] = p.NXData, p.tx1, p.ty1, p.tx2, p.ty2
+        snap[k + 16], snap[k + 17], snap[k + 18], snap[k + 19], snap[k + 20] = p.x2, p.y2, p.mapID, p.MapId,
+            p.NxGatherLocation
+        k = k + PIN_STRIDE
+    end
+    return true
+end
+
+local function samePins(snap, pins, n)
+    local k = 0
+    for i = 1, n do
+        local p = pins[i]
+        if snap[k + 1] ~= p or snap[k + 2] ~= p.x or snap[k + 3] ~= p.y or snap[k + 4] ~= p.tex
+            or snap[k + 5] ~= p.color or snap[k + 6] ~= p.level or snap[k + 7] ~= p.w
+            or snap[k + 8] ~= p.h or snap[k + 9] ~= p.tip or snap[k + 10] ~= p.NXType
+            or snap[k + 11] ~= p.NXData or snap[k + 12] ~= p.tx1 or snap[k + 13] ~= p.ty1
+            or snap[k + 14] ~= p.tx2 or snap[k + 15] ~= p.ty2 or snap[k + 16] ~= p.x2
+            or snap[k + 17] ~= p.y2 or snap[k + 18] ~= p.mapID or snap[k + 19] ~= p.MapId
+            or snap[k + 20] ~= p.NxGatherLocation or p.onStamp then
+            return false
+        end
+        k = k + PIN_STRIDE
+    end
+    return true
+end
+
 -- ZP — zone-relative point. Coords are already in the map's local
 -- space; ClipFrameZ does the screen transform.
 local function renderZP(map, layer, cls, frameLvl)
@@ -348,6 +450,7 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
                     if (isGatherLayer or pin.NxGatherLocation)
                         and map.RegisterGatherOverlayFrame then
                         map:RegisterGatherOverlayFrame(f)
+                        if collect then collect[#collect + 1] = f end
                     end
                 end
             end
@@ -521,20 +624,68 @@ function Renderer:Render(map, drawNonGuide)
     -- for layers that get drawn this pass.
     for i = #lineHits, 1, -1 do lineHits[i] = nil end
 
+    -- Whether layers may keep last update's frames (see "Icons that did not
+    -- change" above). The view is recorded every update, kept or not.
+    local frms = map.IconStaticFrms
+    local pass = map.IconPass
+    local st = retained[map]
+    if not st then
+        st = { view = {}, cur = {}, layers = setmetatable({}, { __mode = "k" }) }
+        retained[map] = st
+    end
+    local stable = sameView(st, map, drawNonGuide, wpMin)
+    local prevPass = st.pass
+    st.pass = pass
+    local retain = retainOn and frms and pass and prevPass and pass == prevPass + 1 and stable
+        and not drawInstCanvas and not map.View3DActive and not map.Scrolling
+    local now = retain and GetTime()
+
     for _, layer in pairs(Layer.All()) do
         local cls = Pin.GetClass(layer.name)
         if cls then
             local enabled, frameLvl = computeEnabled(cls, layer, drawNonGuide, map)
-            if enabled and #layer.pins > 0 then
+            local n = #layer.pins
+            if enabled and n > 0 then
                 local mode = cls.drawMode or "WP"
-                if mode == "WP" then
-                    renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
-                elseif mode == "ZP" then
-                    renderZP(map, layer, cls, frameLvl)
-                elseif mode == "ZR" then
-                    renderZR(map, layer, cls, frameLvl)
-                elseif mode == "LINE" then
+                if mode == "LINE" then
                     renderLINE(map, layer, cls)
+                elseif mode == "WP" or mode == "ZP" or mode == "ZR" then
+                    local start = frms and frms.Next
+                    local rec = retain and st.layers[layer]
+                    if rec and rec.pass == prevPass and rec.start == start
+                        and rec.stop <= RETAIN_MAX_SLOT and now - rec.at < RETAIN_REFRESH
+                        and rec.frameLvl == frameLvl and rec.n == n
+                        and sameClass(rec.cls, cls) and samePins(rec.snap, layer.pins, n) then
+                        -- Same frames, same content: leave them shown as they are.
+                        frms.Next = rec.stop
+                        rec.pass = pass
+                        local gather = rec.gather
+                        for i = 1, #gather do map:RegisterGatherOverlayFrame(gather[i]) end
+                    else
+                        if retain then
+                            rec = rec or { cls = {}, snap = {}, gather = {} }
+                            st.layers[layer] = rec
+                            collect = rec.gather
+                            for i = #collect, 1, -1 do collect[i] = nil end
+                        end
+                        if mode == "WP" then
+                            renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
+                        elseif mode == "ZP" then
+                            renderZP(map, layer, cls, frameLvl)
+                        else
+                            renderZR(map, layer, cls, frameLvl)
+                        end
+                        collect = nil
+                        if retain then
+                            if not (cls.alphaNear or cls.onStamp) and snapPins(rec.snap, layer.pins, n) then
+                                snapClass(rec.cls, cls)
+                                rec.pass, rec.start, rec.stop = pass, start, frms.Next
+                                rec.at, rec.frameLvl, rec.n = now, frameLvl, n
+                            else
+                                rec.pass = nil
+                            end
+                        end
+                    end
                 end
             end
         end
@@ -710,3 +861,17 @@ end
 
 -- Hook the ticker once Renderer is ready.
 ensureHoverTicker()
+
+-- /carb debug mapretain: turn keeping unchanged icons off and on for this
+-- session, to measure the map with and without it in the same place (#246).
+local Slash = Carbonite.Core and Carbonite.Core.SlashCommands
+if Slash and Slash.RegisterDebug then
+    Slash:RegisterDebug("mapretain", function()
+        retainOn = not retainOn
+        local prt = _G.Nx and _G.Nx.prt
+        if prt then
+            prt(retainOn and L["Map icons that did not change are kept"]
+                or L["Map icons are redrawn on every update"])
+        end
+    end, "toggle keeping map icons that did not change")
+end
