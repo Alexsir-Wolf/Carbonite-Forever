@@ -4,6 +4,9 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ## Em desenvolvimento
 
+### Melhorias
+- **Zonas novas no mapa:** com o MapUtils instalado, Guilnéas aparece no mapa dos Reinos do Leste, ao sul da Floresta de Pinhaprata, com as imagens do MapUtils. No mapa mundial, o Monte Hyjal, Shen'dralas, as Sendas do Rio e a Ilha de Zefras passam a ser escolhidos pela forma da zona ao passar o mouse, e não mais por um retângulo no meio dela. O Guia ganha as estalagens e as caixas de correio do Monte Hyjal e a estalagem, a forja e a bigorna de Shen'dralas, com dados do QuestieDB que ainda não foram conferidos no jogo. A Ilha de Zefras continua sem mestre de voo: não há nenhum no jogo.
+
 ### Correções
 - **Progresso das missões no chat do grupo:** em grupo, o Carbonite mandava avisos de missões para o chat a todo momento e, ao mudar de zona, o progresso de quase todas as missões de uma vez. O diário de missões muda de ordem ao mudar de zona, e o Carbonite comparava cada objetivo com o de outra missão. Agora ele confere a missão e só avisa quando você conclui um objetivo (ou a cada tantos itens, se você escolher em "Anunciar após número de mudanças"). A opção desses avisos, "Anunciar Mudanças de Missões", passa a vir desligada. A opção "Compartilhar Progresso de Missões" não escreve no chat: só troca dados com quem também usa o Carbonite.
 - **Nomes do jogo em português:** quatro partes do Carbonite comparavam o texto do jogo com nomes em inglês e não funcionavam no jogo em português. Agora buscam no idioma do jogo. O Monitor de missões passa a mostrar o "+" das missões de elite e o "R" das de raide ("21+"). Ao pedir o caminho a um guarda, o banco, a estalagem, a casa de leilões e o mestre de voo também marcam o NPC no mapa. A janela Info de combate volta a mostrar o XP ganho. A coleta grava a Boquinha-do-inverno e os veios cobertos de gosma, que não eram gravados nem em inglês.
