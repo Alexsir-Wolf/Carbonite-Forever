@@ -184,7 +184,6 @@ end
 -- Changing the docked size needs the minimap to recompute its zoom.
 local function mmZoomChanged(m) m.MMZoomChanged = true end
 local function updateGatherFolders(m) m.Guide:UpdateGatherFolders() end
-local function noMiniMap() return Nx.Free end
 
 -------------------------------------------------------------------------------
 -- MAIN CONFIGURATION
@@ -282,6 +281,92 @@ local function BGConfig()
 end
 
 -------------------------------------------------------------------------------
+-- ENEMY RADAR OPTIONS (#352)
+-- Modules/Radar/EnemyRadar.lua reads these keys live; only the Enable
+-- switch needs to start or stop it at once.
+-------------------------------------------------------------------------------
+
+local radar
+
+local function radarModule()
+    local mods = _G.Carbonite and _G.Carbonite.Modules
+    return mods and mods.Radar
+end
+
+local function radarToggle(order, key, name, desc)
+    return {
+        order = order,
+        type = "toggle",
+        width = "full",
+        name = name,
+        desc = desc,
+        get = function()
+            return Nx.db.profile.Radar[key]
+        end,
+        set = function(_, value)
+            Nx.db.profile.Radar[key] = value and true or false
+            local mod = radarModule()
+            if key == "Enable" and mod and mod.Apply then mod:Apply() end
+        end,
+    }
+end
+
+---
+-- Get or create the enemy radar options configuration
+-- @return  Enemy radar options table
+--
+local function radarConfig()
+    if not radar then
+        radar = {
+            type = "group",
+            name = L["Enemy Radar"],
+            args = {
+                Enable = radarToggle(1, "Enable", L["Turn on the enemy radar"],
+                    L["Lists the enemy players the game shows around you (nameplates, target, focus and mouseover), with level, class and PvP, and warns when a new one arrives."]),
+                ScreenAlert = radarToggle(2, "ScreenAlert", L["Alert on screen"],
+                    L["Writes the new enemies in the middle of the screen, like a raid warning."]),
+                SoundAlert = radarToggle(3, "SoundAlert", L["Alert with a sound"],
+                    L["Plays the raid warning sound when a new enemy arrives, at most once every 3 seconds."]),
+                ShowNoPvP = radarToggle(4, "ShowNoPvP", L["Show enemies without PvP"],
+                    L["Lists the enemies with PvP off too. Off, only the ones with PvP on enter the list and warn."]),
+                AlertNoPvP = radarToggle(5, "AlertNoPvP", L["Alert enemies without PvP"],
+                    L["Warns about the enemies with PvP off too. Off, they enter the list in silence and warn if they turn PvP on."]),
+                InBG = radarToggle(6, "InBG", L["Radar in battlegrounds and arenas"],
+                    L["Off, the radar rests in battlegrounds and arenas, where everyone is an enemy."]),
+                AutoOpen = radarToggle(7, "AutoOpen", L["Open the window by itself"],
+                    L["Opens the radar window with the first alert and closes it when the list empties. Opened by you, it stays open."]),
+                ForgetSecs = {
+                    order = 8,
+                    type = "range",
+                    name = L["Forget after (seconds)"],
+                    desc = L["An enemy not seen for this long leaves the list. If it comes back, it warns again."],
+                    min = 15,
+                    max = 300,
+                    step = 5,
+                    get = function()
+                        return Nx.db.profile.Radar.ForgetSecs
+                    end,
+                    set = function(_, value)
+                        Nx.db.profile.Radar.ForgetSecs = value
+                    end,
+                },
+                OpenWindow = {
+                    order = 9,
+                    type = "execute",
+                    name = L["Open the radar"],
+                    desc = L["Opens or closes the radar window. Also /carb radar and the minimap button menu."],
+                    func = function()
+                        local mod = radarModule()
+                        if mod and mod.Window then mod.Window:ToggleShow() end
+                    end,
+                },
+            },
+        }
+    end
+    return radar
+end
+
+-------------------------------------------------------------------------------
 -- GENERAL OPTIONS
 -- Login behavior, chat settings, camera, UI appearance
 -------------------------------------------------------------------------------
@@ -356,34 +441,6 @@ local function generalOptions()
                         Nx.db.profile.General.JourneyRecord = value and true or false
                     end,
                 },
-                -- Login graphic toggle
-                loginWin = {
-                    order = 2,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Show Login Graphic"],
-                    desc = L["When Enabled, displays the Carbonite graphic during initialization."] .. "\n",
-                    get = function()
-                        return Nx.db.profile.General.TitleShow
-                    end,
-                    set = function()
-                        Nx.db.profile.General.TitleShow = not Nx.db.profile.General.TitleShow
-                    end,
-                },
-                -- Login sound toggle
-                loginSnd = {
-                    order = 3,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Play Login Sound"],
-                    desc = L["When Enabled, plays a sound when Carbonite is loaded."],
-                    get = function()
-                        return Nx.db.profile.General.TitleSoundOn
-                    end,
-                    set = function()
-                        Nx.db.profile.General.TitleSoundOn = not Nx.db.profile.General.TitleSoundOn
-                    end,
-                },
                 spacer1 = {
                     order = 4,
                     type = "description",
@@ -411,41 +468,6 @@ local function generalOptions()
                     end,
                     values = function()
                         return Nx.Opts:CalcChoices("Chat")
-                    end,
-                },
-                spacer2 = {
-                    order = 6,
-                    type = "description",
-                    name = "\n",
-                },
-                -- Camera distance override
-                maxCamera = {
-                    order = 7,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Force Max Camera Distance"] .. "\n",
-                    desc = L["When enabled, sets the max camera distance higher then Blizzards options normally allows."],
-                    get = function()
-                        return Nx.db.profile.General.CameraForceMaxDist
-                    end,
-                    set = function()
-                        Nx.db.profile.General.CameraForceMaxDist = not Nx.db.profile.General.CameraForceMaxDist
-                        Nx.Opts:NXCmdCamForceMaxDist()
-                    end,
-                },
-                -- Gryphon graphics toggle
-                hideGriff = {
-                    order = 8,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Hide Action Bar Gryphon Graphics"],
-                    desc = L["Attempts to hide the two gryphons on your action bar."],
-                    get = function()
-                        return Nx.db.profile.General.GryphonsHide
-                    end,
-                    set = function()
-                        Nx.db.profile.General.GryphonsHide = not Nx.db.profile.General.GryphonsHide
-                        Nx.Opts:NXCmdGryphonsUpdate()
                     end,
                 },
             },
@@ -606,7 +628,6 @@ local function mapConfig()
                         },
                         InstancePlayerSize = mapRange(21, L["Player Arrow"], 1, 50, 1, mapProfile, "InstancePlayerSize"),
                         InstanceGroupSize = mapRange(22, L["Group Player Size"], 1, 50, 1, mapProfile, "InstanceGroupSize"),
-                        InstanceBossSize = mapRange(23, L["Raid Boss Size"], 1, 50, 1, mapProfile, "InstanceBossSize"),
                         InstanceScale = mapRange(24, L["Icon Scaling Size"], 1, 50, 1, mapProfile, "InstanceScale"),
                     },
                 },
@@ -1593,7 +1614,6 @@ local function mapConfig()
                             order = 100,
                             type = "header",
                             name = L["Transparency and Docking"],
-                            hidden = noMiniMap,
                         },
                         MMAlpha = mapRange(101, L["Transparency"], 0, 1, .01, mapSettings, "NXMMAlpha"),
                         MMTrackAlpha = mapRange(101.5, L["Transparency While Tracking on the Minimap"], 0, 1, .01, mapSettings, "NXMMTrackAlpha"),
@@ -1797,10 +1817,8 @@ local function mapConfig()
                 },
             },
         }
-        -- The free edition has no minimap docking, as the old menu did.
-        for _, key in ipairs({ "MMAlpha", "MMTrackAlpha", "MMDockScale", "MMDockScaleBG", "MMDockAlpha", "MMDockOnAtScale" }) do
-            map.args.miniMap.args[key].hidden = noMiniMap
-        end
+        -- The Forever (vanilla) has no archaeology (#358).
+        map.args.mapAlpha.args.ArchAlpha.hidden = function() return Nx.isCamelot == true end
         -- Unit and help of the sliders built by mapRange (#64). "%" shows an
         -- alpha (0 to 1) as a percentage; the saved value stays the same.
         local sliderHelp = {
@@ -1818,7 +1836,6 @@ local function mapConfig()
                 POIAtScale = { "×", L["Zoom from which the points of interest appear."] },
                 InstancePlayerSize = { "px", L["Size of your arrow on dungeon maps."] },
                 InstanceGroupSize = { "px", L["Size of your group members on dungeon maps."] },
-                InstanceBossSize = { "px", L["Size of the boss icons on dungeon maps."] },
                 InstanceScale = { nil, L["Size of the other icons on dungeon maps."] },
             },
             mapAlpha = {
@@ -2956,19 +2973,6 @@ local function commConfig()
                         Nx.db.profile.Comm.LvlUpShow = not Nx.db.profile.Comm.LvlUpShow
                     end,
                 },
-                commDisG = {
-                    order = 5,
-                    type = "toggle",
-                    width = "full",
-                    name = L["Enable Global Channel (Used for version checks/notices)"],
-                    desc = L["When Enabled, Carbonite will listen on a global channel for versions others are using so it can tell you if an update is available"],
-                    get = function()
-                        return Nx.db.profile.Comm.Global
-                    end,
-                    set = function()
-                        Nx.db.profile.Comm.Global = not Nx.db.profile.Comm.Global
-                    end,
-                },
                 commDisZ = {
                     order = 6,
                     type = "toggle",
@@ -3446,6 +3450,7 @@ function Nx:SetupConfig()
         Nx.optionsFrame, Nx.optionsPanelID = AceConfigDialog:AddToBlizOptions("Carbonite", "Carbonite-Forever", nil, "main")
         Nx:AddToConfig("General",       generalOptions(),     L["General"])
         Nx:AddToConfig("Battlegrounds", BGConfig(),           L["Battlegrounds"])
+        Nx:AddToConfig("Radar",         radarConfig(),        L["Enemy Radar"])
         Nx:AddToConfig("Fonts",         fontConfig(),         L["Fonts"])
         Nx:AddToConfig("Guide & Gather",guidegatherConfig(),  L["Guide & Gather"])
         Nx:AddToConfig("Maps",          mapConfig(),          L["Maps"])
@@ -3470,6 +3475,7 @@ function Nx:SetupConfig()
 
     Options:Register("General",        generalOptions,    { displayName = L["General"],        order = 1 })
     Options:Register("Battlegrounds",  BGConfig,          { displayName = L["Battlegrounds"],  order = 5 })
+    Options:Register("Radar",          radarConfig,       { displayName = L["Enemy Radar"],    order = 6 })
     Options:Register("Fonts",          fontConfig,        { displayName = L["Fonts"],          order = 60 })
     Options:Register("Guide & Gather", guidegatherConfig, { displayName = L["Guide & Gather"], order = 35 })
     Options:Register("Maps",           mapConfig,         { displayName = L["Maps"],           order = 10 })
@@ -3609,9 +3615,6 @@ function Nx.Opts:InitTimer()
 --    Nx.prt ("cvar %s", GetCVar ("farclip") or "nil")
 
 --    Nx.prt ("dog2 %s", GetCVar ("dog") or "nil")
-
-    self:NXCmdGryphonsUpdate()
-    self:NXCmdCamForceMaxDist()
 
     OptsQO = Nx:ScheduleTimer(self.QuickOptsTimer,2,self)
 end
@@ -3756,106 +3759,6 @@ end
 --
 function Nx.Opts:NXCmdFontChange()
     Nx.Font:Update()
-end
-
----
--- Apply camera distance override if enabled
---
-function Nx.Opts:NXCmdCamForceMaxDist()
-    if Nx.db.profile.General.CameraForceMaxDist then
-        SetCVar("cameraDistanceMaxZoomFactor", 2.6)
-    end
-end
-
--- Show or hide action bar gryphon / wyvern endcap graphics.
---
--- Retail / Midnight clients use MainActionBar.EndCaps.
--- Older clients may still expose MainMenuBarLeftEndCap and MainMenuBarRightEndCap.
--- Blizzard can re-show modern endcaps from MainActionBar:UpdateEndCaps(), so this
--- function installs a small post-hook once and reapplies Carbonite's preference.
-function Nx.Opts:NXCmdGryphonsUpdate()
-    local hideGryphons = Nx
-        and Nx.db
-        and Nx.db.profile
-        and Nx.db.profile.General
-        and Nx.db.profile.General.GryphonsHide
-
-    local function SetShownSafe(frame, show)
-        if frame and frame.SetShown then
-            frame:SetShown(show)
-        elseif frame then
-            if show and frame.Show then
-                frame:Show()
-            elseif not show and frame.Hide then
-                frame:Hide()
-            end
-        end
-    end
-
-    local function ApplyLegacyEndCaps()
-        SetShownSafe(_G.MainMenuBarLeftEndCap, not hideGryphons)
-        SetShownSafe(_G.MainMenuBarRightEndCap, not hideGryphons)
-    end
-
-    local function ApplyModernEndCaps()
-        local mainActionBar = _G.MainActionBar
-        local endCaps = mainActionBar and mainActionBar.EndCaps
-
-        if not endCaps then
-            return
-        end
-
-        SetShownSafe(endCaps, not hideGryphons)
-        SetShownSafe(endCaps.LeftEndCap, not hideGryphons)
-        SetShownSafe(endCaps.RightEndCap, not hideGryphons)
-
-        -- NOTE: do NOT write `mainActionBar.hideBarArt` here. Writing a field
-        -- onto the MainActionBar table from insecure (addon) code taints the
-        -- MainActionBar frame itself, which then makes its protected methods
-        -- fail with ADDON_ACTION_BLOCKED -- e.g. picking up a bag item fires
-        -- ACTIONBAR_SHOWGRID -> SetShowGrid -> UpdateVisibility ->
-        -- MainActionBar:SetShownBase(), blocked "tried to call a protected
-        -- function". Hiding the EndCaps child above (plus the UpdateEndCaps
-        -- post-hook below) already keeps the gryphons hidden without touching
-        -- the secure parent frame.
-    end
-
-    ApplyLegacyEndCaps()
-    ApplyModernEndCaps()
-
-    local mainActionBar = _G.MainActionBar
-    if mainActionBar and mainActionBar.UpdateEndCaps and not self._carboniteGryphonHooked then
-        self._carboniteGryphonHooked = true
-
-        hooksecurefunc(mainActionBar, "UpdateEndCaps", function()
-            local shouldHide = Nx
-                and Nx.db
-                and Nx.db.profile
-                and Nx.db.profile.General
-                and Nx.db.profile.General.GryphonsHide
-
-            local endCaps = mainActionBar.EndCaps
-            if not endCaps then
-                return
-            end
-
-            if shouldHide then
-                -- No `mainActionBar.hideBarArt = true` here: that insecure
-                -- field write taints MainActionBar and gets its protected
-                -- SetShownBase blocked (see ApplyModernEndCaps note). Hiding
-                -- the EndCaps child is enough and stays off the secure parent.
-                endCaps:Hide()
-
-                if endCaps.LeftEndCap then
-                    endCaps.LeftEndCap:Hide()
-                end
-
-                if endCaps.RightEndCap then
-                    endCaps.RightEndCap:Hide()
-                end
-            end
-        end)
-    end
 end
 
 ---
@@ -4029,7 +3932,6 @@ function Nx.Opts:NXCmdResetOpts()
         Nx.Quest:OptsReset()
         Nx.Quest:CalcWatchColors()
         self:NXCmdHUDChange()
-        self:NXCmdGryphonsUpdate()
         self:NXCmdInfoWinUpdate()
         self:NXCmdUIChange()
     end

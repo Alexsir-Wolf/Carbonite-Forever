@@ -44,29 +44,3 @@ function Quests:ToggleTracker()
 end
 
 Plugin.Bind(QuestAddon, "Quests")
-
--- Push quest objective pins onto the Map module's "Quests" layer when
--- the map asks for a refresh.
-Carbonite.Core.EventBus:Subscribe("MAP_REFRESH", function()
-    local MapMod = Carbonite:GetModule("Map", true)
-    if not MapMod then return end
-    if not MapMod:DB().profile.ShowQuests then return end
-    local Nx = _G.Nx
-    if not Nx or not Nx.Quest or not Nx.Quest.Watched then return end
-
-    local layer = MapMod:GetLayer("Quests")
-    layer:Clear()
-
-    for _, q in pairs(Nx.Quest.Watched) do
-        if q.mapID and q.x and q.y then
-            MapMod:AddPin("Quests", "Quest", {
-                mapID   = q.mapID,
-                x       = q.x,
-                y       = q.y,
-                questID = q.id,
-                role    = q.role or "objective",
-                title   = q.title,
-            })
-        end
-    end
-end)

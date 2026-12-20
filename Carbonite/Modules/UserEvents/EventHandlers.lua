@@ -7,9 +7,9 @@
 --
 --   OnPlayer_regen_disabled / enabled    -> CombatLockdown
 --   OnUnit_spellcast_sent                -> Gather/GatherEvents
---   OnZone_changed_new_area              -> ZoneTransition
---   OnPlayer_level_up                    -> UserEvents
---   OnParty_members_changed              -> PartyState
+--   OnZone_changed_new_area              -> Map
+--   OnPlayer_level_up                    -> Comm
+--   OnParty_members_changed              -> GroupMembers
 --   OnUpdate_battlefield_score           -> Map/Battleground
 --
 -- Bundled here for now so later commits can move them out one at a
@@ -70,6 +70,7 @@ function Nx:OnUnit_spellcast_sent(event, arg1, arg2, arg3, arg4)
         if not CanUseGatherValue(arg1) or arg1 ~= "player"
             or not CanUseGatherValue(arg2) then return end
         local NxL = Nx
+        local Gather = Carbonite.Modules.Gather
         local fallbackText = NxL.TooltipLastText
         if not CanUseGatherValue(fallbackText) then
             fallbackText = nil
@@ -88,7 +89,7 @@ function Nx:OnUnit_spellcast_sent(event, arg1, arg2, arg3, arg4)
                 NxL.prt(L["Gather"] .. ": %s %s", spellName or "?", NxL.GatherTarget or "nil")
             end
             if NxL.GatherTarget then
-                NxL.UEvents:AddHerb(NxL.GatherTarget)
+                Gather:GatheredHerb(NxL.GatherTarget)
                 NxL.GatherTarget = nil
             end
 
@@ -98,7 +99,7 @@ function Nx:OnUnit_spellcast_sent(event, arg1, arg2, arg3, arg4)
                 NxL.prt(L["Gather"] .. ": %s %s", spellName or "?", NxL.GatherTarget or "nil")
             end
             if NxL.GatherTarget then
-                NxL.UEvents:AddMine(NxL.GatherTarget)
+                Gather:GatheredMine(NxL.GatherTarget)
                 NxL.GatherTarget = nil
             end
 
@@ -106,26 +107,26 @@ function Nx:OnUnit_spellcast_sent(event, arg1, arg2, arg3, arg4)
             or arg2 == L["Timber"]
             or arg2 == L["Medium Timber"]
             or arg2 == L["Large Timber"] then
-            NxL.UEvents:AddTimber(arg2)
+            Gather:GatheredTimber(arg2)
 
         elseif spellName == L["Searching for Artifacts"] then
-            NxL.UEvents:AddOpen("Art", arg2 and arg2 ~= "" and arg2 or spellName)
+            Gather:GatheredOpen("Art")
 
         elseif spellName == L["Extract Gas"] then
-            NxL.UEvents:AddOpen("Gas", L["Extract Gas"])
+            Gather:GatheredOpen("Gas")
 
         elseif spellName == L["Logging"] then
             NxL.GatherTarget = fallbackText
             if NxL.GatherTarget then
-                NxL.UEvents:AddTimber(NxL.GatherTarget)
+                Gather:GatheredTimber(NxL.GatherTarget)
                 NxL.GatherTarget = nil
             end
 
         elseif arg2 == L["Glowcap"] then
-            NxL.UEvents:AddHerb(arg2)
+            Gather:GatheredHerb(arg2)
 
         elseif arg2 == L["Everfrost Chip"] then
-            NxL.UEvents:AddOpen("Everfrost", arg2)
+            Gather:GatheredOpen("Everfrost")
         end
     end)
 end
@@ -134,10 +135,8 @@ end
 -- Zone change
 -------------------------------------------------------------------------------
 
---- ZONE_CHANGED_NEW_AREA: stamp an "Entered" entry into the
---- UEvents log and let Nx.Com refresh its zone-monitor state.
+--- ZONE_CHANGED_NEW_AREA: let Nx.Com refresh its zone-monitor state.
 function Nx:OnZone_changed_new_area(event)
-    Nx.UEvents:AddInfo(L["Entered"])
     Nx.Com:OnEvent(event)
 end
 
@@ -145,9 +144,8 @@ end
 -- Player level up
 -------------------------------------------------------------------------------
 
---- PLAYER_LEVEL_UP: log the level in UEvents and broadcast to pals.
+--- PLAYER_LEVEL_UP: broadcast the new level to pals.
 function Nx:OnPlayer_level_up(event, arg1)
-    Nx.UEvents:AddInfo(format(L["Level"] .. " %d", arg1))
     Nx.Com:OnPlayer_level_up(event, arg1)
 end
 
@@ -275,28 +273,9 @@ end
 -------------------------------------------------------------------------------
 
 --- On every mouseover unit change: refresh the Quest tooltip (so
---- the watch-window quest text follows mouseover), and append a
---- debug "GUID player/NPC/pet" line + delegate to UnitDTip when
---- DebugUnit is on.
+--- the watch-window quest text follows mouseover).
 function Nx:OnUpdate_mouseover_unit(event)
     if Nx.Quest then
         Nx.Quest:TooltipProcess(true)
     end
-
-    local _, guid, id, typ = Nx:UnitDGet("mouseover")
-    if not guid then return end
-
-    local tip = GameTooltip
-
-    if typ == 0 then
-        tip:AddLine(format(L["GUID player"] .. " %s", strsub(guid, 6)))
-    elseif typ == 3 then
-        tip:AddLine(format(L["GUID NPC"] .. " %d", id))
-        Nx:UnitDTip()
-    elseif typ == 4 then
-        tip:AddLine(format(L["GUID pet"] .. " %s", strsub(guid, 13)))
-    end
-
-    tip:AddLine(format(" %s", guid))
-    tip:Show()
 end

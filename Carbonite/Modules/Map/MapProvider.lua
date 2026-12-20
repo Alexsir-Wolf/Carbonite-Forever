@@ -59,7 +59,7 @@ local function pinKindFor(providerName, kind)
     -- `drawNonGuide` mode flag — matches the convention used by
     -- the built-in integration layers (!HANDY, !QUE, !RSR, etc.).
     -- Without this, provider pins silently fail to render whenever
-    -- drawNonGuide is false (e.g. KillShow off).
+    -- drawNonGuide is false.
     return "!" .. providerName .. ":" .. kind
 end
 

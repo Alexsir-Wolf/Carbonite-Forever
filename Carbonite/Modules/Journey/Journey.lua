@@ -10,6 +10,7 @@
 --   death   - PLAYER_DEAD: zone and subzone
 --   dungeon - entering a dungeon or raid (once until the player leaves it)
 --   boss    - ENCOUNTER_END with success, where the client sends it
+--   pvp     - leaving a battleground or arena: the scoreboard numbers (#359)
 --
 -- Kept per character in Nx.db.char.Journey (CarbData, the per-character
 -- section of AceDB): { entries = { oldest .. newest }, zones = { [zone] = true },
@@ -19,6 +20,7 @@
 -- Public API:
 --   Journey:Store()                  - the character's table, or nil before AceDB
 --   Journey:Add(kind, fields)        - record an entry (respects the option and MAX)
+--   Journey:LeftBattleground(name, stats, arena) - the pvp entry, from Nx.Combat
 --   Journey:Filter(entries, group, text) - newest first, by group and search text
 --   Journey:Describe(entry)          - text of an entry in the current language
 --   Journey:OnEvent(event, ...)      - client events
@@ -40,6 +42,7 @@ Journey.GROUPS = {
     { key = "zone", label = "Zones", kinds = { zone = true } },
     { key = "death", label = "Deaths", kinds = { death = true } },
     { key = "dungeon", label = "Dungeons", kinds = { dungeon = true, boss = true } },
+    { key = "pvp", label = "Battlegrounds", kinds = { pvp = true } },
 }
 
 local function call(name, ...)
@@ -93,6 +96,19 @@ function Journey:Add(kind, fields)
     return entry
 end
 
+--- Leaving a battleground or arena (#359). `stats` is Nx.Combat, which the
+--- scoreboard fills. A battleground where nothing happened is not recorded.
+function Journey:LeftBattleground(name, stats, arena)
+    local kb, d = stats.KBs or 0, stats.Deaths or 0
+    if arena then
+        return self:Add("pvp", { n = name, a = true, kb = kb, d = d,
+            dmg = stats.DamDone or 0, heal = stats.HealDone or 0 })
+    end
+    local hk, h = stats.HKs or 0, stats.Honor or 0
+    if kb + d + hk + h == 0 then return nil end
+    return self:Add("pvp", { n = name, kb = kb, d = d, hk = hk, h = h })
+end
+
 -------------------------------------------------------------------------------
 -- Text and filter
 -------------------------------------------------------------------------------
@@ -118,6 +134,13 @@ function Journey:Describe(entry)
         return format(L["Entered %s"], name)
     elseif kind == "boss" then
         return format(L["Defeated %s"], name)
+    elseif kind == "pvp" then
+        if entry.a then
+            return format(L["Left %s: %d killing blows, %d deaths, %d damage, %d healing"],
+                name, entry.kb or 0, entry.d or 0, entry.dmg or 0, entry.heal or 0)
+        end
+        return format(L["Left %s: %d killing blows, %d deaths, %d honorable kills, %d honor"],
+            name, entry.kb or 0, entry.d or 0, entry.hk or 0, entry.h or 0)
     end
     return name
 end

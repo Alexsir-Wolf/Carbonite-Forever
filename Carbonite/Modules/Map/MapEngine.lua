@@ -98,7 +98,6 @@ NxMapOptsDefaults = {
     NXAutoScaleMax = 4,             -- Maximum auto-scale value
 
     -- Display toggles
-    NXKillShow = false,             -- Show kill locations on map
     NXShowUnexplored = false,       -- Show unexplored areas
 
     -- Minimap settings
@@ -509,7 +508,6 @@ function Nx.Map:UpdateOptions(index)
 
     -- Display settings
     dst.NXShowUnexplored = src.ShowUnexplored
-    dst.NXKillShow = src.KillShow
 
     -- Transparency settings
     dst.NXBackgndAlphaFade = src.BackgndAlphaFade
@@ -741,7 +739,6 @@ function Nx.Map:Create(index)
         and index == 1                      -- Owns minimap?
 
     m.ShowUnexplored = opts.NXShowUnexplored    -- Show unexplored areas
-    m.KillShow = opts.NXKillShow                -- Show kill locations
 
     ---------------------------------------------------------------------------
     -- Layout and Dimensions
@@ -1203,19 +1200,19 @@ function Nx.Map:Create(index)
     local item = showMenu:AddItem(0, L["Show Custom Icons"], func, m)
     item:SetChecked(Nx.db.char.Map, "ShowCustom")
 
-    local item = showMenu:AddItem(0, L["Show Instance Raid Bosses"], func, m)
-    item:SetChecked(Nx.db.char.Map, "ShowRaidBoss")
-
     -- World Quests are Legion+ only
     if Nx.LegionMaps then
         local item = showMenu:AddItem(0, L["Show World Quests"], func, m)
         item:SetChecked(Nx.db.char.Map, "ShowWorldQuest")
     end
 
-    -- Blobs are Cataclysm+ only
+    -- Blobs are Cataclysm+ only, and the Forever (vanilla) has no
+    -- archaeology (#358)
     if Nx.BlobsAvailable then
-        local item = showMenu:AddItem(0, L["Show Archaeology Blobs"], func, m)
-        item:SetChecked(Nx.db.char.Map, "ShowArchBlobs")
+        if not Nx.isCamelot then
+            local item = showMenu:AddItem(0, L["Show Archaeology Blobs"], func, m)
+            item:SetChecked(Nx.db.char.Map, "ShowArchBlobs")
+        end
 
         local item = showMenu:AddItem(0, L["Show Quest Blobs"], func, m)
         item:SetChecked(Nx.db.char.Map, "ShowQuestBlobs")
@@ -1291,9 +1288,6 @@ function Nx.Map:Create(index)
     item:SetChecked(m, "NXCitiesUnder")
 
 
-    -- Kill tracking toggle
-    local item = showMenu:AddItem(0, L["Show Kill Icons"], self.Menu_OnShowKills, m)
-    item:SetChecked(m.KillShow)
 
 
     ---------------------------------------------------------------------------
@@ -1301,7 +1295,7 @@ function Nx.Map:Create(index)
     -- Transparency and docking sliders are in Options > Maps > MiniMap
     ---------------------------------------------------------------------------
 
-    if not Nx.Free then
+    do
         local function func(self, item)
             self.LOpts.NXMMFull = item:GetChecked()
             self.MMZoomChanged = true
@@ -1575,11 +1569,8 @@ function Nx.Map:CreateToolBar()
     -- MapToolBar.DEFAULTS (#248).
     Carbonite.Modules.Map.MapToolBar:RegisterDefaults(true)
 
-    -- Add buttons (limited in free version)
-    for i, b in ipairs(Nx.BarData) do
-        if Nx.Free and i > 3 then
-            break
-        end
+    -- Add buttons
+    for _, b in ipairs(Nx.BarData) do
         bar:AddButton(b[1], b[2], nil, b[3], b[4])
     end
 
@@ -1599,6 +1590,11 @@ function Nx.Map:CreateToolBar()
             but.FStr = fs
             but:SetPressed(self.View3D)
             self.But3D = but
+        elseif but and but.Type == Nx.Button.TypeData["MapRadar"] then
+            -- Lit while the radar is on, its state in the tooltip (#377).
+            self.ButRadar = but
+            local radar = Carbonite.Modules.Radar
+            if radar and radar.StyleButton then radar:StyleButton (but) end
         end
     end
 
@@ -1623,9 +1619,11 @@ function Nx.Map:SyncGameFrame()
 
     local on = win.GameFrameOn and (win.GameFrameVariant or "full") or false
     local tools = Nx.db.profile.Map.ShowToolBar and true or false
-    if (on ~= self.GameFramePlaced or tools ~= self.GameFrameTools)
-            and self.ToolBar and self.ButAutoScaleOn then
-        self.GameFramePlaced, self.GameFrameTools = on, tools
+    -- The size counts too: the minimap keeps its tools at the bottom in any
+    -- theme (#362), where `on` does not change with the size.
+    if (on ~= self.GameFramePlaced or tools ~= self.GameFrameTools
+            or max ~= self.GameFrameMax) and self.ToolBar and self.ButAutoScaleOn then
+        self.GameFramePlaced, self.GameFrameTools, self.GameFrameMax = on, tools, max
         self:PlaceMapToolBar()
     end
 end
@@ -1671,10 +1669,13 @@ end
 
 ---
 -- Where the map tools go. With the full frame they leave the map's corner
--- for the window's tool strip, toggle icons of one size from the right
--- (R9, old #204), with the auto scale toggle at the right end. Otherwise
--- they stay in the map (the minimap keeps its area: no strip) and auto
--- scale returns to the title line.
+-- for the window's tool strip under the band, toggle icons of one size from
+-- the right (R9, old #204), with the auto scale toggle at the right end. As
+-- the minimap they go to a strip at the bottom of the window, under the map,
+-- in any theme (#362): in the map's corner the live minimap, always inside
+-- the map, took their clicks. Maximized in a theme without the frame they
+-- stay in the map's corner. Off the top strip, auto scale returns to the
+-- title line (hidden on the compact band, UpdateAutoScaleBut).
 -- @param inMap  Force the tools back into the map
 --
 function Nx.Map:PlaceMapToolBar(inMap)
@@ -1683,21 +1684,27 @@ function Nx.Map:PlaceMapToolBar(inMap)
         return
     end
 
-    local strip = not inMap and win.GameFrameOn and not win.GameFrameVariant
-        and Nx.db.profile.Map.ShowToolBar and true or false
+    local tools = not inMap and Nx.db.profile.Map.ShowToolBar and true or false
+    local top = tools and win.GameFrameOn and not win.GameFrameVariant and true or false
+    local bottom = tools and not top and not win:IsSizeMax() and true or false
+    local strip = top or bottom
     local f = bar.Frm
     self.ToolBarInStrip = strip
 
     if strip then
+        win:SetToolBarBottom(bottom)
         win:ShowToolBar(true)
         local tb = win:GetToolBar()
         f:SetParent(tb)
         f:SetScale(1)
         f:ClearAllPoints()
         f:SetAllPoints(tb)
-        -- Right to left: auto scale, then the tools from the last one, so
-        -- they read in the bar's order.
-        local items = { { auto, "toggle" } }
+        -- Right to left: auto scale (top strip only), then the tools from the
+        -- last one, so they read in the bar's order.
+        local items = {}
+        if top then
+            items[1] = { auto, "toggle" }
+        end
         for n = #bar.Tools, 1, -1 do
             local but = bar.Tools[n].But
             if but then
@@ -1718,6 +1725,8 @@ function Nx.Map:PlaceMapToolBar(inMap)
             end
             Nx.ToolBar.Update(bar)
         end
+    end
+    if not top then
         local _, bh = win:GetBorderSize()
         auto:SetSize(12, 12)
         auto.Frm:ClearAllPoints()
@@ -1860,10 +1869,6 @@ function Nx.Map:CreateIconMenu(frm)
     -- Note finding
     self.GIconMenuIFindNote = menu:AddItem(0, L["Find Note"], self.GMenu_OnFindNote, self)
 
-    -- Clear historical kill/death marker (only visible when right-clicking
-    -- a "Kill" or "Death" icon, gated dynamically in GMenuOpen).
-    self.GIconMenuIClearKill = menu:AddItem(0, L["Clear"] or "Clear", self.GMenu_OnClearKill, self)
-
     -- Navigation options
     menu:AddItem(0, L["Goto"], self.GMenu_OnGoto, self)
     menu:AddItem(0, L["Clear Goto"], self.Menu_OnClearGoto, self)
@@ -1950,13 +1955,6 @@ end
 -------------------------------------------------------------------------------
 -- UPDATE AND EVENT HANDLING
 -------------------------------------------------------------------------------
-
----
--- Startup zoom handler (currently disabled)
---
-function Nx.Map:StartupZoom()
-    -- Placeholder for startup zoom behavior
-end
 
 ---
 -- Main frame update event handler
@@ -2208,7 +2206,7 @@ function Nx.Map:UpdateWorldMap()
         local isZooming = abs(self.ScaleDraw - self.Scale) > 0.001
         if isZooming or self.Scrolling or isInstanceMap then
             self.Arch:Hide()
-        elseif Nx.db.char.Map.ShowArchBlobs then
+        elseif Nx.db.char.Map.ShowArchBlobs and not Nx.isCamelot then
             local digSites = C_ResearchInfo.GetDigSitesForMap(Nx.Map:GetCurrentMapAreaID());
             for i, digSite in ipairs(digSites) do
                 self.Arch:DrawBlob(digSite.poiBlobID, true)
@@ -2389,8 +2387,13 @@ function Nx.Map:OnButToggleGuide (but)
     self.Guide:ToggleShow()
 end
 
-function Nx.Map:OnButToggleEvent (but)
-    Nx.UEvents.List:Open()
+-- Enemy radar (Modules/Radar, #352): the button turns the whole radar on
+-- and off, the same switch as the options page; on, the window opens (#377).
+function Nx.Map:OnButToggleRadar (but)
+    local radar = Carbonite.Modules.Radar
+    if radar and radar.ToggleByButton then
+        radar:ToggleByButton ()
+    end
 end
 
 --------
@@ -2942,13 +2945,6 @@ function Nx.Map:MinimapButtonShowUpdate(justNameplate)
     for n = 1, #t, 2 do
         local skip
 
-        -- Skip certain frames in free version
-        if Nx.Free then
-            if t[n] == "MinimapCluster" then
-                skip = true
-            end
-        end
-
         -- Don't modify during combat
         if InCombatLockdown() then
             skip = true
@@ -3197,6 +3193,47 @@ function Nx.Map:MinimapCoveredByWindow()
         end
     end
     return false
+end
+
+---
+-- The live minimap sits at the tool bar's level or one strata above the
+-- map window (blips tracked, #214, or docked), so over the map's corner it
+-- took the clicks of the tool bar under it: the radar button answered only
+-- on its bottom edge (#352). While the two overlap, the tools go to the
+-- minimap's strata, above it and its layers (up to its level + 3);
+-- otherwise they go back to the map's strata. Since #362 the minimap's tools
+-- sit on a strip under the map; this still guards the maximized map's corner
+-- in a theme without the game's frame, and a strip the minimap is moved over.
+--
+function Nx.Map:KeepToolBarAboveMinimap()
+    local bar, win = self.ToolBar, self.Win
+    if not (bar and win) then return end
+    local f = self.ToolBarInStrip and win:GetToolBar() or bar.Frm
+    local host = self.ToolBarInStrip and win.Frm or self.Frm
+    if not (f and host) then return end
+    local strata = host:GetFrameStrata()
+    local mm = self.MMOwn and self.MMFrm
+    local over = false
+    if mm and mm:IsVisible() then
+        local l, b, r, t = screenRect(mm)
+        local fl, fb, fr, ft = screenRect(f)
+        over = l and fl and fl < r and fr > l and fb < t and ft > b and true or false
+    end
+    if over then
+        strata = mm:GetFrameStrata()
+    end
+    if f:GetFrameStrata() ~= strata then
+        f:SetFrameStrata(strata)
+    end
+    if over then
+        local level = mm:GetFrameLevel() + 5
+        if self.ToolBarInStrip then
+            f:SetFrameLevel(level)
+            level = level + 1
+        end
+        bar:SetLevels(level)
+    end
+    return over
 end
 
 -- UIParent ownership keeps the minimap outside the movable map hierarchy.
@@ -4404,10 +4441,6 @@ function Nx.Map:Menu_OnShowPlayerZone()
     self:GotoCurrentZone()
 end
 
-function Nx.Map:Menu_OnShowKills (item)
-    self.KillShow = item:GetChecked()
-end
-
 function Nx.Map:Menu_OnOptions (item)
     Nx.Opts:Open ("Map")
 end
@@ -4521,7 +4554,6 @@ function Nx.Map:GMenuOpen (icon, typ)
 
     self.GIconMenuITogInst:Show (false)
     self.GIconMenuIFindNote:Show (false)
-    self.GIconMenuIClearKill:Show (false)
 
     if typ == 3000 then
         if icon.UData then
@@ -4532,28 +4564,8 @@ function Nx.Map:GMenuOpen (icon, typ)
             self.GIconMenuIFindNote:Show()
         end
 
-        if icon.iconType == "Kill" or icon.iconType == "Death" then
-            self.GIconMenuIClearKill:Show()
-        end
     end
     self.GIconMenu:Open()
-end
-
----
--- Remove the underlying kill/death event record for the right-clicked icon.
--- The render loop in Carbonite.lua (UEvents:UpdateMap) tags each Kill/Death
--- icon with its source index in Nx.CurCharacter.E; we use that to splice out
--- the record. The next call to UEvents:UpdateMap (driven by the per-tick map
--- update) will re-init the icon types and the dropped record won't reappear.
-function Nx.Map:GMenu_OnClearKill()
-    local icon = self.ClickIcon
-    if not icon or not icon.EventIndex then return end
-    local events = Nx.CurCharacter and Nx.CurCharacter.E
-    if not events then return end
-    table.remove(events, icon.EventIndex)
-    if Nx.UEvents and Nx.UEvents.UpdateMap then
-        Nx.UEvents:UpdateMap()
-    end
 end
 
 -------------------------------------------------------------------------------
@@ -5308,11 +5320,6 @@ end
 -- global func
 
 function Nx:NXMapKeyTogMiniFull()
-
-    if Nx.Free then
-        return
-    end
-
     local map = Nx.Map:GetMap (1)
     map.LOpts.NXMMFull = not map.LOpts.NXMMFull
     map.MMZoomChanged = true
@@ -6624,7 +6631,12 @@ function Nx.Map:UpdateWorld(mapId)
 
     self:UpdateOverlayUnexplored()
 
-    Nx.UEvents:UpdateMap (true)
+    -- The guide follows the new map; this went through the Events module
+    -- until it left the addon (#359).
+    local guideMap = Nx.Map:GetMap (1)
+    if guideMap then
+        guideMap.Guide:Update()
+    end
     local dungeonLevel = Nx.Map:GetCurrentMapDungeonLevel();
     --[[if (DungeonUsesTerrainMap()) then
         dungeonLevel = dungeonLevel - 1;
@@ -6917,34 +6929,12 @@ function Nx.Map:Update (elapsed)
 
         local cb = Nx.Combat
 
+        -- The summary goes to the character's Journey (#359).
+        local Journey = Carbonite.Modules.Journey
         if Nx.InArena then
-            local s = Nx.Map:GetShortName (Nx.InArena)
-            Nx.UEvents:AddInfo (format (L["Left %s %d %d %dD %dH"], s, cb.KBs, cb.Deaths, cb.DamDone, cb.HealDone))
-
+            Journey:LeftBattleground(Nx.Map:GetShortName (Nx.InArena), cb, true)
         else
-            local total = cb.KBs + cb.Deaths + cb.HKs + cb.Honor
-            if total > 0 then
-                local sname = Nx.Map:GetShortName (Nx.InBGMapId) or "?"
-                Nx.UEvents:AddInfo (format (L["Left %s %d %d %d %d"], sname, cb.KBs, cb.Deaths, cb.HKs, cb.Honor))
-
-                local tm = GetTime() - cb.BGEnterTime
-                --local _, honor = GetCurrencyInfo (392)        --V4
-                --local hGain = honor - cb.BGEnterHonor
-
-                RequestBattlefieldScoreData();
-
-                for i=1, GetNumBattlefieldScores() do
-                    local name, killingBlows, honorableKills, deaths, hGain, faction, rank, race, class = GetBattlefieldScore(i);
-                    if (name == UnitName("player")) then
-                        Nx.UEvents:AddInfo (format (" %s +%d honor, +%d hour", Nx.Util_GetTimeElapsedMinSecStr (tm), hGain, hGain / tm * 3600))
-                    end
-                end
-
-                local xpGain = UnitXP ("player") - cb.BGEnterXP
-                if xpGain > 0 then
-                    Nx.UEvents:AddInfo (format (" +%d xp, +%d hour", xpGain, xpGain / tm * 3600))
-                end
-            end
+            Journey:LeftBattleground(Nx.Map:GetShortName (Nx.InBGMapId) or "?", cb)
         end
 
         cb.KBs = 0
@@ -6961,12 +6951,6 @@ function Nx.Map:Update (elapsed)
 
     if inBG and Nx.InBGMapId ~= rid then
         Nx.InBGMapId = rid
-
-        local cb = Nx.Combat
-        cb.BGEnterTime = GetTime()
-        --local _, honor = GetCurrencyInfo (392)        --V4
-        cb.BGEnterHonor = 0
-        cb.BGEnterXP = UnitXP ("player")
 
         if self.MapWorldInfo[rid].Arena then
             Nx.InArena = rid
@@ -7512,20 +7496,10 @@ function Nx.Map:Update (elapsed)
         -- pins through the MapProvider system instead, so MapIcons.lua
         -- picks them up automatically and there's nothing to call here.
 
-        -- map BG Flags
+        -- Battleground flags (Battleground.lua, #349)
 
-        if GetNumBattlefieldFlagPositions() > 0 then
-            for fpn = 1, GetNumBattlefieldFlagPositions() do
-                local fpX, fpY, flagIcon = GetBattlefieldFlagPosition(fpn)
-                if fpX and fpY and flagIcon then
-                    local ficon = self:GetIcon(3)
-                    fpX = fpX * 100
-                    fpY = fpY * 100
-                    fpX, fpY = self:GetWorldPos (self.MapId, fpX, fpY)
-                    self:ClipFrameWChop(ficon, fpX, fpY, 32 * self.ScaleDraw, 32 * self.ScaleDraw)
-                    ficon.texture:SetTexture("Interface\\WorldStateFrame\\" .. flagIcon)
-                end
-            end
+        if self.DrawBattlefieldFlags then
+            self:DrawBattlefieldFlags(self.MapId)
         end
 
         -- POI's (Points of interest)
@@ -8246,27 +8220,10 @@ function Nx.Map:Update (elapsed)
         self.Level = self.Level + 2
     end
 
-    self:UpdateIcons (self.KillShow)
+    self:UpdateIcons()
     if drawDetail then
         self:UpdateAreaLabels()
         self:UpdateZoneLevelLabels()
-
-        -- Battlefield flags
-
-        local fX, fY, fToken
-        local flagNum = GetNumBattlefieldFlagPositions()
-
-        for i = 1, flagNum do
-
-            fX, fY, fToken = GetBattlefieldFlagPosition (i)
-
-            if fX ~= 0 or fY ~= 0 then
-
-                local f = self:GetIconNI()
-                f.texture:SetTexture (fToken)
-                self:ClipFrameZ (f, (fX or 0) * 100, (fY or 0) * 100, 36, 36, 0)
-            end
-        end
     end
 
     self.Level = self.Level + 1
@@ -8419,6 +8376,7 @@ function Nx.Map:Update (elapsed)
     self.LocTipFrm:SetFrameLevel (self.Level + 2)
 
     self:RaiseGameFrame (self.Level + 3)
+    self:KeepToolBarAboveMinimap()
 
     -- Hide leftovers
 
@@ -16844,13 +16802,6 @@ function Nx.Map.Dock:OtherCollector()
 end
 
 function Nx.Map.Dock:Create()
-
---PAIDS!
-
-    if Nx.Free then
-        return
-    end
-
     self.UpdateMod = 100        -- Prevent error
 
     if not Nx.db.profile.MiniMap.ButOwn or self:OtherCollector() then
@@ -18863,52 +18814,6 @@ function Nx.Map.MoveWorldMap(map, mapID, zoomable)
     NXWorldMapUnitPositionFrame:SetFrameLevel(Nx.Map.WMDF:GetFrameLevel() + 4)
     NXWorldMapUnitPositionFrame:Show()
     Nx.Map.NXWorldMapUnitPositionFrame_UpdatePlayerPins(curId)
-
---[[    local numEncounters = 0;
-    if Nx.db.char.Map.ShowRaidBoss then
-        local width = Nx.Map.WMDF:GetWidth();
-        local height = Nx.Map.WMDF:GetHeight();
-
-        local mapEncounters = C_EncounterJournal.GetCurrentMapEncounters(WorldMapFrame.fromJournal);
-        if ( mapEncounters ) then
-            numEncounters = #mapEncounters;
-            for index, mapEncounterInfo in ipairs(mapEncounters) do
-                local bossButton = _G["NXEJMapButton"..index]
-                if not bossButton then -- create button
-                    bossButton = CreateFrame("Button", "NXEJMapButton"..index, Nx.Map.WMDF, "EncounterMapButtonTemplate");
-                end
-
-                local name, description, encounterID, rootSectionID, link, instanceID = EJ_GetEncounterInfo(mapEncounterInfo.encounterID);
-                bossButton.instanceID = instanceID;
-                bossButton.encounterID = encounterID;
-                bossButton.tooltipTitle = name;
-                bossButton.tooltipText = description;
-                bossButton:SetPoint("CENTER", Nx.Map.WMDF, "BOTTOMLEFT", mapEncounterInfo.mapX*width, mapEncounterInfo.mapY*height);
-                bossButton:SetFrameStrata("HIGH");
-                local _, _, _, displayInfo = EJ_GetCreatureInfo(1, encounterID);
-                bossButton.displayInfo = displayInfo;
-                bossButton:SetWidth(Nx.db.profile.Map.InstanceBossSize);
-                bossButton:SetHeight(Nx.db.profile.Map.InstanceBossSize);
-                if ( displayInfo ) then
-                    SetPortraitTexture(bossButton.bgImage, displayInfo);
-                    bossButton.bgImage:SetWidth(Nx.db.profile.Map.InstanceBossSize / 1.3);
-                    bossButton.bgImage:SetHeight(Nx.db.profile.Map.InstanceBossSize / 1.3);
-                else
-                    bossButton.bgImage:SetTexture("DoesNotExist");
-                end
-                bossButton:Show();
-            end
-        end
-    end
-
-    WorldMapFrame.hasBosses = numEncounters > 0;
-    index = numEncounters + 1;
-    local bossButton = _G["NXEJMapButton"..index];
-    while bossButton do
-        bossButton:Hide();
-        index = index + 1;
-        bossButton = _G["NXEJMapButton"..index];
-    end    ]]--
 end
 
 -------------------------------------------------------------------------------

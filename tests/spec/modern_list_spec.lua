@@ -102,10 +102,10 @@ describe("régua e atlases compartilhados", function()
 end)
 
 describe("cabeçalho moderno nas janelas", function()
-    it("Guia, Warehouse, Notas, Novidades, Info e Eventos usam o cabeçalho e as linhas modernas", function()
+    it("Guia, Warehouse, Notas, Novidades e Info usam o cabeçalho e as linhas modernas", function()
         for _, path in ipairs({ "Carbonite/Data/Shared/NxMapGuide.lua", "Carbonite.Warehouse/Engine.lua",
                                 "Carbonite.Notes/WindowEngine.lua", "Carbonite/Modules/Whatsnew/WhatsnewEngine.lua",
-                                "Carbonite.Info/NxInfo.lua", "Carbonite/Modules/UserEvents/UEventsEngine.lua" }) do
+                                "Carbonite.Info/NxInfo.lua" }) do
             local src = loader.read(path)
             expect(src:find("ApplyModernHeader()", 1, true) ~= nil).toBe(true)
             expect(src:find("SetModernRows()", 1, true) ~= nil).toBe(true)

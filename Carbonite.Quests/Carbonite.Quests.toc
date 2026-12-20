@@ -29,6 +29,7 @@ ObjectiveAreas.lua
 MapIcons.lua
 QuestProvider.lua
 WorldQuestWindow.lua
+QuestOffers.lua
 WatchWindow.lua
 SpokenPlay.lua
 Nameplates.lua
@@ -42,6 +43,4 @@ BlizzardLog.lua
 ObjectiveCapture.lua
 SuperTrack.lua
 WatchHider.lua
-QuestWatchSurface.lua
 ForeverCoreColumn.lua
-QuestRouting.lua

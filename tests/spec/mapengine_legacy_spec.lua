@@ -8,7 +8,7 @@ local owners = {
     SaveView = "ViewState.lua", RestoreView = "ViewState.lua",
     IsBattleGroundMap = "Battleground.lua", IsMicroDungeon = "Battleground.lua",
     IsScenario = "Battleground.lua", GCMI_OVERRIDE = "Battleground.lua",
-    GetShortName = "Battleground.lua",
+    GetShortName = "Battleground.lua", DrawBattlefieldFlags = "Battleground.lua",
     GetWorldZoneScale = "Coords.lua", GetWorldPos = "Coords.lua",
     GetWorldRect = "Coords.lua", GetZonePos = "Coords.lua",
 }

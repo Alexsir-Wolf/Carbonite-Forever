@@ -61,13 +61,6 @@ function CarboniteNotes:OnInitialize()
     Carbonite.Core.SlashCommands:Register("note", function(rest) Nx.Notes:SetNoteAtStr(rest) end,
         "[\"]name[\"] [zone] [x y] - add a map note")
 
-    -- Map-toolbar button: the "Notes" toggle on the map header bar.
-    Nx.Button.TypeData["MapFav"] = {
-        Up     = "$INV_Torch_Lit",
-        SizeUp = 22,
-        SizeDn = 22,
-    }
-
     -- Minimap button menu entry.
     Nx.NXMiniMapBut.Menu:AddItem(0, L["Show Notes"], function()
         Nx.Notes:ToggleShow()
@@ -76,11 +69,10 @@ function CarboniteNotes:OnInitialize()
     -- Register Notes as a per-frame icon-updating module.
     tinsert(Nx.ModuleUpdateIcon, "Notes")
 
-    -- Toolbar button on the map header.
-    tinsert(Nx.BarData, { "MapFav", L["-Notes-"], Nx.Notes.OnButToggleFav, false })
+    -- No button on the map tool bar (#356): the minimap button menu above,
+    -- the broker menu and the key binding open the Notes window.
 
     -- Add-note entries on the map right-click + gather-icon menus.
-    Nx.Map.Maps[1]:CreateToolBar()
     Nx.Map.Maps[1].Menu:AddItem(0, L["Add Note"], Nx.Notes.Menu_OnAddNote, Nx.Map.Maps[1])
     Nx.Map.Maps[1].GIconMenu:AddItem(0, L["Add Note"], Nx.Notes.Menu_OnAddNote, Nx.Map.Maps[1])
 

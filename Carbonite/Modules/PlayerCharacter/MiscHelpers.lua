@@ -6,8 +6,7 @@
 --                          giver testing); LootHandler module
 --                          dispatches to it.
 --   Nx:Time()            - "monotonic" timestamp (time() * 100 + frac)
---                          used by UEvents row IDs so multiple events
---                          fired within the same wall-clock second
+--                          so two calls in the same wall-clock second
 --                          still sort distinctly.
 --   Nx:UnitIsPlusMob(u)  - true for elite / rareelite / worldboss
 --                          classifications; used by Comm and the

@@ -22,7 +22,6 @@ Nx.Defaults = {
             ShowQuestGivers = 1,
             ShowContPois = true,
             ShowMailboxes = true,
-            ShowRaidBoss = true,
             ShowWorldQuest = true,
             ShowCustom = true,
             ShowCCity = false,
@@ -41,16 +40,22 @@ Nx.Defaults = {
         Battleground = {
             ShowStats = false
         },
+        Radar = {                           -- Enemy player radar (#352)
+            Enable = true,
+            ScreenAlert = true,
+            SoundAlert = true,
+            ShowNoPvP = true,
+            AlertNoPvP = true,
+            InBG = false,
+            AutoOpen = true,
+            ForgetSecs = 60,
+        },
         General = {
-            CameraForceMaxDist = false,
             CaptureEnable = false,
             CaptureShare = true,
             ChatMsgFrm = "",
-            GryphonsHide = false,
             JourneyRecord = true,           -- Character journey diary (#69)
             LoginMessage = false,
-            TitleShow = false,
-            TitleSoundOn = false,
         },
         Guide = {
             VendorVMax = 60,
@@ -314,7 +319,6 @@ Nx.Defaults = {
         },
         -- Off until the player opts in (privacy): no channels, no position sent.
         Comm = {
-            Global = false,
             Zone = false,
             LvlUpShow = true,
             SendToFriends = false,
@@ -328,8 +332,6 @@ Nx.Defaults = {
           DebugDock = false,
           DBGather = false,
           DBMapMax = false,
-          DebugCom = false,
-          DebugUnit = false,
         },
         Font = {
             Scale = 1,                  -- global scale of every Carbonite font (#44)
@@ -427,7 +429,6 @@ Nx.Defaults = {
             TrailTime = 90,
             WOwn = false,
             ZoneDrawCnt = 3,
-            InstanceBossSize = 32,
             InstancePlayerSize = 24,
             InstanceGroupSize = 24,
             InstanceScale = 16,
@@ -518,9 +519,9 @@ Nx.Defaults = {
 }
 
 -- Keys renamed because their old names said the opposite of what they do:
--- LoginHideVer = true showed the login message, TitleOff = true showed the
--- title screen. A value the player saved under the old name moves over.
-Nx.RenamedGeneralKeys = { LoginHideVer = "LoginMessage", TitleOff = "TitleShow" }
+-- LoginHideVer = true showed the login message. A value the player saved
+-- under the old name moves over. (TitleOff went with the title screen, #359.)
+Nx.RenamedGeneralKeys = { LoginHideVer = "LoginMessage" }
 
 function Nx.MigrateGeneralKeys(general)
     if type(general) ~= "table" then return end

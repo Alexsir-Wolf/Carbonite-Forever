@@ -29,13 +29,9 @@ local SKIP = {
 -- An entry starting with "^" is a Lua pattern.
 local ALLOWED = {
     ["Carbonite/Core/SlashCommands.lua"] = { "  /carb debug - " },
-    -- /carb debug comt and the channel log of the Com list.
-    ["Carbonite/Modules/Comm/AddonPrefix.lua"] = {
-        "Carbonite core wire format (position / target / quest sync)",
-        "Cross-plugin module sync (Notes, Warehouse, Quests)", "(plugin registered)",
-    },
+    -- The channel log of the Com list.
     ["Carbonite/Modules/Comm/CommEngine.lua"] = {
-        "CJ:", "CN:", "CL:", "OnJoinChanATimer", "ComZ", "OnJoinChanZTimer ",
+        "CJ:", "CN:", "CL:", "ComZ", "OnJoinChanZTimer ",
         "^Com self:", "^  self keys:", "  no remote player entries",
     },
     -- Gather type ids compared with the profession names in the data.
@@ -161,6 +157,7 @@ for _, key in ipairs({
     " LR %f, %f", " BT %f, %f", "%s#%d %s ID%s (%s) show%d l%d x%d y%d", "!BUT %s", "XOff", "YOff",
     "PXOff", "PYOff", "ZWOff", "ZHOff", "LOOT_OPENED %s (%s %s)",
     " begins? in (%d+) ", "(%d+) minutes? until the battle",
+    "PvP", "Radar (%d)",
 }) do SAME[key] = true end
 
 -- Blocks of dead code, from the line matching the first pattern to the line matching the

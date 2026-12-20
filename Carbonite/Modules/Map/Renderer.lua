@@ -125,7 +125,7 @@ local drawInstUpdate, drawInstRMap, drawInstCanvas = false, false, false
 local function computeEnabled(cls, layer, drawNonGuide, map)
     if not layer.visible then return false, nil end
     -- "!" prefix OR cls.alwaysShow == user content that ignores the
-    -- guide-mode (KillShow) gate. The Notes layer is named "Note"
+    -- guide-mode gate. The Notes layer is named "Note"
     -- (no "!" prefix) because clicks route by FavData, not layer name;
     -- alwaysShow restores the legacy "!Fav" always-on behaviour.
     local enabled = drawNonGuide or cls.alwaysShow or strbyte(layer.name, 1) == 33
@@ -260,7 +260,7 @@ local function renderWP(map, layer, cls, frameLvl, wpScale, wpMin)
     local viewX1, viewX2 = visMinX + margin, visMaxX - margin
     local viewY1, viewY2 = visMinY + margin, visMaxY - margin
     local checkMap = needsMapCheck(map)
-    local isGatherLayer = layer.name == "!Ga" or layer.name == "Gather"
+    local isGatherLayer = layer.name == "!Ga"
     for i = 1, #layer.pins do
         local pin = layer.pins[i]
         local iconX, iconY = pin.x, pin.y

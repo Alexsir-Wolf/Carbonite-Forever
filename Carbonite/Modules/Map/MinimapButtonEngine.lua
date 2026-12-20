@@ -36,13 +36,9 @@ function Nx.NXMiniMapBut:Init()
     self.Menu = menu
     menu:AddItem (0, L["Options"], self.Menu_OnOptions, self)
     menu:AddItem (0, L["Show Map"], self.Menu_OnShowMap, self)
-    menu:AddItem (0, L["Show Events"], self.Menu_OnShowEvents, self)
     menu:AddItem (0, L["Show Journey"], self.Menu_OnShowJourney, self)
+    menu:AddItem (0, L["Show Enemy Radar"], self.Menu_OnShowRadar, self)
 
-    if Nx.db.profile.Debug.DebugCom then
-        menu:AddItem (0, "", nil, self)
-        menu:AddItem (0, L["Show Com Window"], self.Menu_OnShowCom, self)
-    end
     if Nx.db.profile.Debug.DebugMap then
         menu:AddItem (0, "", nil, self)
         menu:AddItem (0, L["Toggle Profiling"], self.Menu_OnProfiling, self)
@@ -118,21 +114,15 @@ function Nx.NXMiniMapBut:Menu_OnShowMap()
     Nx.Map:ToggleSize()
 end
 
-function Nx.NXMiniMapBut:Menu_OnShowEvents()
-    Nx.UEvents.List:Open()
+-- Enemy radar window (Modules/Radar/RadarWindow.lua, #352).
+function Nx.NXMiniMapBut:Menu_OnShowRadar()
+    local mods = _G.Carbonite and _G.Carbonite.Modules
+    local radar = mods and mods.Radar
+    if radar and radar.Window then radar.Window:ToggleShow() end
 end
 
 function Nx.NXMiniMapBut:Menu_OnShowJourney()
     Carbonite.Modules.Journey:ToggleShow()
-end
-
-function Nx.NXMiniMapBut:Menu_OnHideWatch (item)
-    local hide = item:GetChecked()
-    Nx.Quest.Watch.Win:Show (not hide)
-end
-
-function Nx.NXMiniMapBut:Menu_OnShowCom()
-    Nx.Com.List:Open()
 end
 
 function Nx.NXMiniMapBut:Menu_OnProfiling()
