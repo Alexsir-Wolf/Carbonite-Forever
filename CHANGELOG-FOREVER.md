@@ -5,6 +5,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 ## Em desenvolvimento
 
 ### Melhorias
+- **Mapa mais leve quando parado:** com o mapa parado, o Carbonite recolocava todos os ícones na tela a cada atualização, mesmo sem nada ter mudado, e isso era a maior parte do custo do mapa. Agora os ícones que não mudaram ficam como estão, e só as camadas que mudaram são redesenhadas. Ao arrastar, dar zoom ou andar, tudo é redesenhado como antes. A rota, a seta e os caminhos não mudam. Para comparar, `/carb debug mapretain` desliga e religa o recurso até sair do jogo.
 - **Configuração inicial sem repetir:** a configuração inicial abre de novo a cada versão nova do addon, para mostrar as perguntas novas. Na última página, o botão "Não exibir novamente" a encerra de vez: ela não abre mais sozinha, nem nas próximas versões. O `/carb init` continua abrindo.
 - **Zonas novas no mapa:** com o MapUtils instalado, Guilnéas aparece no mapa dos Reinos do Leste, ao sul da Floresta de Pinhaprata, com as imagens do MapUtils. No mapa mundial, o Monte Hyjal, Shen'dralas, as Sendas do Rio e a Ilha de Zefras passam a ser escolhidos pela forma da zona ao passar o mouse, e não mais por um retângulo no meio dela. O Guia ganha as estalagens e as caixas de correio do Monte Hyjal e a estalagem, a forja e a bigorna de Shen'dralas, com dados do QuestieDB que ainda não foram conferidos no jogo. A Ilha de Zefras continua sem mestre de voo: não há nenhum no jogo.
 

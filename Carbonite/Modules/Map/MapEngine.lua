@@ -12898,6 +12898,10 @@ end
 -- got there, and the tail of an old route stayed on the map (#333).
 function Nx.Map:ResetIcons()
 
+    -- Counts map updates: the renderer keeps a layer's frames only when it
+    -- drew them in the update just before this one (#246).
+    self.IconPass = (self.IconPass or 0) + 1
+
     local frms = self.IconFrms
     frms.Used = max(frms.Used, frms.Next - 1)        -- Save last frame used
     frms.Next = 1
