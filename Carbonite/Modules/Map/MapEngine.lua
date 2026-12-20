@@ -3315,12 +3315,36 @@ blipTrackingEvents:SetScript("OnEvent", function()
 end)
 
 local MINIMAP_BLANK_TEX = "Interface\\Addons\\Carbonite\\Gfx\\Map\\32Transparent"
+-- Icon scale of the blanked minimap: too small for any icon to show (#369).
+local MINIMAP_HIDDEN_ICON_SCALE = .01
+
+-- The minimap icon scale the player set in Edit Mode, in % there (#369).
+-- There is no GetIconScale: this is the value the game applies itself.
+local function minimapIconScale()
+    local cluster = MinimapCluster
+    local settings = Enum and Enum.EditModeMinimapSetting
+    local setting = settings and settings.IconScale
+    if cluster and setting and type(cluster.GetSettingValue) == "function" then
+        local ok, value = pcall(function()
+            if type(cluster.HasSetting) == "function" and not cluster:HasSetting(setting) then
+                return nil
+            end
+            return cluster:GetSettingValue(setting)
+        end)
+        if ok and type(value) == "number" and value > 0 then
+            return value / 100
+        end
+    end
+    return 1
+end
 
 ---
 -- The client draws the minimap's player arrow and blips (ore, herbs, quest
 -- points) regardless of the frame's alpha. When the map closes in combat
 -- the protected minimap can only go to alpha 0, so those were left floating
--- in the middle of the screen. Blank them until it can really hide.
+-- in the middle of the screen. Blank them until it can really hide. Forever
+-- (and Retail 12.1) have neither texture setter, so there the icons shrink
+-- to nothing instead (#369).
 --
 function Nx.Map:MinimapBlankArt()
     local mm = self.MMFrm
@@ -3331,6 +3355,9 @@ function Nx.Map:MinimapBlankArt()
     end
     if type(mm.SetBlipTexture) == "function" then
         mm:SetBlipTexture(MINIMAP_BLANK_TEX)
+    end
+    if type(mm.SetIconScale) == "function" then
+        mm:SetIconScale(MINIMAP_HIDDEN_ICON_SCALE)
     end
 end
 
@@ -3350,6 +3377,9 @@ function Nx.Map:MinimapRestoreArt()
         else
             mm:SetBlipTexture("Interface\\Minimap\\ObjectIconsAtlas")
         end
+    end
+    if type(mm.SetIconScale) == "function" then
+        mm:SetIconScale(minimapIconScale())
     end
 end
 
