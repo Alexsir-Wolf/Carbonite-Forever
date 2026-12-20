@@ -49,6 +49,7 @@ Nx.Defaults = {
             InBG = false,
             AutoOpen = true,
             ForgetSecs = 60,
+            ShowPlates = true,              -- enemy nameplates out of combat (#383)
         },
         General = {
             CaptureEnable = false,

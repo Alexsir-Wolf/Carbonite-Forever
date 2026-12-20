@@ -35,6 +35,20 @@ Radar.DEFAULTS = {
     InBG = false,
     AutoOpen = true,
     ForgetSecs = 60,
+    ShowPlates = true,
+}
+
+-- Nameplates are the radar's eyes (#383): out of combat the game only shows
+-- the enemies' plates with "always show nameplates" on, so the radar saw an
+-- enemy only once targeted. While it runs with ShowPlates on, it sets these
+-- game variables, keeping the player's values in Radar.PlateCVars to put
+-- them back. `raise` ones only go up; the game keeps what it accepts.
+Radar.PLATE_RANGE = 60
+Radar.PLATE_CVARS = {
+    { name = "nameplateShowEnemies", value = "1" },
+    { name = "nameplateShowAll", value = "1" },
+    { name = "nameplateMaxDistance", value = Radar.PLATE_RANGE, raise = true },
+    { name = "nameplatePlayerMaxDistance", value = Radar.PLATE_RANGE, raise = true },
 }
 
 Radar.Active = {}           -- "Name-Realm" -> entry
@@ -405,6 +419,111 @@ function Radar:OnEvent(event, unit)
         self:Seen("softenemy")
     elseif event == "PLAYER_ENTERING_WORLD" then
         self:ScanPlates()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        if self.PlatesWaiting then
+            self.PlatesWaiting = false
+            if self.Frame then pcall(self.Frame.UnregisterEvent, self.Frame, "PLAYER_REGEN_ENABLED") end
+            self:ApplyPlates()
+        end
+    end
+end
+
+-------------------------------------------------------------------------------
+-- Nameplates (#383)
+-------------------------------------------------------------------------------
+
+--- A game variable as text, or nil when the client has none by that name.
+local function cvarGet(name)
+    local api = _G.C_CVar
+    local value = call((api and api.GetCVar) or _G.GetCVar, name)
+    if value == nil then return nil end
+    return tostring(value)
+end
+
+local function cvarSet(name, value)
+    local api = _G.C_CVar
+    local fn = (api and api.SetCVar) or _G.SetCVar
+    if type(fn) ~= "function" then return false end
+    return (pcall(fn, name, tostring(value)))
+end
+
+local function inCombat()
+    return call(_G.InCombatLockdown) and true or false
+end
+
+--- The frame the radar listens with, made once.
+function Radar:EventFrame()
+    local frame = self.Frame
+    if not frame then
+        frame = CreateFrame("Frame")
+        frame:SetScript("OnEvent", function(_, event, ...) Radar:OnEvent(event, ...) end)
+        self.Frame = frame
+    end
+    return frame
+end
+
+--- True when the game shows the enemies' nameplates only in combat, or not
+--- at all: then the radar sees an enemy only as target or under the mouse.
+function Radar:PlatesLimited()
+    local enemies, all = cvarGet("nameplateShowEnemies"), cvarGet("nameplateShowAll")
+    if enemies == nil and all == nil then
+        local api = _G.C_CVar
+        local on = call((api and api.GetCVarBool) or _G.GetCVarBool, "nameplateShowEnemies")
+        return on == false
+    end
+    return (enemies ~= nil and enemies ~= "1") or (all ~= nil and all ~= "1")
+end
+
+--- True when the enemies' nameplates are off altogether.
+function Radar:PlatesOff()
+    local enemies = cvarGet("nameplateShowEnemies")
+    if enemies ~= nil then return enemies ~= "1" end
+    local api = _G.C_CVar
+    return call((api and api.GetCVarBool) or _G.GetCVarBool, "nameplateShowEnemies") == false
+end
+
+--- Sets the nameplates the radar wants while it runs with ShowPlates on,
+--- and puts the player's values back otherwise. In combat it waits for the
+--- end of it: the game may refuse nameplate variables then.
+function Radar:ApplyPlates()
+    local Nx = _G.Nx
+    local profile = Nx and Nx.db and Nx.db.profile
+    if type(profile) ~= "table" or type(profile.Radar) ~= "table" then return end
+    local s = profile.Radar
+    local want = self.Running and setting("ShowPlates") and true or false
+    if not want and type(s.PlateCVars) ~= "table" then return end
+    if inCombat() then
+        if not self.PlatesWaiting then
+            self.PlatesWaiting = true
+            pcall(self:EventFrame().RegisterEvent, self:EventFrame(), "PLAYER_REGEN_ENABLED")
+        end
+        return
+    end
+
+    if want then
+        local saved = type(s.PlateCVars) == "table" and s.PlateCVars or {}
+        for _, cv in ipairs(self.PLATE_CVARS) do
+            local current = cvarGet(cv.name)
+            local change
+            if current == nil then
+                change = false
+            elseif cv.raise then
+                change = (tonumber(current) or 0) < cv.value
+            else
+                change = current ~= cv.value
+            end
+            if change then
+                -- Only the first value is the player's: later ones are ours.
+                if saved[cv.name] == nil then saved[cv.name] = current end
+                cvarSet(cv.name, cv.value)
+            end
+        end
+        if next(saved) then s.PlateCVars = saved end
+    else
+        for name, value in pairs(s.PlateCVars) do
+            cvarSet(name, value)
+        end
+        s.PlateCVars = nil
     end
 end
 
@@ -465,12 +584,7 @@ end
 function Radar:Apply()
     local on = setting("Enable") and true or false
     if on and not self.Running then
-        local frame = self.Frame
-        if not frame then
-            frame = CreateFrame("Frame")
-            frame:SetScript("OnEvent", function(_, event, ...) Radar:OnEvent(event, ...) end)
-            self.Frame = frame
-        end
+        local frame = self:EventFrame()
         -- An event this client does not know only costs that event.
         for _, event in ipairs(EVENTS) do pcall(frame.RegisterEvent, frame, event) end
         self.Running = true
@@ -493,6 +607,7 @@ function Radar:Apply()
         for key in pairs(self.Plates) do self.Plates[key] = nil end
         if self.Window then self.Window:Close() end
     end
+    self:ApplyPlates()
     self:SyncButtons()
     return self.Running == true
 end

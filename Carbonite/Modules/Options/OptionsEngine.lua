@@ -306,7 +306,7 @@ local function radarToggle(order, key, name, desc)
         set = function(_, value)
             Nx.db.profile.Radar[key] = value and true or false
             local mod = radarModule()
-            if key == "Enable" and mod and mod.Apply then mod:Apply() end
+            if (key == "Enable" or key == "ShowPlates") and mod and mod.Apply then mod:Apply() end
         end,
     }
 end
@@ -323,6 +323,8 @@ local function radarConfig()
             args = {
                 Enable = radarToggle(1, "Enable", L["Turn on the enemy radar"],
                     L["Lists the enemy players the game shows around you (nameplates, target, focus and mouseover), with level, class and PvP, and warns when a new one arrives."]),
+                ShowPlates = radarToggle(1.5, "ShowPlates", L["Show enemy nameplates out of combat"],
+                    L["The radar only sees the enemies the game shows: with nameplates only in combat, it sees an enemy only as your target or under the mouse. While the radar is on, this shows the enemy nameplates out of combat too, at the longest range the game allows (the monsters' too). Off, or with the radar off, your own nameplate settings come back."]),
                 ScreenAlert = radarToggle(2, "ScreenAlert", L["Alert on screen"],
                     L["Writes the new enemies in the middle of the screen, like a raid warning."]),
                 SoundAlert = radarToggle(3, "SoundAlert", L["Alert with a sound"],
