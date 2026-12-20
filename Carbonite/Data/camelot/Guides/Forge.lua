@@ -66,5 +66,8 @@ Nx.GuideData[L["Forge"]] = {
     [1445] = "1,64.67,50.26",
     [1446] = "0,51.42,28.81",
     [1411] = "2,51.92,40.71",
+    -- Shen'dralas (#252): QuestieDB (GPL-3.0), Forever zone
+    -- coordinates, not yet checked in game (provisional).
+    [2652] = "0,41.89,78.95",
 
 }

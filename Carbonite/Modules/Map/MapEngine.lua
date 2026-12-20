@@ -3315,12 +3315,36 @@ blipTrackingEvents:SetScript("OnEvent", function()
 end)
 
 local MINIMAP_BLANK_TEX = "Interface\\Addons\\Carbonite\\Gfx\\Map\\32Transparent"
+-- Icon scale of the blanked minimap: too small for any icon to show (#369).
+local MINIMAP_HIDDEN_ICON_SCALE = .01
+
+-- The minimap icon scale the player set in Edit Mode, in % there (#369).
+-- There is no GetIconScale: this is the value the game applies itself.
+local function minimapIconScale()
+    local cluster = MinimapCluster
+    local settings = Enum and Enum.EditModeMinimapSetting
+    local setting = settings and settings.IconScale
+    if cluster and setting and type(cluster.GetSettingValue) == "function" then
+        local ok, value = pcall(function()
+            if type(cluster.HasSetting) == "function" and not cluster:HasSetting(setting) then
+                return nil
+            end
+            return cluster:GetSettingValue(setting)
+        end)
+        if ok and type(value) == "number" and value > 0 then
+            return value / 100
+        end
+    end
+    return 1
+end
 
 ---
 -- The client draws the minimap's player arrow and blips (ore, herbs, quest
 -- points) regardless of the frame's alpha. When the map closes in combat
 -- the protected minimap can only go to alpha 0, so those were left floating
--- in the middle of the screen. Blank them until it can really hide.
+-- in the middle of the screen. Blank them until it can really hide. Forever
+-- (and Retail 12.1) have neither texture setter, so there the icons shrink
+-- to nothing instead (#369).
 --
 function Nx.Map:MinimapBlankArt()
     local mm = self.MMFrm
@@ -3331,6 +3355,9 @@ function Nx.Map:MinimapBlankArt()
     end
     if type(mm.SetBlipTexture) == "function" then
         mm:SetBlipTexture(MINIMAP_BLANK_TEX)
+    end
+    if type(mm.SetIconScale) == "function" then
+        mm:SetIconScale(MINIMAP_HIDDEN_ICON_SCALE)
     end
 end
 
@@ -3350,6 +3377,9 @@ function Nx.Map:MinimapRestoreArt()
         else
             mm:SetBlipTexture("Interface\\Minimap\\ObjectIconsAtlas")
         end
+    end
+    if type(mm.SetIconScale) == "function" then
+        mm:SetIconScale(minimapIconScale())
     end
 end
 
@@ -6073,6 +6103,30 @@ end
 -- @param this     The map frame
 -- @param elapsed  Time since last frame
 --
+--------
+-- A unit's health in percent (0..100), or nil when the game keeps it secret
+-- (group members in a battleground or dungeon, #385). Never throws.
+
+function Nx.Map:UnitHealthPct(unit)
+    local secret = issecretvalue
+    local function plain(v)
+        if type(secret) == "function" and secret(v) then return nil end
+        return type(v) == "number" and v or nil
+    end
+    if type(UnitHealthPercent) == "function" then
+        local ok, per = pcall(UnitHealthPercent, unit)
+        per = ok and plain(per)
+        if not per then return nil end
+        if per <= 1 then per = per * 100 end
+        return floor(min(max(per, 0), 100))
+    end
+    local okH, h = pcall(UnitHealth, unit)
+    local okM, m = pcall(UnitHealthMax, unit)
+    h, m = okH and plain(h), okM and plain(m)
+    if not h or not m or m <= 0 then return nil end
+    return floor(min(max(h / m * 100, 0), 100))
+end
+
 function Nx.Map.OnUpdate(this, elapsed)
     -- Throttle update rate: every frame (up to 60/s) while the user drags or
     -- zooms, the user's mapUpdate otherwise (#246). Following the player
@@ -6312,9 +6366,8 @@ function Nx.Map.OnUpdate(this, elapsed)
                         Nx.TooltipText:SetOwner(this, "ANCHOR_CURSOR")
                         local className = UnitClass(groupUnit) or ""
                         local level = UnitLevel(groupUnit)
-                        local health = UnitHealth(groupUnit)
-                        local healthMax = UnitHealthMax(groupUnit)
-                        local healthPct = healthMax > 0 and floor(health / healthMax * 100) or 0
+                        -- Secret in a battleground or dungeon: no health line (#385).
+                        local healthPct = map:UnitHealthPct(groupUnit)
 
                         local r, g, b = 0, 1, 0  -- Default green
                         if classColorObj then
@@ -6326,7 +6379,7 @@ function Nx.Map.OnUpdate(this, elapsed)
                         else
                             Nx.TooltipText:AddLine(className, 1, 1, 1)
                         end
-                        if healthPct < 100 then
+                        if healthPct and healthPct < 100 then
                             local healthColor = healthPct > 50 and "|cff00ff00" or (healthPct > 25 and "|cffffff00" or "|cffff0000")
                             Nx.TooltipText:AddLine(format("%s: %s%d%%", L["Health"] or "Health", healthColor, healthPct), 1, 1, 1)
                         end
@@ -9997,8 +10050,14 @@ function Nx.Map:MoveContinents()
             f:SetAlpha(self.WorldAlpha)
         end
 
+        -- Art the client's continent maps lack (Gilneas), above the
+        -- continents and below the zone art (#252).
+        Carbonite.Modules.Map.ExtraArt:Move(self, self.Level + 1)
+
         self.Level = self.Level + 2
     else
+        Carbonite.Modules.Map.ExtraArt:Hide(self)
+
         -- Hide all continent tiles
         local frms, frm
 

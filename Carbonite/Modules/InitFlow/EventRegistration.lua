@@ -67,7 +67,6 @@ function Nx:InitEvents()
     safeRegister(Nx, "ZONE_CHANGED_NEW_AREA", "OnZone_changed_new_area")
     safeRegister(Nx, "PLAYER_LEVEL_UP", "OnPlayer_level_up")
     safeRegister(Nx, "GROUP_ROSTER_UPDATE", "OnParty_members_changed")
-    safeRegister(Nx, "UPDATE_BATTLEFIELD_SCORE", "OnUpdate_battlefield_score")
 
     ---------------------------------------------------------------------------
     -- Communication Events

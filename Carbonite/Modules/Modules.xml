@@ -37,6 +37,8 @@
     <Script file="Map\MapIDs.lua" />
     <Script file="Map\ZoneFishing.lua" />
     <Script file="Map\Hotspots.lua" />
+    <!-- Gilneas and other art the continent maps lack (#252). -->
+    <Script file="Map\ExtraArt.lua" />
     <Script file="Map\Targets.lua" />
     <!-- Destinations window: list and edit the goto queue (#70). -->
     <Script file="Map\TargetsWindow.lua" />
