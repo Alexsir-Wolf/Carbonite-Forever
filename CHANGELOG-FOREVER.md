@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.7.0
 
 ### Melhorias
 - **Mapa mais leve quando parado:** com o mapa parado, o Carbonite recolocava todos os ícones na tela a cada atualização, mesmo sem nada ter mudado, e isso era a maior parte do custo do mapa. Agora os ícones que não mudaram ficam como estão, e só as camadas que mudaram são redesenhadas. Ao arrastar, dar zoom ou andar, tudo é redesenhado como antes. A rota, a seta e os caminhos não mudam. Para comparar, `/carb debug mapretain` desliga e religa o recurso até sair do jogo.
@@ -10,6 +10,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 - **Zonas novas no mapa:** com o MapUtils instalado, Guilnéas aparece no mapa dos Reinos do Leste, ao sul da Floresta de Pinhaprata, com as imagens do MapUtils. No mapa mundial, o Monte Hyjal, Shen'dralas, as Sendas do Rio e a Ilha de Zefras passam a ser escolhidos pela forma da zona ao passar o mouse, e não mais por um retângulo no meio dela. O Guia ganha as estalagens e as caixas de correio do Monte Hyjal e a estalagem, a forja e a bigorna de Shen'dralas, com dados do QuestieDB que ainda não foram conferidos no jogo. A Ilha de Zefras continua sem mestre de voo: não há nenhum no jogo.
 
 ### Correções
+- **Mapas das masmorras novas com rota:** City of Dalaran, A Cidade Afogada, Fortaleza de Krol'Dok, Prisão de Alcaz, Sítio de Escavação, Ruínas de Lordaeron, Salão dos Thanes e O Terraço do Moldador aparecem com o mapa desenhado do MapUtils, no mesmo estilo das outras masmorras, em vez das fotos do minimapa com faixas pretas. O andar dos Esgotos de Dalaran, que ficava todo preto, ganha mapa, e os pinos de missão do MapUtils aparecem também em Dalaran, Lordaeron, Escavação e Thanes. Sem o MapUtils, continuam as fotos do minimapa.
 - **Radar que só avisava ao clicar no inimigo:** o radar só enxerga os inimigos que o jogo entrega ao addon: placas de nome, alvo, foco e mouse. Com "Sempre mostrar placas de nome" desligado, as placas dos inimigos só aparecem em combate, e fora dele o radar só via o inimigo quando você clicava nele. Agora, com o radar ligado, o Carbonite mostra as placas dos inimigos também fora de combate e usa o maior alcance que o jogo aceitar. As placas dos monstros também ficam visíveis. Ao desligar o radar, ou a nova opção "Mostrar as placas dos inimigos fora de combate", as suas configurações de placas voltam. Em combate, a troca espera o combate acabar. Com a opção desligada, a janela do radar avisa quando ele só vê o alvo e o mouse.
 - **Sons de missão concluída:** em Opções > Missões > Opções de som, só o primeiro som tocava. Os outros, como a voz do Peão orc ("Serviço feito!"), usavam caminhos de arquivo que o jogo não aceita mais. Agora todos tocam, tanto no teste da caixa quanto ao concluir a missão.
 - **Erros em campo de batalha:** durante a partida, o jogo esconde os números do placar. O Carbonite fazia contas com eles a cada atualização do placar, o que podia encher a tela de erros. Agora ele lê só a sua linha do placar, pela API nova do jogo, e mantém os números enquanto estiverem escondidos. O resumo no chat ("Mostrar estatísticas") segue funcionando, sem a sua posição quando ela não pode ser lida. No mapa, o tooltip de um membro do grupo deixa de mostrar a vida quando o jogo a esconde, em vez de dar erro.
@@ -42,7 +43,6 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 ### Correções
 - **Erro em loop nos campos de batalha:** na Ravina Brado Guerreiro, sempre que alguém pegava a bandeira, o mapa usava uma função que não existe mais no jogo e gerava cerca de 1.000 erros por minuto. Agora a bandeira aparece no mapa com a posição e o ícone do jogo, sem erro, e só uma vez.
 - **Ervas e minérios do GatherLite repetidos no mapa:** o banco embutido do GatherLite traz o mesmo ponto várias vezes, a poucos milésimos de distância, e o mapa mostrava dois ou três ícones iguais empilhados (em Sendas do Rio, quase metade dos ícones). O Carbonite agora junta os pontos do mesmo recurso que o próprio GatherLite considera o mesmo nó e desenha um ícone só. Recursos diferentes no mesmo lugar continuam com um ícone cada.
-- **Mapas das masmorras novas com rota:** City of Dalaran, A Cidade Afogada, Fortaleza de Krol'Dok, Prisão de Alcaz, Sítio de Escavação, Ruínas de Lordaeron, Salão dos Thanes e O Terraço do Moldador aparecem com o mapa desenhado do MapUtils, no mesmo estilo das outras masmorras, em vez das fotos do minimapa com faixas pretas. O andar dos Esgotos de Dalaran, que ficava todo preto, ganha mapa, e os pinos de missão do MapUtils aparecem também em Dalaran, Lordaeron, Escavação e Thanes. Sem o MapUtils, continuam as fotos do minimapa.
 
 ## v1.5.17
 
