@@ -152,7 +152,7 @@ Assistant.PAGES = {
 -- what it adds to Carbonite. TomTom is only checked by name: without it,
 -- Carbonite creates a TomTom global of its own.
 Assistant.INTEGRATIONS = {
-    { addon = "QuestieDB", global = "LibQuestieDB",
+    { addon = "QuestieDB", global = "GetLibQuestieDB",
       what = L["Givers, turn-ins and objectives of the Forever quests Carbonite does not have."] },
     { addon = "Questie", global = "QuestieLoader",
       what = L["Questie's quest icons on the Carbonite map."] },
