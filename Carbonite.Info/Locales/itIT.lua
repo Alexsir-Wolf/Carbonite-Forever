@@ -42,14 +42,7 @@ L["(%d+) minutes? until the battle"] = "(%d+) minuti? all'inizio della Battaglia
 L["Info"] = true
 L["Info"] = "Info"
 -- Kill marker icons (Carbonite map skull/seal markers)
-L["Kill Icons"] = "Icone Uccisioni"
-L["Show kill markers on map"] = "Mostra marcatori di uccisione sulla mappa"
-L["When enabled, killed mobs leave a skull icon on your map at the kill location"] = "Se attivato, i mob uccisi lasciano un'icona del teschio sulla mappa nel luogo dell'uccisione"
-L["Auto-clear kill markers after"] = "Rimuovi marcatori automaticamente dopo"
-L["Seconds before a kill marker disappears automatically. 0 = never (manual clear only)"] = "Secondi prima che un marcatore scompaia. 0 = mai (solo cancellazione manuale)"
 
-L["Keep kill history"] = "Mantieni cronologia uccisioni per sempre"
-L["When enabled, the auto-clear timer only hides expired markers but keeps the kill records in saved variables. Useful as a permanent kill log."] = "Se attivato, il timer nasconde solo i marcatori scaduti ma mantiene i record. Utile come registro permanente delle uccisioni."
 
 -- Font outline/shadow options
 L["Font Outline"] = "Contorno del Carattere"
@@ -69,4 +62,3 @@ L["Toggle Combat Graph"] = "Mostra/Nascondi Grafico Combattimento"
 L["Total"] = "Totale"
 L["crit"] = "critico"
 L["hit"] = "colpo"
-L["honor"] = "onore"

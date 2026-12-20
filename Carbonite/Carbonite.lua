@@ -183,8 +183,7 @@ Nx.Slider = {}
 Nx.TabBar = {}
 Nx.ToolBar = {}
 
--- Processing and scripting
-Nx.Proc = {}
+-- Scripting
 Nx.Script = {}
 
 -- Logo texture path
@@ -209,15 +208,9 @@ Nx.Map.Guide.PlayerTargets = {}
 -- Travel/taxi system
 Nx.Travel = {}
 
--- Title screen animation
-Nx.Title = {}
-
 -- Auction house assistant
 Nx.AuctionAssist = {}
 
--- User events tracking
-Nx.UEvents = {}
-Nx.UEvents.List = {}
 
 -------------------------------------------------------------------------------
 -- RUNTIME FLAGS
@@ -298,20 +291,15 @@ Nx.GlowOn = false           -- Minimap button glow state
 --   InitGlobal (SV migration)      .. Modules/PlayerCharacter/InitGlobal.lua
 --   Character record ops           .. Modules/PlayerCharacter/CharacterData.lua
 --   Misc helpers (LootIt/Time/etc).. Modules/PlayerCharacter/MiscHelpers.lua
---   UEvents class                  .. Modules/UserEvents/UEventsEngine.lua
---   EventLog (per-character kills/deaths/gathers)
---                                  .. Modules/UserEvents/EventLog.lua
 --   Gather subsystem               .. Modules/Gather/GatherStorage.lua
 --   PackXY / UnpackXY              .. Modules/Map/CoordPack.lua
 --
 -- UI / windows
---   Title splash                   .. Modules/TitleScreen/TitleScreenEngine.lua
 --   Whatsnew window                .. Modules/Whatsnew/WhatsnewEngine.lua
 --   AuctionAssist                  .. Modules/AuctionAssist/AuctionAssistEngine.lua
 --   Item handler                   .. Modules/ItemRegistry/ItemEngine.lua
 --   Minimap button                 .. Modules/Map/MinimapButtonEngine.lua
 --   ShowMessage / ShowEditBox      .. Modules/UI/Dialogs.lua
---   UnitData mouseover capture     .. Modules/DebugFlags/UnitDataCapture.lua
 --
 -- Integrations
 --   LDB broker                     .. Modules/Integrations/LDBEngine.lua
@@ -319,7 +307,6 @@ Nx.GlowOn = false           -- Minimap button glow state
 --
 -- Util
 --   Nx.Split (legacy unpack split) .. Util/NxSplit.lua
---   Nx.Proc tick scheduler         .. Modules/MainUpdater/ProcScheduler.lua
 -------------------------------------------------------------------------------
 
 -------------------------------------------------------------------------------

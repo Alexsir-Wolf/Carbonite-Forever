@@ -3,8 +3,7 @@
 -- legacy NxHUD.lua so the HUD module owns its own implementation.
 --
 -- Lifecycle responsibilities live in HUD.lua (defaults, Show/Hide/
--- Toggle, the AceConfig page). The read-only public accessors live
--- in HUDArrow.lua. This file owns the frame, options application
+-- Toggle, the AceConfig page). This file owns the frame, options application
 -- and the per-frame Update that NxMap drives.
 --
 -- Existing callsites in NxMap (per-frame `Nx.HUD:Update(self)`),
@@ -164,11 +163,9 @@ function HUD:UpdateOptions()
     local win = self.Win
     if not win then return end
 
-    -- Window transparency follows lock state in paid builds.
-    if not Nx.Free then
-        local lock = win:IsLocked()
-        win:SetBGAlpha(0, lock and 0 or 1)
-    end
+    -- Window transparency follows lock state.
+    local lock = win:IsLocked()
+    win:SetBGAlpha(0, lock and 0 or 1)
 
     -- Arrow texture per user preference.
     local name = Nx.db.profile.Track.AGfx

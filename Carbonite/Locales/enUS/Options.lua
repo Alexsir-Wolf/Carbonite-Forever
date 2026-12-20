@@ -32,16 +32,8 @@ L["Turns on or off displaying your battleground k/d and honor gained in chat dur
 L["General Options"] = true
 L["Show Login Message"] = true
 L["When Enabled, displays the Carbonite loading messages in chat."] = true
-L["Show Login Graphic"] = true
-L["When Enabled, displays the Carbonite graphic during initialization."] = true
-L["Play Login Sound"] = true
-L["When Enabled, plays a sound when Carbonite is loaded."] = true
 L["Default Chat Channel"] = true
 L["Allows selection of which chat window to display Carbonite messages"] = true
-L["Force Max Camera Distance"] = true
-L["When enabled, sets the max camera distance higher then Blizzards options normally allows."] = true
-L["Hide Action Bar Gryphon Graphics"] = true
-L["Attempts to hide the two gryphons on your action bar."] = true
 
 -- Map Options
 L["Map Options"] = true
@@ -277,8 +269,6 @@ L["Send Position & Level Ups To Zone"] = true
 L["When Enabled, Carbonite will send your current location and any levelups you get to other carbonite useres in your current zone"] = true
 L["Show Received Levelups"] = true
 L["When Enabled, Carbonite will show a message in chat whenever it gets a notice someone leveled up"] = true
-L["Enable Global Channel (Used for version checks/notices)"] = true
-L["When Enabled, Carbonite will listen on a global channel for versions others are using so it can tell you if an update is available"] = true
 L["Enable Zone Channel (Used for locations of others in your zone)"] = true
 L["When Enabled, Carbonite will send your current location and listen for messages from others who are in the same zone as you"] = true
 
@@ -394,7 +384,6 @@ L["Zoom from which the gather icons appear."] = true
 L["Zoom from which the points of interest appear."] = true
 L["Size of your arrow on dungeon maps."] = true
 L["Size of your group members on dungeon maps."] = true
-L["Size of the boss icons on dungeon maps."] = true
 L["Size of the other icons on dungeon maps."] = true
 L["Opacity of the detailed map graphics."] = true
 L["Map opacity while the mouse is over it."] = true
@@ -458,3 +447,23 @@ L["Yards"] = true
 L["Meters"] = true
 L["Classic icons"] = true
 L["Shows the map points with the game's framed item icons, as in older versions, instead of the current Blizzard icons and the frameless ones."] = true
+-- Enemy radar (#352)
+L["Enemy Radar"] = true
+L["Turn on the enemy radar"] = true
+L["Lists the enemy players the game shows around you (nameplates, target, focus and mouseover), with level, class and PvP, and warns when a new one arrives."] = true
+L["Alert on screen"] = true
+L["Writes the new enemies in the middle of the screen, like a raid warning."] = true
+L["Alert with a sound"] = true
+L["Plays the raid warning sound when a new enemy arrives, at most once every 3 seconds."] = true
+L["Show enemies without PvP"] = true
+L["Lists the enemies with PvP off too. Off, only the ones with PvP on enter the list and warn."] = true
+L["Alert enemies without PvP"] = true
+L["Warns about the enemies with PvP off too. Off, they enter the list in silence and warn if they turn PvP on."] = true
+L["Radar in battlegrounds and arenas"] = true
+L["Off, the radar rests in battlegrounds and arenas, where everyone is an enemy."] = true
+L["Open the window by itself"] = true
+L["Opens the radar window with the first alert and closes it when the list empties. Opened by you, it stays open."] = true
+L["Forget after (seconds)"] = true
+L["An enemy not seen for this long leaves the list. If it comes back, it warns again."] = true
+L["Open the radar"] = true
+L["Opens or closes the radar window. Also /carb radar and the minimap button menu."] = true

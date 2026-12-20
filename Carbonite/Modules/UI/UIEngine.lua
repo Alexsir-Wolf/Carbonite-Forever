@@ -23,7 +23,7 @@
 -- Relocation note
 -------------------------------------------------------------------------------
 -- The 8457-line legacy UI engine: every Nx.prt* / Nx.Util_* helper
--- plus the Nx.Window / Nx.Button / Nx.List / Nx.Item / Nx.Title /
+-- plus the Nx.Window / Nx.Button / Nx.List / Nx.Item /
 -- Nx.NXMiniMapBut classes, relocated from Carbonite/NxUI.lua.
 -- Methods continue to attach to the same legacy tables that
 -- Carbonite.lua initialises. A separate, newer UI primitive tree
@@ -68,8 +68,9 @@ function Nx:UIInit()
     -- Create a dedicated tooltip frame for Carbonite UI text/item tooltips.
     -- Using a separate frame (instead of GameTooltip) prevents Carbonite from
     -- tainting GameTooltip's width, which would break Blizzard's own tooltip
-    -- and loot-money layout code.
-    Nx.TooltipText = CreateFrame("GameTooltip", "NxTooltipText", UIParent, "GameTooltipTemplate")
+    -- and loot-money layout code. One frame of that name only: a second
+    -- one (Carbonite.UI.Tooltip made it) came up as an empty box (#352).
+    Nx.TooltipText = _G.NxTooltipText or CreateFrame("GameTooltip", "NxTooltipText", UIParent, "GameTooltipTemplate")
     Nx.TooltipText:SetOwner(UIParent, "ANCHOR_NONE")
 
     -- Initialize UI subsystems in order
@@ -1874,6 +1875,9 @@ function Nx.Window:SetBordersFade (fade)
     if self.TitleBar then
         self.TitleBar:SetAlpha (fade)
     end
+    if self.FootBar then
+        self.FootBar:SetAlpha (fade)
+    end
     if self.HeaderRule then
         self.HeaderRule:SetAlpha (fade)
     end
@@ -1898,6 +1902,7 @@ function Nx.Window:ResetBackdrops()
                 else
                     win.Frm:SetBackdrop (win.NoEdgeInGameStyle and win:GetSkinBackdrop() or bk)
                     win:PlaceTitleBar()        -- The new border may be thicker
+                    win:PlaceFootBar()
                 end
                 win.BackgndFade = win.BackgndFadeTarget + .0001        -- Cause refresh
             end
@@ -1926,6 +1931,10 @@ Nx.Window.GameFrameVariant = false    -- false (full) or "compact"
 Nx.Window.GameFrameAuto = false       -- true when the frame is the default one
 Nx.Window.ButLock = false             -- optional lock button, last title slot
 Nx.Window.ToolBarHidden = false       -- tool strip hidden (ShowToolBar)
+Nx.Window.ToolBarBottom = false       -- tool strip at the bottom (SetToolBarBottom)
+Nx.Window.ToolBarBottomH = 26         -- its height without the game's frame
+Nx.Window.FootBar = false             -- strip behind it (PlaceFootBar)
+Nx.Window.FootBandOn = false          -- the game frame's bottom is a band (ApplyFootBand)
 
 -- Title band buttons, right to left, each in its own slot of the same size.
 Nx.Window.TitleButtonOrder = { "ButClose", "ButMaxer", "ButMiner", "ButLock" }
@@ -1964,6 +1973,62 @@ function Nx.Window:UseDefaultGameFrame()
     if Carbonite.UI.Skin:GetGameFrame (self.GameFrameVariant or nil) then
         self:ApplyGameFrame()
     end
+end
+
+-- The bottom of the game's frame as the title band's twin (#362, asked in the
+-- test with a picture of the title band): the layout with its bottom pieces
+-- drawn from the top ones, upside down, each corner from the one above it.
+-- NineSlice's own mirror (mirrorLayout) turns the bottom right corner sideways
+-- too, as it builds four corners from one: from the top left one, it broke
+-- the right side in the test. So the band paints its pieces itself.
+local footBandLayouts = {}
+
+-- A piece painted as NineSlice.lua paints it (SetupPieceVisuals): the flip
+-- first, which the atlas keeps, and the tiling of the atlas. flipV turns the
+-- piece upside down.
+local function paintFootBandPiece (container, piece, setup, pieceLayout)
+
+    piece:SetTexCoord (0, 1, pieceLayout.flipV and 1 or 0, pieceLayout.flipV and 0 or 1)
+    local atlas = pieceLayout.atlas
+    local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo (atlas)
+    piece:SetHorizTile (info and info.tilesHorizontally or false)
+    piece:SetVertTile (info and info.tilesVertically or false)
+    if info then
+        piece:SetAtlas (atlas, true)
+    end
+end
+
+-- A top piece moved to the bottom, upside down: the same offsets below.
+local function flipPiece (piece)
+
+    return { layer = piece.layer, subLevel = piece.subLevel, atlas = piece.atlas,
+             x = piece.x, y = piece.y and -piece.y, flipV = true }
+end
+
+local function getFootBandLayout (name)
+
+    local layout = footBandLayouts[name]
+    if layout then
+        return layout
+    end
+    local layouts = _G.NineSliceLayouts
+    local base = layouts and layouts[name]
+    local left = base and base.TopLeftCorner
+    local right = base and base.TopRightCorner
+    local edge = base and base.TopEdge
+    if not (left and left.atlas and right and right.atlas and edge and edge.atlas) then
+        return nil
+    end
+    layout = {}
+    for key, piece in pairs (base) do
+        layout[key] = piece
+    end
+    layout.setupPieceVisualsFunction = paintFootBandPiece
+    layout.BottomLeftCorner = flipPiece (left)
+    layout.BottomRightCorner = flipPiece (right)
+    layout.BottomEdge = flipPiece (edge)
+    footBandLayouts[name] = layout
+    return layout
 end
 
 function Nx.Window:ApplyGameFrame()
@@ -2053,6 +2118,37 @@ function Nx.Window:ApplyGameFrame()
         self:SetHeaderCounter (false)        -- Same text, new place
     end
     self:Adjust()
+    self:ApplyFootBand()
+end
+
+-- On the game's frame, the bottom is a band like the title's while the tool
+-- strip sits there (getFootBandLayout), and the plain metal otherwise.
+function Nx.Window:ApplyFootBand()
+
+    local gf = self.GameFrame
+    local util = _G.NineSliceUtil
+    if not (gf and self.GameFrameOn and util and util.ApplyLayout) then
+        return
+    end
+    local want = self:GetFootH() > 0
+    if self.FootBandOn == want then
+        return
+    end
+    local name = Carbonite.UI.Skin:GetGameFrame (self.GameFrameVariant or nil)
+    if not name then
+        return
+    end
+    -- Without the pieces the plain metal stays, and the band stays off.
+    local layout
+    if want then
+        layout = getFootBandLayout (name)
+    else
+        local layouts = _G.NineSliceLayouts
+        layout = layouts and layouts[name]
+    end
+    if layout and pcall (util.ApplyLayout, gf, layout) then
+        self.FootBandOn = want
+    end
 end
 
 -- Strip under the title for a window's action buttons (Back, Record, ...).
@@ -2066,13 +2162,26 @@ function Nx.Window:GetToolBar()
         tb = CreateFrame ("Frame", nil, self.Frm)
         tb:SetSize (1, 1)
         self.ToolBar = tb
+        self:FitToolBarRoom()        -- Make room under the band or at the bottom
+    end
+    return tb
+end
+
+-- The strip came, went or moved: the room for it follows. On the game's frame
+-- the band's height counts the strip under it (StyleTitleBar places the strip
+-- too); a strip at the bottom takes its room from the content in any theme.
+function Nx.Window:FitToolBarRoom()
+
+    if self.GameFrameOn then
+        self:StyleTitleBar()
+        self:Adjust()
+        self:ApplyFootBand()
+    else
         self:PlaceToolBar()
-        if self.GameFrameOn then        -- Make room under the band
-            self:StyleTitleBar()
+        if self.ToolBarBottom then
             self:Adjust()
         end
     end
-    return tb
 end
 
 function Nx.Window:PlaceToolBar()
@@ -2082,13 +2191,27 @@ function Nx.Window:PlaceToolBar()
         return
     end
     local spec = self.GameFrameOn and self.GameFrameSpec
-    local y = spec and -(spec.band + 2) or -self.BorderH
     tb:ClearAllPoints()
-    tb:SetPoint ("TOPLEFT", self.Frm, "TOPLEFT", self.BorderW, y)
-    -- As wide as the content; on the title line, clear of the window buttons.
-    local r = self.BorderW + (spec and 0 or max (self.ButW or 0, 0))
-    tb:SetPoint ("TOPRIGHT", self.Frm, "TOPRIGHT", -r, y)
-    tb:SetHeight (spec and spec.toolBarH or self.TitleLineH)
+    if self.ToolBarBottom and spec then
+        -- On the game's frame: in the band the bottom metal becomes
+        -- (ApplyFootBand), as tall as the title's, from metal to metal.
+        tb:SetPoint ("BOTTOMLEFT", self.Frm, "BOTTOMLEFT", self.BorderW, 0)
+        tb:SetPoint ("BOTTOMRIGHT", self.Frm, "BOTTOMRIGHT", -self.BorderW, 0)
+        tb:SetHeight (spec.band)
+    elseif self.ToolBarBottom then
+        -- At the bottom (#362): as wide as the content, under it, inside the border.
+        tb:SetPoint ("BOTTOMLEFT", self.Frm, "BOTTOMLEFT", self.BorderW, self.BorderH)
+        tb:SetPoint ("BOTTOMRIGHT", self.Frm, "BOTTOMRIGHT", -self.BorderW, self.BorderH)
+        tb:SetHeight (self.ToolBarBottomH)
+    else
+        local y = spec and -(spec.band + 2) or -self.BorderH
+        tb:SetPoint ("TOPLEFT", self.Frm, "TOPLEFT", self.BorderW, y)
+        -- As wide as the content; on the title line, clear of the window buttons.
+        local r = self.BorderW + (spec and 0 or max (self.ButW or 0, 0))
+        tb:SetPoint ("TOPRIGHT", self.Frm, "TOPRIGHT", -r, y)
+        tb:SetHeight (spec and spec.toolBarH or self.TitleLineH)
+    end
+    self:PlaceFootBar()
 end
 
 -- Tool strip order (#42): navigation, common actions (grey), then the
@@ -2124,7 +2247,7 @@ function Nx.Window:ArrangeToolBar (items)
     end
 
     local xr = 0
-    local size = self.ToolIconSize
+    local size = self:GetToolIconSize()
     for _, item in ipairs (items) do
         if item[2] == "toggle" then
             local but = item[1]
@@ -2140,12 +2263,23 @@ function Nx.Window:ArrangeToolBar (items)
     return x, xr
 end
 
+-- Toggle icons on the band at the bottom of the game's frame take the size of
+-- the title's buttons, to sit inside it as they do (#362).
+function Nx.Window:GetToolIconSize()
+
+    local spec = self.GameFrameOn and self.GameFrameSpec
+    if spec and self.ToolBarBottom and spec.butSize then
+        return spec.butSize
+    end
+    return self.ToolIconSize
+end
+
 -- Height a window with the game's frame keeps above its content.
 function Nx.Window:GetGameFrameTop()
 
     local spec = self.GameFrameSpec
     local top = spec.band + spec.gap
-    if self.ToolBar and not self.ToolBarHidden then
+    if self.ToolBar and not self.ToolBarHidden and not self.ToolBarBottom then
         top = top + spec.toolBarH
     end
     return top
@@ -2159,10 +2293,67 @@ function Nx.Window:ShowToolBar (on)
     local tb = self:GetToolBar()
     self.ToolBarHidden = not on
     tb:SetShown (on)
-    if self.GameFrameOn then
-        self:StyleTitleBar()
-        self:Adjust()
+    self:FitToolBarRoom()
+end
+
+-- The tool strip at the bottom of the window instead of under the title (the
+-- map as the minimap, #362): the content ends above it.
+function Nx.Window:SetToolBarBottom (on)
+
+    on = on and true or false
+    if self.ToolBarBottom == on then
+        return
     end
+    self.ToolBarBottom = on
+    if self.ToolBar then
+        self:FitToolBarRoom()
+    end
+end
+
+-- Room a shown tool strip at the bottom takes from the content, past the
+-- bottom border. On the game's frame the band takes the metal's place: the
+-- content ends a gap above it, as it starts a gap under the title band.
+-- 0 without one.
+function Nx.Window:GetFootH()
+
+    if not (self.ToolBarBottom and self.ToolBar and not self.ToolBarHidden) then
+        return 0
+    end
+    local spec = self.GameFrameOn and self.GameFrameSpec
+    return spec and spec.band + spec.gap - self.BorderH or self.ToolBarBottomH
+end
+
+-- Strip of the theme's title color behind the tools at the bottom (#362), the
+-- title strip's twin: from the inner edge of the border up to the content.
+function Nx.Window:PlaceFootBar()
+
+    local foot = self.FootBar
+    local h = self.Border and self:GetFootH() or 0
+    if h <= 0 then
+        if foot then
+            foot:Hide()
+        end
+        return
+    end
+    if not foot then
+        foot = self.Frm:CreateTexture (nil, "BACKGROUND", nil, 7)
+        Carbonite.UI.Skin:Paint (foot, "titleBar")
+        -- Faded as the title strip is now (SetBordersFade).
+        foot:SetAlpha (self.TitleBar and self.TitleBar:GetAlpha() or 1)
+        self.FootBar = foot
+    end
+    local game = self.GameFrameOn and self.GameFrameSpec
+    local bk = game and game.backdrop or Nx.Skin:GetBackdrop()
+    local ins = bk and bk.insets
+    local l = ins and ins.left or 0
+    local r = ins and ins.right or 0
+    local b = ins and ins.bottom or 0
+    foot:ClearAllPoints()
+    foot:SetPoint ("BOTTOMLEFT", self.Frm, "BOTTOMLEFT", l, b)
+    foot:SetPoint ("BOTTOMRIGHT", self.Frm, "BOTTOMRIGHT", -r, b)
+    -- On the game's frame, the title strip's twin: the band less the inset.
+    foot:SetHeight (game and game.band - b or self.BorderH - b + h)
+    foot:Show()
 end
 
 ---------------------------------------------------------------------------------------
@@ -2242,7 +2433,7 @@ function Nx.Window:Adjust (skipChildren)
     local f = self.Frm
 
     local w = f:GetWidth() - self.BorderW * 2
-    local h = f:GetHeight() - self.TitleH - self.BorderH * 2
+    local h = f:GetHeight() - self.TitleH - self.BorderH * 2 - self:GetFootH()
 
     for _, fstr in ipairs (self.TitleFStr) do
         fstr:SetWidth (w - self.ButW)
@@ -2808,8 +2999,9 @@ function Nx.Window:PlaceTitleBar()
         local y = -(self.BorderH + self.TitleH)
         if game then
             y = y + 1
-            -- The band has its own edge; the rule closes a tool strip only.
-            rule:SetShown (self.ToolBar and not self.ToolBarHidden and true or false)
+            -- The band has its own edge; the rule closes a tool strip under it only.
+            rule:SetShown (self.ToolBar and not self.ToolBarHidden
+                and not self.ToolBarBottom and true or false)
         else
             rule:Show()
         end
@@ -2894,7 +3086,7 @@ function Nx.Window:SetSize (width, height, skipChildren)
         return
     end
     self.Frm:SetWidth (width + self.BorderW * 2)
-    self.Frm:SetHeight (height + self.TitleH + self.BorderH * 2)
+    self.Frm:SetHeight (height + self.TitleH + self.BorderH * 2 + self:GetFootH())
 
     self:Adjust (skipChildren)
 end
@@ -4456,18 +4648,19 @@ Nx.Button.TypeData = {
         Up = "But",
         Dn = "ButChk",
     },
-    ["MapCombat"] = {
-        Up = "$Ability_DualWield",
-        SizeUp = 22,
-        SizeDn = 22,
-    },
-    ["MapEvents"] = {
-        Up = "$INV_Misc_Note_03",
-        SizeUp = 22,
-        SizeDn = 22,
-    },
     ["MapGuide"] = {
         Up = "$INV_Misc_QuestionMark",
+        SizeUp = 22,
+        SizeDn = 22,
+    },
+    -- Enemy radar (#352): the red crosshair of Hunter's Mark, in every client.
+    -- The radar's on/off switch (#377): lit while on, dimmed while off.
+    ["MapRadar"] = {
+        Bool = true,
+        Up = "$Ability_Hunter_SniperShot",
+        Dn = "$Ability_Hunter_SniperShot",
+        AlphaUp = .5,
+        AlphaDn = 1,
         SizeUp = 22,
         SizeDn = 22,
     },
@@ -4626,7 +4819,8 @@ Nx.Button.ClientAtlases.TxtGreyB = { FileUp = PANEL_UP, FileDn = PANEL_UP, UV = 
 -- Map tool bar (#248): pictures that say what the button does, instead of
 -- spell icons (charges +/-, question mark, dual wield, note). The first
 -- look this client has wins; the skin's spell icon stays otherwise.
--- Magnifying glass, combat swords and clock are used by Forever addons.
+-- Magnifying glass and clock are used by Forever addons. The Combat button
+-- left the bar (#356): its handler never existed.
 Nx.Button.ClientAtlases.MapZIn = {
     { AtlasUp = "common-icon-zoomin", AtlasDn = "common-icon-zoomin", Untinted = true },
     { AtlasUp = "UI-HUD-Minimap-Zoom-In", AtlasDn = "UI-HUD-Minimap-Zoom-In-Down", Untinted = true },
@@ -4641,12 +4835,6 @@ Nx.Button.ClientAtlases.MapZOut = {
 }
 Nx.Button.ClientAtlases.MapGuide = {
     AtlasUp = "common-search-magnifyingglass", AtlasDn = "common-search-magnifyingglass", Untinted = true,
-}
-Nx.Button.ClientAtlases.MapCombat = {
-    AtlasUp = "UI-HUD-UnitFrame-Player-CombatIcon", AtlasDn = "UI-HUD-UnitFrame-Player-CombatIcon", Untinted = true,
-}
-Nx.Button.ClientAtlases.MapEvents = {
-    AtlasUp = "worldquest-icon-clock", AtlasDn = "worldquest-icon-clock", Untinted = true,
 }
 -- Expand / collapse of a list header (quest log, Notes, Guide), registered
 -- by Carbonite.Quests: minus while open, plus while closed.
@@ -6958,7 +7146,11 @@ function Nx.List:Resize (width, height)
     width = max (self.MinW, width)
     height = max (self.MinH, height)
 
-    if(not InCombatLockdown()) then
+    -- Lists are not sized in combat (an upstream taint fix). A list with
+    -- no secure frame opts in with SizeInCombat, as the radar's (#352):
+    -- built on the first alert in combat, it kept no size and showed no
+    -- name, and SetSize never tried again, taking the size for applied.
+    if not InCombatLockdown() or self.SizeInCombat then
         f:SetWidth (width)
         f:SetHeight (height)
     end
@@ -7508,7 +7700,11 @@ end
 
 function Nx.List:OnModernLeave()
     self:SetScript ("OnUpdate", nil)
-    self.NxInst.HoverTex:Hide()
+    local inst = self.NxInst
+    if inst.HoverTex then
+        inst.HoverTex:Hide()
+    end
+    inst:SetHoverLine (nil)
 end
 
 function Nx.List:OnModernHover()
@@ -7521,13 +7717,41 @@ function Nx.List:OnModernHover()
         y = self:GetHeight() - y - inst.HdrH
         local row = floor (y / inst:GetLineH())
         if y >= 0 and row < inst.Vis and inst.Top + row <= inst.Num then
-            inst:PlaceRowBand (t, row)
-            t:Show()
+            if t then
+                inst:PlaceRowBand (t, row)
+                t:Show()
+            end
+            inst:SetHoverLine (inst.Top + row)
             return
         end
     end
 
-    t:Hide()
+    if t then
+        t:Hide()
+    end
+    inst:SetHoverLine (nil)
+end
+
+-- The line under the mouse, for a list that shows its own tooltip (#352):
+-- SetHoverFunc (user, func) calls func (user, line) once per change, with
+-- nil when the mouse leaves the lines. It shares the mouse tracking of the
+-- modern rows, so it works with them or without.
+function Nx.List:SetHoverFunc (user, func)
+    self.HoverUser = user
+    self.HoverFunc = func
+    local f = self.Frm
+    f:SetScript ("OnEnter", self.OnModernEnter)
+    f:SetScript ("OnLeave", self.OnModernLeave)
+end
+
+function Nx.List:SetHoverLine (line)
+    if self.HoverLine == line then
+        return
+    end
+    self.HoverLine = line
+    if self.HoverFunc then
+        self.HoverFunc (self.HoverUser, line)
+    end
 end
 
 ---------------------------------------------------------------------------------------

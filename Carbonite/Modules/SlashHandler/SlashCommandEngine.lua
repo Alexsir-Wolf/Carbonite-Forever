@@ -25,8 +25,6 @@ SlashCommands:Register("track", function(rest)
     local name = firstWord(rest)
     if name ~= "" then map().TrackPlyrs[name] = true end
 end, "name - track a player on the map")
-SlashCommands:Register("com", function() Nx.Com.List:Open() end,
-    "open the list of Carbonite players")
 
 -- Developer tools: /carb debug <command>.
 SlashCommands:RegisterDebug("verbose", function()
@@ -35,14 +33,6 @@ SlashCommands:RegisterDebug("verbose", function()
 end, "toggle Carbonite debug messages in the chat")
 SlashCommands:RegisterDebug("editmode", function() map():ToggleEditMode() end,
     "toggle the quest objective rectangle editor")
-SlashCommands:RegisterDebug("comt", function(rest)
-    local a1, a2 = rest:match("^(%S*)%s*(%S*)")
-    Nx.Com:Test(a1, a2)
-end, "send a comm test message")
-SlashCommands:RegisterDebug("unitc", function()
-    Nx.db.profile.Debug.DebugUnit = true
-    Nx:UnitDCapture()
-end, "capture the data of the unit under the mouse")
 SlashCommands:RegisterDebug("vehpos", function() map():VehicleDumpPos() end,
     "print the vehicle positions on the map")
 SlashCommands:RegisterDebug("item", function(rest)
@@ -54,13 +44,9 @@ SlashCommands:RegisterDebug("item", function(rest)
 end, "id - print an item")
 SlashCommands:RegisterDebug("questclr", function() Nx.Quest:ClearCaptured() end,
     "clear the captured quest data")
-SlashCommands:RegisterDebug("herb", function(rest) Nx.UEvents:AddHerb(strtrim(rest)) end,
+SlashCommands:RegisterDebug("herb", function(rest) Carbonite.Modules.Gather:GatheredHerb(strtrim(rest)) end,
     "name - record an herb event")
-SlashCommands:RegisterDebug("mine", function(rest) Nx.UEvents:AddMine(strtrim(rest)) end,
+SlashCommands:RegisterDebug("mine", function(rest) Carbonite.Modules.Gather:GatheredMine(strtrim(rest)) end,
     "name - record a mining event")
-SlashCommands:RegisterDebug("addopen", function(rest)
-    local a1, a2 = rest:match("^(%S*)%s*(%S*)")
-    Nx.UEvents:AddOpen(a1, a2)
-end, "name - record an opened object")
-SlashCommands:RegisterDebug("kill", function(rest) Nx.UEvents:AddKill(firstWord(rest)) end,
-    "name - record a kill event")
+SlashCommands:RegisterDebug("addopen", function(rest) Carbonite.Modules.Gather:GatheredOpen(firstWord(rest)) end,
+    "name - record an opened object")

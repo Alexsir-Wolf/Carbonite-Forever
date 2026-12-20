@@ -10,7 +10,7 @@ end
 describe("padrões de privacidade (#57)", function()
     it("não entra nos canais nem envia a posição", function()
         local comm = defaults().Comm
-        expect(comm.Global).toBe(false)
+        expect(comm.Global).toBeNil()   -- the global channel left (#358)
         expect(comm.Zone).toBe(false)
         expect(comm.SendToFriends).toBe(false)
         expect(comm.SendToGuild).toBe(false)
@@ -36,26 +36,28 @@ describe("padrões barulhentos e chaves invertidas (#59)", function()
         return general
     end
 
-    it("vem com login, tela de abertura, grifos e placar de BG em silêncio", function()
+    it("vem com login e placar de BG em silêncio", function()
         local p = defaults()
         expect(p.General.LoginMessage).toBe(false)
-        expect(p.General.TitleShow).toBe(false)
-        expect(p.General.GryphonsHide).toBe(false)
         expect(p.Battleground.ShowStats).toBe(false)
         expect(p.General.LoginHideVer).toBeNil()
-        expect(p.General.TitleOff).toBeNil()
+    end)
+
+    it("não tem mais tela de abertura, câmera nem grifos (#359)", function()
+        local g = defaults().General
+        for _, key in ipairs({ "TitleShow", "TitleSoundOn", "TitleOff", "CameraForceMaxDist", "GryphonsHide" }) do
+            expect(g[key]).toBeNil()
+        end
     end)
 
     it("leva a escolha salva com o nome antigo para o nome novo", function()
-        local g = migrate({ LoginHideVer = true, TitleOff = false })
+        local g = migrate({ LoginHideVer = true })
         expect(g.LoginMessage).toBe(true)
-        expect(g.TitleShow).toBe(false)
         expect(g.LoginHideVer).toBeNil()
-        expect(g.TitleOff).toBeNil()
     end)
 
     it("não sobrescreve um valor já salvo com o nome novo", function()
-        local g = migrate({ TitleOff = true, TitleShow = false })
-        expect(g.TitleShow).toBe(false)
+        local g = migrate({ LoginHideVer = true, LoginMessage = false })
+        expect(g.LoginMessage).toBe(false)
     end)
 end)

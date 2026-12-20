@@ -9,7 +9,6 @@
 --   Map:AddPin(layerName, kind, opts) - adds a pin and returns it
 --   Map:Open()                - opens the Carbonite map window
 --   Map:Close()
---   Map:Refresh()             - notifies all layers to re-render
 --   Map:GetPlayerMapID()      - convenience accessor
 --   Map:OnZoneChanged(fn)     - subscribe to player-zone changes
 
@@ -112,11 +111,6 @@ end
 function Map:Toggle()
     local m = mainMap()
     if m and isOpen(m) then self:Close() else self:Open() end
-end
-
-function Map:Refresh()
-    for _, layer in pairs(Layer.All()) do layer.version = layer.version + 1 end
-    Carbonite.Core.EventBus:Fire("MAP_REFRESH")
 end
 
 -- Path planning shortcuts. Callers should prefer these over reaching

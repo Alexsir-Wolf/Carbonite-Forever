@@ -83,6 +83,7 @@ local LAYOUT = {
     ["Notes Module"]     = { order = 40, name = L["Notes and Integrations"] },
     ["Warehouse Module"] = { order = 45, name = L["Warehouse"] },
     ["Info Module"]      = { order = 50, name = L["Info Windows"] },
+    Radar                = { order = 52, name = L["Enemy Radar"] },
     Battlegrounds        = { order = 55, name = L["Battlegrounds"] },
     Skin                 = { order = 60, name = L["Appearance"] },
     Fonts                = { order = 62, name = L["Fonts"] },
@@ -94,7 +95,7 @@ local LAYOUT = {
 -- keeps the whole group. A section listed with no paths only appears in the
 -- advanced mode; a section not listed (About, Privacy, plugins) never hides.
 local BASIC = {
-    General = { "loginMsg", "versionCheck", "maxCamera", "hideGriff" },
+    General = { "loginMsg", "versionCheck" },
     Maps = {
         "mainMap.maxMap", "mainMap.hidecombat", "mainMap.useRoute", "mainMap.groundRoute", "mainMap.teleportRoute", "mainMap.showTrail",
         "mainMap.showToolBar", "mainMap.showTitleXY", "mainMap.showPOI",
@@ -114,9 +115,10 @@ local BASIC = {
     ["Warehouse Module"] = {
         "main.toolTip", "main.showGold", "seller.greys.sellgreys", "repair.autorepair", "repair.guildrepair",
     },
-    ["Info Module"] = { "InfoLock", "KillIconsEnable" },
+    ["Info Module"] = { "InfoLock" },
     Skin = { "SkinSelect" },
     Fonts = { "MediumFontSize", "MapFontSize" },
+    Radar = { "Enable", "ScreenAlert", "SoundAlert", "ShowNoPvP", "OpenWindow" },
     Battlegrounds = {},
     Menus = {},
 }

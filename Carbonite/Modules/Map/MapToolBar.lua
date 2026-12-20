@@ -105,8 +105,7 @@ MapToolBar.DEFAULTS = {
     { "MapZIn",    "Zoom In",  "OnButZoomIn",       10 },
     { "MapZOut",   "Zoom Out", "OnButZoomOut",      20 },
     { "MapGuide",  "Guide",    "OnButToggleGuide",  30 },
-    { "MapCombat", "Combat",   "OnButToggleCombat", 40 },
-    { "MapEvents", "Events",   "OnButToggleEvent",  50 },
+    { "MapRadar",  "Enemy Radar", "OnButToggleRadar", 60 },
 }
 
 -- Register the built-in buttons (once). `silent` skips the rebuild of a

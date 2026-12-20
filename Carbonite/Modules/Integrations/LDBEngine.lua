@@ -20,7 +20,6 @@ Nx.BrokerMenuTemplate = {
     { text = NXTITLEFULL, icon = icon, isTitle = true },
     { text = L["Options"],       func = function() Nx.Opts:Open() end },
     { text = L["Toggle Map"],    func = function() Nx.Map:ToggleSize(0) end },
-    { text = L["Toggle Events"], func = function() Nx.UEvents.List:Open() end },
 }
 
 -- Dropdown frame for Classic / pre-11.0 retail. The new MenuUtil
@@ -36,7 +35,6 @@ local function ShowBrokerMenu(ownerRegion)
             rootDescription:CreateTitle(NXTITLEFULL)
             rootDescription:CreateButton(L["Options"],       function() Nx.Opts:Open() end)
             rootDescription:CreateButton(L["Toggle Map"],    function() Nx.Map:ToggleSize(0) end)
-            rootDescription:CreateButton(L["Toggle Events"], function() Nx.UEvents.List:Open() end)
         end)
     elseif EasyMenu then
         EasyMenu(Nx.BrokerMenuTemplate, menuFrame, "cursor", 0, 0, "MENU")

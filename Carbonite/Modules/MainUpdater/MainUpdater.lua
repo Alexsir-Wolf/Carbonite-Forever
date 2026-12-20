@@ -1,6 +1,6 @@
 -- Carbonite | Modules / MainUpdater
 -- The per-frame pump. The legacy Nx:NXOnUpdate dispatches every
--- per-tick subsystem: Nx.Proc, tooltip scan, owned-tooltip release,
+-- per-tick subsystem: tooltip scan, owned-tooltip release,
 -- net position broadcast, combat-state queries, and a dozen smaller
 -- hooks. The Tick counter (Nx.Tick) is what every "do this every
 -- Nth frame" check reads.

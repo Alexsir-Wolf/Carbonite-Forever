@@ -103,7 +103,8 @@ describe("diário: posição das abas e do conteúdo", function()
 
     it("com as abas no topo, a busca abre o conteúdo e a lista vai até a base", function()
         local attach = quest:match("function Nx%.Quest%.List:AttachFrames%(%).-\nend\n") or ""
-        expect(has(quest, "win:Attach (self.FilterFrm, 0, 1, 0, 18)")).toBe(true)
+        -- A busca com a largura da lista: diario_busca_largura_spec.lua (#375).
+        expect(has(attach, "win:Attach (self.FilterFrm, 0, r, 0, 18)")).toBe(true)
         expect(has(attach, "self.TabsOnTop and 1")).toBe(true)
         expect(has(attach, "self.Bar:GetHeight()")).toBe(true)
     end)

@@ -6,7 +6,7 @@
 -- file stops carrying ~230 lines of saved-data plumbing.
 --
 -- Methods stay on the Nx namespace because external callers
--- (CharacterRoster module, OptionsEngine page handlers, NxQuest,
+-- (OptionsEngine page handlers, NxQuest,
 -- NxWarehouse) still call them as Nx:InitCharacter / GetRealmCharName
 -- / FindCharacter / CalcRealmChars / RecordCharacter / GetUnitClass /
 -- DeleteCharacterData. The public PlayerCharacter accessor module
@@ -23,7 +23,6 @@ local L = LibStub("AceLocale-3.0"):GetLocale("Carbonite")
 function Nx:GetData(name, ch)
     ch = ch or Nx.CurCharacter
 
-    if name == "Events" then return ch.E end
     if name == "List"   then return ch["L"] end
     if name == "Quests" then return ch.Q end
     if name == "Win"    then return Nx.db.profile.WinSettings end
@@ -126,7 +125,6 @@ function Nx:InitCharacter()
         ch = {}
         chars[fullName] = ch
         ch.Version = Nx.VERSIONCHAR
-        ch.E = {}    -- Events
     end
 
     Nx.CurCharacter = ch
@@ -137,7 +135,8 @@ function Nx:InitCharacter()
         ch["TBar"] = {}
     end
 
-    self:DeleteOldEvents()
+    -- The Events list left the addon (#359): drop each character's old one.
+    for _, c in pairs(Nx.db.global.Characters) do c.E = nil end
     ch.NXLoggedOnNum = ch.NXLoggedOnNum or 0 + 1
     self:CalcRealmChars()
 end

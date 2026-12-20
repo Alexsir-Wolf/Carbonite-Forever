@@ -66,18 +66,6 @@ local defaults = {
 			InfoFontSpacing = 0,
 			InfoFontOutline = "",
 			InfoFontShadow = false,
-			-- Kill marker icons (skull) on the Carbonite map. PARTY_KILL events
-			-- captured by the combat tracker get persisted as map events and
-			-- rendered as Skull icons by Nx.UEvents:UpdateMap. Tooltip shows
-			-- the kill timestamp and NPC ID, so the markers are now genuinely
-			-- useful as a "where did I last kill X" reference.
-			KillIcons = true,
-			KillIconAutoClearSecs = 0,       -- 0 = never hide; >0 = hide after N seconds
-			-- When true, the auto-clear timer only HIDES expired markers but
-			-- preserves the underlying records in saved variables. Useful as
-			-- a permanent kill log for later inspection. When false (default),
-			-- expired markers are pruned from saved data on render.
-			KillIconKeepForever = false,
 		},
 	},
 }
@@ -197,44 +185,6 @@ local function createOptions()
 					get = function() return Nx.idb.profile.Info.InfoFontShadow end,
 					set = function(_, v) Nx.idb.profile.Info.InfoFontShadow = v Nx.Opts:NXCmdFontChange() end,
 				},
-				KillIconsHeader = {
-					order = 10,
-					type = "header",
-					name = L["Kill Icons"] or "Kill Icons",
-				},
-				KillIconsEnable = {
-					order = 11,
-					type = "toggle",
-					width = "full",
-					name = L["Show kill markers on map"] or "Show kill markers on map",
-					desc = L["When enabled, killed mobs leave a skull icon on your map at the kill location"]
-						or "When enabled, killed mobs leave a skull icon on your map at the kill location",
-					get = function() return Nx.idb.profile.Info.KillIcons end,
-					set = function() Nx.idb.profile.Info.KillIcons = not Nx.idb.profile.Info.KillIcons end,
-				},
-				KillIconKeepForever = {
-					order = 12,
-					type = "toggle",
-					width = "full",
-					name = L["Keep kill history"] or "Keep kill history",
-					desc = L["When enabled, the auto-clear timer only hides expired markers but keeps the kill records in saved variables. Useful as a permanent kill log."]
-						or "When enabled, the auto-clear timer only hides expired markers but keeps the kill records in saved variables. Useful as a permanent kill log.",
-					get = function() return Nx.idb.profile.Info.KillIconKeepForever end,
-					set = function() Nx.idb.profile.Info.KillIconKeepForever = not Nx.idb.profile.Info.KillIconKeepForever end,
-				},
-				KillIconAutoClearSecs = {
-					order = 13,
-					type = "range",
-					name = Nx.Opts.Unit(L["Auto-clear kill markers after"] or "Auto-clear kill markers after", "s"),
-					desc = L["Seconds before a kill marker disappears automatically. 0 = never (manual clear only)"]
-						or "Seconds before a kill marker disappears automatically. 0 = never (manual clear only)",
-					min = 0,
-					max = 180,
-					step = 5,
-					bigStep = 15,
-					get = function() return Nx.idb.profile.Info.KillIconAutoClearSecs end,
-					set = function(_, value) Nx.idb.profile.Info.KillIconAutoClearSecs = value end,
-				},
 			},
 		}
 	end
@@ -266,22 +216,6 @@ function CarboniteInfo:OnInitialize()
 	Nx.NXMiniMapBut.Menu:AddItem(0, L["Show Combat Graph"], func, Nx.NXMiniMapBut)
 	CarboniteInfo:RegisterEvent("PLAYER_LOGIN")
 
-	-- Periodically nudge UEvents:UpdateMap so kill/death events past their
-	-- auto-clear threshold actually get pruned + redrawn. UpdateMap is normally
-	-- only called on zone change, which isn't enough when the user is standing
-	-- around expecting markers to fade after N seconds. Cheap call (just walks
-	-- the events list and re-acquires icons), so a 5s cadence is fine.
-	-- Defensive: cancel any prior ticker before creating a new one so a
-	-- second OnInitialize entry can't double up tickers.
-	if Nx.Info.KillExpireTicker then
-		Nx.Info.KillExpireTicker:Cancel()
-	end
-	Nx.Info.KillExpireTicker = C_Timer.NewTicker(5, function()
-		local secs = Nx.idb and Nx.idb.profile.Info and Nx.idb.profile.Info.KillIconAutoClearSecs
-		if secs and secs > 0 and Nx.UEvents and Nx.UEvents.UpdateMap then
-			Nx.UEvents:UpdateMap()
-		end
-	end)
 	tinsert(Nx.BrokerMenuTemplate,{ text = L["Toggle Info Windows"], func = function() Nx.Info:ToggleShow()end })
 	tinsert(Nx.BrokerMenuTemplate,{ text = L["Toggle Combat Graph"], func = function() Nx.Info.Combat:Open() end })
 
@@ -412,7 +346,6 @@ function Nx.Info.Combat:Init()
 	self.W = 400
 	self.H = 80
 	self.InCombat = false
-	self.AttackerName = "?"
 end
 
 
@@ -1778,16 +1711,12 @@ function Nx.Info.Combat:_FirstTimeOpen()
 		end
 
 		tryEvent ("CHAT_MSG_COMBAT_XP_GAIN")
-		tryEvent ("CHAT_MSG_COMBAT_HONOR_GAIN")
-		tryEvent ("CHAT_MSG_LOOT")
 		tryEvent ("PLAYER_REGEN_DISABLED")
 		tryEvent ("PLAYER_REGEN_ENABLED")
 
 		for k, v in pairs (self.EventTable) do
 			tryEvent (k)
 		end
-
-		tryEvent ("PLAYER_DEAD")
 	end
 
 	if refused > 0 and Nx.prtD then
@@ -1847,13 +1776,61 @@ function Nx.Info.Combat:OpenGraph()
 end
 
 --------
+-- XP lines: the game's own first-person XP messages, read in the client's
+-- language and turned into Lua patterns. The English "gain (%d+) ex" matched
+-- nothing in pt-BR ("Você ganha 120 de experiência.") (#373).
+
+local XP_GAIN_STRINGS = { "COMBATLOG_XPGAIN_QUEST" }
+for _, base in ipairs ({ "FIRSTPERSON", "FIRSTPERSON_UNNAMED", "EXHAUSTION1", "EXHAUSTION2", "EXHAUSTION4", "EXHAUSTION5" }) do
+	for _, suffix in ipairs ({ "", "_GROUP", "_RAID" }) do
+		XP_GAIN_STRINGS[#XP_GAIN_STRINGS + 1] = "COMBATLOG_XPGAIN_" .. base .. suffix
+	end
+end
+
+-- "%s dies, you gain %d experience." -> "^(.-) dies, you gain (%d+) experience%."
+-- Numbered arguments (%1$s, %2$d), which some languages use, too.
+function Nx.Info.Combat.XPPattern (fmt)
+	local pat = fmt:gsub ("%%%d*%$?([sd])", function (c) return c == "d" and "\1" or "\2" end)
+	pat = pat:gsub ("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+	pat = pat:gsub ("\1", "(%%d+)")
+	pat = pat:gsub ("\2", "(.-)")
+	return "^" .. pat
+end
+
+local xpGainPatterns
+
+-- Whether a CHAT_MSG_COMBAT_XP_GAIN message is one of the player's XP gains.
+function Nx.Info.Combat.IsXPGain (msg)
+	if type (msg) ~= "string" then
+		return false
+	end
+	if not xpGainPatterns then
+		xpGainPatterns = {}
+		for _, name in ipairs (XP_GAIN_STRINGS) do
+			local fmt = _G[name]
+			if type (fmt) == "string" and fmt ~= "" then
+				xpGainPatterns[#xpGainPatterns + 1] = Nx.Info.Combat.XPPattern (fmt)
+			end
+		end
+		if #xpGainPatterns == 0 then
+			xpGainPatterns[1] = "gain (%d+) ex"		-- no strings in the client: the old English test
+		end
+	end
+	for _, pat in ipairs (xpGainPatterns) do
+		if msg:find (pat) then
+			return true
+		end
+	end
+	return false
+end
+
+--------
 
 function Nx.Info.Combat:OnEvent (event, ...)
 
 	local arg1, arg2, arg3 = select (1, ...)
 
 	local Combat = Nx.Info.Combat
-	local UEvents = Nx.UEvents
 	local prtD = Nx.prtD
 	if event == "COMBAT_LOG_EVENT_UNFILTERED" then
 
@@ -1935,65 +1912,18 @@ function Nx.Info.Combat:OnEvent (event, ...)
 			elseif cEvent == "PARTY_KILL" then
 
 				Combat:SetLine (-1, "e02020", L["Killed"] .. " " .. dName)
-				-- Skip persisting a map event when kill markers are disabled.
-				if Nx.idb and Nx.idb.profile.Info.KillIcons then
-					-- destGUID format: Creature-0-srv-instance-zone-npcID-spawn
-					-- Parse out the npcID so we can include it in the tooltip
-					-- and have a stable identifier across renames / language.
-					local npcId
-					if dId then
-						local _, _, _, _, _, id = strsplit("-", dId)
-						npcId = tonumber(id)
-					end
-					UEvents:AddKill (dName, npcId)
-				end
-			end
-
-		elseif bit.band (dFlags, OBJ_AFFILIATION_MINE) > 0 then
-
-			if post == "DAMAGE" and sName then
-				Combat.AttackerName = sName
 			end
 		end
 	elseif event == "CHAT_MSG_COMBAT_XP_GAIN" then
-		local s1, s2, name = strfind (arg1, "gain (%d+) ex")
-		if s1 then
+		local ok, gain = pcall (Combat.IsXPGain, arg1)
+		if ok and gain then
 			Combat:SetLine (-1, "20e020", arg1)
-			UEvents:AddInfo ("+"..name.." xp")
 		end
-	elseif event == "CHAT_MSG_COMBAT_HONOR_GAIN" then
-		local s1, s2, val = strfind (arg1, "(%d*%.%d+) %aonor")	--V4
-		if s1 then
-			UEvents:AddHonor ("+".. val .." " .. L["honor"])
-			return
-		end
-
-		local s1, s2, name = strfind (arg1, "(%d+) %aonor")
-		if s1 and name ~= "0" then
-			UEvents:AddHonor ("+"..name.." " .. L["honor"])
-		end
-
-	elseif event == "CHAT_MSG_LOOT" then
-		local s1, s2 = strfind (arg1, "Honor Points%.")	--V4
-		if s1 then
-			UEvents:AddHonor ("+1 " .. L["honor"])
-			return
-		end
-
-		local s1, s2, val = strfind (arg1, "Honor Points x(%d+)")	--V4
-		if s1 then
-			UEvents:AddHonor ("+" .. val .. " " .. L["honor"])
-			return
-		end
-
 	elseif event == "PLAYER_REGEN_DISABLED" then
 		Combat:EnterCombat()
 
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		Combat.InCombat = false
-
-	elseif event == "PLAYER_DEAD" then
-		UEvents:AddDeath (Combat.AttackerName)
 
 	else
 		if Combat.EventTable[event] then

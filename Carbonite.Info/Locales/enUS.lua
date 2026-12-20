@@ -38,13 +38,6 @@ L[" begins? in (%d+) "] = true
 L["(%d+) minutes? until the battle"] = true
 
 -- Kill marker icons (Carbonite map skull/seal markers)
-L["Kill Icons"] = true
-L["Show kill markers on map"] = true
-L["When enabled, killed mobs leave a skull icon on your map at the kill location"] = true
-L["Auto-clear kill markers after"] = true
-L["Seconds before a kill marker disappears automatically. 0 = never (manual clear only)"] = true
-L["Keep kill history"] = true
-L["When enabled, the auto-clear timer only hides expired markers but keeps the kill records in saved variables. Useful as a permanent kill log."] = true
 
 -- Font outline/shadow options
 L["Font Outline"] = true
@@ -64,7 +57,6 @@ L["Toggle Combat Graph"] = true
 L["Total"] = true
 L["crit"] = true
 L["hit"] = true
-L["honor"] = true
 -- Options: basic mode, sections and help (#64)
 L["Background color of the info windows."] = true
 L["HP"] = true

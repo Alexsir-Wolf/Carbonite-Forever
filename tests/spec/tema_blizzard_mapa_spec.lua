@@ -1,6 +1,7 @@
 -- Tema Blizzard no mapa (#42, R8 e R9, T9): moldura completa no mapa grande,
 -- compacta no minimapa integrado, ferramentas do mapa na faixa de ferramentas
--- e título do mapa (uma ou duas linhas) dentro da faixa.
+-- (sob o título no mapa grande, na base no minimapa, #362) e título do mapa
+-- (uma ou duas linhas) dentro da faixa.
 
 -- Frame, textura ou font string falsa: guarda o que recebeu e aceita qualquer método.
 local function fake(fontSize, width)
@@ -130,33 +131,39 @@ describe("moldura do mapa (T9)", function()
         expect(m.Win.BorderW).toBe(full.side)
     end)
 
-    it("minimapa: moldura compacta, sem faixa de ferramentas", function()
+    it("minimapa: moldura compacta, ferramentas na faixa da base (#362)", function()
         local Nx, Skin = load()
         local m = map(Nx, false)
         m:SyncGameFrame()
         local _, compact = Skin:GetGameFrame("compact")
         expect(m.Win.GameFrameVariant).toBe("compact")
+        -- A faixa da base não empurra o conteúdo para baixo do título.
         expect(m.Win.TopH).toBe(compact.band + compact.gap)
-        expect(m.Win.ToolBar).toBe(false)
-        expect(m.ToolBarInStrip).toBe(false)
+        expect(m.Win.ToolBarBottom).toBe(true)
+        expect(m.Win.ToolBar.shown).toBe(true)
+        expect(m.ToolBarInStrip).toBe(true)
     end)
 
-    it("troca de variante ao alternar o tamanho, e a faixa some no minimapa", function()
+    it("troca de variante ao alternar o tamanho, e a faixa desce no minimapa (#362)", function()
         local Nx, Skin = load()
         local m = map(Nx, true)
         m:SyncGameFrame()
         local _, full = Skin:GetGameFrame()
         expect(m.Win.TopH).toBe(full.band + full.gap + full.toolBarH)
+        expect(m.Win.ToolBarBottom).toBe(false)
         m.Win.LayoutMode = ""
         m:SyncGameFrame()
         local _, compact = Skin:GetGameFrame("compact")
         expect(m.Win.GameFrameVariant).toBe("compact")
-        expect(m.Win.ToolBar.shown).toBe(false)
+        expect(m.Win.ToolBar.shown).toBe(true)
+        expect(m.Win.ToolBarBottom).toBe(true)
         expect(m.Win.TopH).toBe(compact.band + compact.gap)
         m.Win.LayoutMode = "Max"
         m:SyncGameFrame()
         expect(m.Win.GameFrameVariant).toBe(false)
         expect(m.Win.ToolBar.shown).toBe(true)
+        expect(m.Win.ToolBarBottom).toBe(false)
+        expect(m.Win.TopH).toBe(full.band + full.gap + full.toolBarH)
     end)
 
     it("sem mudança, não reaplica a moldura", function()
@@ -203,16 +210,43 @@ describe("ferramentas do mapa na faixa (R9, antiga #204)", function()
         expect(m.ButAutoScaleOn.Frm.shown).toBe(true)
     end)
 
-    it("ao voltar ao minimapa, os ícones voltam ao mapa e a escala automática sai da faixa", function()
+    it("ao voltar ao minimapa, os ícones descem para a faixa da base, sem a escala automática (#362)", function()
         local Nx = load()
         local m = map(Nx, true)
         m:SyncGameFrame()
         m.Win.LayoutMode = ""
         m:SyncGameFrame()
-        expect(m.ToolBar.Frm.parent).toBe(m.Frm)
-        expect(m.ToolBar.relaid).toBe(1)
-        expect(#m.ToolBar.Tools[1].But.Frm.points).toBe(0)
+        local tb = m.Win.ToolBar
+        expect(m.ToolBar.Frm.parent).toBe(tb)
+        expect(tb.points[1][1]).toBe("BOTTOMLEFT")
+        local function x(b) return b.Frm.points[1][4] end
+        local t = m.ToolBar.Tools
+        -- Alinhados à direita, na ordem da barra; a escala automática não entra.
+        expect(x(t[3].But)).toBe(0)
+        expect(x(t[1].But) < x(t[2].But)).toBe(true)
+        expect(x(t[2].But) < x(t[3].But)).toBe(true)
+        for _, tool in ipairs(t) do
+            expect(tool.But.Frm.points[1][2]).toBe(tb)
+        end
+        expect(m.ButAutoScaleOn.pos[1]).toBe("TOPRIGHT")
         expect(m.ButAutoScaleOn.Frm.shown).toBe(false)
+    end)
+
+    it("no minimapa, os ícones têm o tamanho dos botões do título, dentro da faixa da base (RN-10 do #362)", function()
+        local Nx, Skin = load()
+        local m = map(Nx, false)
+        m:SyncGameFrame()
+        local _, compact = Skin:GetGameFrame("compact")
+        expect(m.Win.ToolBar.height).toBe(compact.band)
+        for _, tool in ipairs(m.ToolBar.Tools) do
+            expect(tool.But.size[1]).toBe(compact.butSize)
+        end
+        -- No mapa grande, a faixa do topo mantém o tamanho de sempre.
+        m.Win.LayoutMode = "Max"
+        m:SyncGameFrame()
+        for _, tool in ipairs(m.ToolBar.Tools) do
+            expect(tool.But.size[1]).toBe(Nx.Window.ToolIconSize)
+        end
     end)
 
     it("barra desligada nas opções: sem faixa no mapa grande", function()
@@ -224,7 +258,28 @@ describe("ferramentas do mapa na faixa (R9, antiga #204)", function()
         expect(m.Win.ToolBar).toBe(false)
     end)
 
-    it("em outro tema, tudo como antes: ícones no mapa e escala automática na linha do título", function()
+    it("barra desligada nas opções: sem faixa também no minimapa (#362)", function()
+        local Nx = load()
+        Nx.db.profile.Map.ShowToolBar = false
+        local m = map(Nx, false)
+        m:SyncGameFrame()
+        expect(m.ToolBarInStrip).toBe(false)
+        expect(m.Win.ToolBar).toBe(false)
+    end)
+
+    it("desligar a barra com a faixa da base aberta a esconde (#362)", function()
+        local Nx = load()
+        local m = map(Nx, false)
+        m:SyncGameFrame()
+        expect(m.Win.ToolBar.shown).toBe(true)
+        Nx.db.profile.Map.ShowToolBar = false
+        m:SyncGameFrame()
+        expect(m.ToolBarInStrip).toBe(false)
+        expect(m.Win.ToolBar.shown).toBe(false)
+        expect(m.ToolBar.Frm.parent).toBe(m.Frm)
+    end)
+
+    it("em outro tema, mapa grande como antes: ícones no mapa e escala automática na linha do título", function()
         local Nx, Skin = load()
         Skin:Set("Modern Dark", true)
         local m = map(Nx, true)
@@ -234,6 +289,38 @@ describe("ferramentas do mapa na faixa (R9, antiga #204)", function()
         expect(m.ButAutoScaleOn.size[1]).toBe(12)
         expect(m.ButAutoScaleOn.pos[1]).toBe("TOPRIGHT")
         expect(m.ButAutoScaleOn.Frm.shown).toBe(true)
+    end)
+
+    it("em outro tema, o minimapa também põe as ferramentas na faixa da base (#362)", function()
+        local Nx, Skin = load()
+        Skin:Set("Modern Dark", true)
+        local m = map(Nx, false)
+        m:SyncGameFrame()
+        local tb = m.Win.ToolBar
+        expect(m.Win.GameFrameOn).toBe(false)
+        expect(m.ToolBarInStrip).toBe(true)
+        expect(m.Win.ToolBarBottom).toBe(true)
+        expect(m.ToolBar.Frm.parent).toBe(tb)
+        expect(tb.height).toBe(Nx.Window.ToolBarBottomH)
+        -- A escala automática continua na linha do título.
+        expect(m.ButAutoScaleOn.pos[1]).toBe("TOPRIGHT")
+        expect(m.ButAutoScaleOn.Frm.shown).toBe(true)
+    end)
+
+    it("em outro tema, maximizar devolve as ferramentas ao mapa e esconde a faixa da base (#362)", function()
+        local Nx, Skin = load()
+        Skin:Set("Modern Dark", true)
+        local m = map(Nx, false)
+        m:SyncGameFrame()
+        m.Win.LayoutMode = "Max"
+        m:SyncGameFrame()
+        expect(m.ToolBarInStrip).toBe(false)
+        expect(m.ToolBar.Frm.parent).toBe(m.Frm)
+        expect(m.Win.ToolBar.shown).toBe(false)
+        m.Win.LayoutMode = ""
+        m:SyncGameFrame()
+        expect(m.ToolBarInStrip).toBe(true)
+        expect(m.Win.ToolBar.shown).toBe(true)
     end)
 end)
 
