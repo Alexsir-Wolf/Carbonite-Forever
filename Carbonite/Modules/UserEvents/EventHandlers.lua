@@ -10,7 +10,7 @@
 --   OnZone_changed_new_area              -> Map
 --   OnPlayer_level_up                    -> Comm
 --   OnParty_members_changed              -> GroupMembers
---   OnUpdate_battlefield_score           -> Map/Battleground
+--   OnCombatStatsUpdated                 -> CombatStats (chat summary)
 --
 -- Bundled here for now so later commits can move them out one at a
 -- time without re-touching Carbonite.lua.
@@ -187,51 +187,28 @@ end
 -- Battleground score
 -------------------------------------------------------------------------------
 
---- UPDATE_BATTLEFIELD_SCORE: track our own KB/Deaths/HK/Honor and
---- print a chat-line summary when stats change (gated on the
---- profile Battleground.ShowStats toggle).
-function Nx:OnUpdate_battlefield_score(event)
-    local plName = UnitName("player")
-    local scores = GetNumBattlefieldScores()
-    local cb = Nx.Combat
+--- The chat summary of the battleground score (Battleground.ShowStats),
+--- when CombatStats sees our own KB/Deaths/HK/Honor change. CombatStats is
+--- the only reader of the scoreboard, which is secret while a match runs
+--- (#385); this one used to read it again, with sums that threw on every
+--- UPDATE_BATTLEFIELD_SCORE. The rank is left out while it is unreadable.
+function Nx:OnCombatStatsUpdated(_, snap)
+    local profile = Nx.db and Nx.db.profile
+    if not (profile and profile.Battleground and profile.Battleground.ShowStats) then return end
+    if type(snap) ~= "table" then return end
 
-    local show
+    local Module = Carbonite.Core.Module
+    local stats = Module and Module.Get and Module:Get("CombatStats")
+    local rank = stats and stats.GetKBRank and stats:GetKBRank()
+    local kb = rank and format("%s KB (#%d)", snap.KBs, rank) or format("%s KB", snap.KBs)
 
-    for n = 1, scores do
-        local name, kbs, hks, deaths, honor, _, _, _, _, damDone, healDone = GetBattlefieldScore(n)
-        if name == plName then
-            honor = floor(honor)    -- WoW returns odd fractions.
-
-            local any = kbs + deaths + hks + honor
-
-            if any > 0 and (cb.KBs ~= kbs or cb.Deaths ~= deaths or cb.HKs ~= hks or cb.Honor ~= honor) then
-                cb.KBs    = kbs
-                cb.Deaths = deaths
-                cb.HKs    = hks
-                cb.Honor  = honor
-                show = true
-            end
-
-            cb.DamDone  = damDone
-            cb.HealDone = healDone
-
-            break
-        end
-    end
-
-    if show and Nx.db.profile.Battleground.ShowStats then
-        local kbrank = 1
-        for n = 1, scores do
-            local name, kbs = GetBattlefieldScore(n)
-            if name ~= plName and kbs > cb.KBs then
-                kbrank = kbrank + 1
-            end
-        end
-
-        Nx.prt("%s KB (#%d), %s " .. L["Deaths"] .. ", %s HK, %d " .. L["Bonus"],
-            cb.KBs, kbrank, cb.Deaths, cb.HKs, cb.Honor)
-    end
+    Nx.prt("%s, %s " .. L["Deaths"] .. ", %s HK, %d " .. L["Bonus"],
+        kb, snap.Deaths, snap.HKs, snap.Honor)
 end
+
+Carbonite.Core.EventBus:Subscribe("COMBAT_STATS_UPDATED", function(event, snap)
+    Nx:OnCombatStatsUpdated(event, snap)
+end)
 
 -------------------------------------------------------------------------------
 -- Legacy frame-event dispatcher
