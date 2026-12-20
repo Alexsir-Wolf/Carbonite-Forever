@@ -1300,16 +1300,29 @@ end
 -- Whether Carbonite draws its own gathering nodes of one kind. With GatherLite
 -- shown on the map (Nx.Notes:GatherLiteActive), only GatherLite's nodes show.
 --
+-- Whether the game has the quest as done (#337). Carbonite's history misses
+-- quests done before it asked the server for them; a daily done today stays
+-- done until the reset.
+local function FlaggedDone (qId)
+    local log = C_QuestLog
+    return log and log.IsQuestFlaggedCompleted and log.IsQuestFlaggedCompleted (qId) == true or false
+end
+
 -- Whether the player can take a quest now: not done, not in the log, the
 -- quest before it done and the minimum level reached. Repeatable quests
--- (daily, weekly) count while not in the log. The map shows only these
--- givers while Map.QuestGiversAvailable is on (#39).
+-- (daily, weekly) count while not in the log and the game does not have
+-- them as done. The map shows only these givers while
+-- Map.QuestGiversAvailable is on (#39). QuestieDB's minimum level counts
+-- too (#337).
 function Nx.Map.Guide:QuestGiverAvailable (qId, minLevel, playerLevel)
     local Quest = Nx.Quest
     if Quest.IdToCurQ and Quest.IdToCurQ[qId] then return false end
+    if FlaggedDone (qId) then return false end
     local daily = Nx.QuestFreq and Nx.QuestFreq[qId]
     if not daily and Quest:GetQuest (qId) == "C" then return false end
     if minLevel and minLevel > playerLevel then return false end
+    local questieLevel = Quest.QuestieRequiredLevel and Quest:QuestieRequiredLevel (qId)
+    if questieLevel and questieLevel > playerLevel then return false end
     if Quest.PrereqMet and not Quest:PrereqMet (qId) then return false end
     if Quest.MeetsQuestieRequirements and not Quest:MeetsQuestieRequirements (qId) then return false end
     return true
@@ -1831,7 +1844,7 @@ function Nx.Map.Guide:UpdateMapIcons()
                                 if daily then
                                     col = "|cffa0a0ff"
                                     show = true
-                                elseif status == "C" then
+                                elseif status == "C" or FlaggedDone (qId) then
                                     col = "|cff808080"
                                 elseif qIds[qId] then
                                     col = "|cff80f080"            -- active (in log)
