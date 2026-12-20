@@ -10020,8 +10020,14 @@ function Nx.Map:MoveContinents()
             f:SetAlpha(self.WorldAlpha)
         end
 
+        -- Art the client's continent maps lack (Gilneas), above the
+        -- continents and below the zone art (#252).
+        Carbonite.Modules.Map.ExtraArt:Move(self, self.Level + 1)
+
         self.Level = self.Level + 2
     else
+        Carbonite.Modules.Map.ExtraArt:Hide(self)
+
         -- Hide all continent tiles
         local frms, frm
 
