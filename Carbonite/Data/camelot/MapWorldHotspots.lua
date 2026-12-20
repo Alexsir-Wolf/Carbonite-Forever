@@ -49,6 +49,15 @@ Nx.MapWorldHotspots2 = {
         [1455] = "12d000ecbdff266dffd92132",
         [1458] = "6660008c7fff",
         [1457] = "000000bfffff",
+        -- Forever zones (#252). Shapes from the zone grid of Shortest Path Forever
+        -- (Data/ZoneCells.lua, Cillian Berragan and contributors, GPL-3.0), which
+        -- records the client's own C_Map answer for each 64-yard square: rectangles
+        -- over a 3 to 5 percent grid of the zone map. Zephras Isle is alone on its
+        -- continent and keeps the whole map.
+        [2482] = "2e12e1b0ab0a6b8deb547266deb2e11717ae91e0f63d71eb1eb6b8bff733",
+        [2652] = "4cc2668ccccc333599a66400",
+        [2548] = "70a3d78f5b84b8400047bfff47b51eb846668f514870a28f51eb84ae114828fb84148148666ccc9991eb3d7a3dc281485c2ccca3d0a4",
+        [2521] = "000000ffffff",
 }
 
 -------------------------------------------------------------------------------

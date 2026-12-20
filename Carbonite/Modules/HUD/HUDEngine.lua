@@ -200,6 +200,34 @@ end
 -- Per-frame update (driven by NxMap)
 -------------------------------------------------------------------------------
 
+-- Whether the time to the target is shown (#371): only while moving, and not
+-- on a flight whose landing is unknown, where the target is not where the
+-- flight goes and its distance over the flight's speed is no time at all.
+function HUD.ShowsETA(map)
+    if not (map.PlyrSpeed and map.PlyrSpeed > .1) then
+        return false
+    end
+    return not (UnitOnTaxi("player") and not Nx.Map.TaxiX)
+end
+
+-- Time to the target (#371), rounded to the second: "45 s", "2 min 18 s" and,
+-- from ten minutes, whole minutes, where the seconds would jump with every
+-- change of speed. It was "2.3 min", read as 2 min 18 s.
+-- @param labels  { secs = "s", mins = "min" } (translated by the caller)
+function HUD.FormatETA(secs, labels)
+    local total = floor((tonumber(secs) or 0) + .5)
+    if total < 0 then
+        total = 0
+    end
+    if total < 60 then
+        return format("%d %s", total, labels.secs)
+    end
+    if total < 600 then
+        return format("%d %s %d %s", floor(total / 60), labels.mins, total % 60, labels.secs)
+    end
+    return format("%d %s", floor(total / 60 + .5), labels.mins)
+end
+
 -- TomTom or Shortest Path Forever leads the current destination (#222/#223).
 local function navigatorLeads()
     local integrations = Carbonite.Modules.Integrations
@@ -256,16 +284,13 @@ function HUD:Update(map)
             str = str .. format(fmt, dirDist)
         end
 
-        if map.PlyrSpeed > .1 then
+        if HUD.ShowsETA(map) then
             self.ETADelay = self.ETADelay - 1
             if self.ETADelay <= 0 then
                 self.ETADelay = 10
                 local eta = map.TrackETA or dist / map.PlyrSpeed
-                if eta < 60 then
-                    self.ETAStr = format("|cffdfffdf %.0f " .. L["secs"], eta)
-                else
-                    self.ETAStr = format("|cffdfdfdf %.1f " .. L["mins"], eta / 60)
-                end
+                local col = eta < 59.5 and "|cffdfffdf " or "|cffdfdfdf "
+                self.ETAStr = col .. HUD.FormatETA(eta, { secs = L["secs"], mins = L["mins"] })
             end
             str = str .. self.ETAStr
         else

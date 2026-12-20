@@ -547,3 +547,69 @@ describe("assistente: ícones do mapa (#247)", function()
         expect(found ~= nil and found.active).toBe(true)
     end)
 end)
+
+-- "Não exibir novamente" no fim da configuração (#367)
+describe("assistente: não exibir novamente (#367)", function()
+    it("encerra como o Concluir e grava a marca", function()
+        local db = { journey = true }
+        local A, profile, calls = loadNav({ version = "v1.2.0", addons = { ShortestPathForever = true }, spfDB = db })
+        local after = 0
+        A:AutoShow()
+        A.afterFinish = function() after = after + 1 end
+        A:Never()
+        expect(profile.Version.AssistantNever).toBe(true)
+        expect(profile.Version.AssistantSeen).toBe("v1.2.0")
+        expect(A.active).toBe(false)
+        expect(A.frame.shown).toBe(false)
+        expect(profile.Track.Navigator).toBe("carbonite")
+        expect(db.journey).toBe(false)
+        expect(calls.reload).toBe(1)
+        expect(after).toBe(1)
+    end)
+
+    it("depois dele, não abre sozinha: versão nova, VERSION maior ou navegador desinstalado", function()
+        local A, profile = loadNav({ version = "v1.2.0" })
+        A:AutoShow()
+        A:Never()
+        profile.Version.AssistantSeen = "v1.1.0"
+        expect(A:ShouldShow()).toBe(false)
+        profile.Version.Assistant = A.VERSION - 1
+        expect(A:ShouldShow()).toBe(false)
+        profile.Track.Navigator = "tomtom"
+        expect(A:ShouldShow()).toBe(false)
+        expect(A:AutoShow()).toBe(false)
+        expect(A.active).toBe(false)
+    end)
+
+    it("/carb init abre mesmo com a marca", function()
+        local A, _, calls = load({ profile = { Version = { AssistantNever = true }, Map = {}, MiniMap = {}, Skin = {} } })
+        expect(A:ShouldShow()).toBe(false)
+        calls.slash.init.fn()
+        expect(A.active).toBe(true)
+        expect(A.frame.shown).toBe(true)
+    end)
+
+    it("o botão fica na última página, no lugar do Pular", function()
+        local src = loader.read("Carbonite/Modules/Assistant/Assistant.lua")
+        expect(src:find([[self.neverBut = button(f, L["Don't show again"], function() Assistant:Never() end, LAST_W.never)]], 1, true) ~= nil).toBe(true)
+        expect(src:find('self.neverBut:SetPoint("BOTTOMLEFT", 16, 14)', 1, true) ~= nil).toBe(true)
+        expect(src:find("shown(self.neverBut, last)", 1, true) ~= nil).toBe(true)
+        local ptBR = loader.read("Carbonite/Locales/ptBR/Main.lua")
+        expect(ptBR:find([[L["Don't show again"] = "Não exibir novamente"]], 1, true) ~= nil).toBe(true)
+        local enUS = loader.read("Carbonite/Locales/enUS/Main.lua")
+        expect(enUS:find([[L["Don't show again"] = true]], 1, true) ~= nil).toBe(true)
+    end)
+
+    it("os quatro botões da última página cabem numa linha da janela", function()
+        local src = loader.read("Carbonite/Modules/Assistant/Assistant.lua")
+        local width = tonumber(src:match("local WIDTH, HEIGHT = (%d+), %d+"))
+        local never, back, options, done =
+            src:match("local LAST_W = { never = (%d+), back = (%d+), options = (%d+), done = (%d+) }")
+        expect(width ~= nil and never ~= nil).toBe(true)
+        -- 16 px margins; "Back", "Open options" and "Done" 8 px apart; some room
+        -- left between "Don't show again" and "Back".
+        local used = 16 + tonumber(never) + 8 + tonumber(back) + 8 + tonumber(options)
+            + 8 + tonumber(done) + 16
+        expect(used <= width).toBe(true)
+    end)
+end)

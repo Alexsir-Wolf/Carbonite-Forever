@@ -32,6 +32,7 @@ include_files = {
     "Carbonite.Notes/Integrations/TomTomArrow.lua",
     "Carbonite/Modules/Map/BlizzardPin.lua",
     "Carbonite/Modules/Map/ZoneFishing.lua",
+    "Carbonite/Modules/Map/ExtraArt.lua",
     "Carbonite.Notes/Integrations/ForeverPoints.lua",
     "Carbonite/Modules/Map/UnmappedInstance.lua",
     "Carbonite/Modules/Map/DungeonGuide.lua",
