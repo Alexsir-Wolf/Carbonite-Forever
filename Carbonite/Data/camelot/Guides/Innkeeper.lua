@@ -41,4 +41,8 @@ Nx.GuideData[L["Innkeeper"]] = {
     [1458] = "2,67.74,37.92",
     [2521] = "0,43.0,43.2|0,62.2,72.6",
     [2548] = "1,64.6,84.2|0,78.8,54.0",
+    -- Mount Hyjal and Shen'dralas (#252): QuestieDB (GPL-3.0), Forever zone
+    -- coordinates, not yet checked in game (provisional).
+    [2482] = "0,70.87,51.55|2,12.93,52.85|1,15.66,50.45",
+    [2652] = "0,42.38,69.73",
 }
