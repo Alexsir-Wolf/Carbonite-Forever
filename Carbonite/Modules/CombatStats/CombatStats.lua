@@ -15,7 +15,8 @@
 local Carbonite = _G.Carbonite
 local Module = Carbonite.Core.Module
 
--- The chat summary is EventHandlers.lua's (Battleground.ShowStats option).
+-- The only reader of UPDATE_BATTLEFIELD_SCORE (#385); the chat summary is
+-- EventHandlers.lua's, on COMBAT_STATS_UPDATED (Battleground.ShowStats option).
 local CombatStats = Module:New("CombatStats")
 
 local stats = {
@@ -48,43 +49,115 @@ function CombatStats:Reset()
     Carbonite.Core.EventBus:Fire("COMBAT_STATS_RESET")
 end
 
--- Returns the player's killing-blow rank in the current battlefield
--- (1 = best). Walks the battlefield score table.
-function CombatStats:GetKBRank()
-    if not _G.GetNumBattlefieldScores or not _G.GetBattlefieldScore then return 1 end
+-- The scoreboard is secret while a match runs (SecretInActivePvPMatch):
+-- any sum or comparison with it throws, and UPDATE_BATTLEFIELD_SCORE comes
+-- again and again in a battleground (#385). Only plain numbers get through;
+-- a secret, missing or failing read is nil.
+local function plain(v)
+    local secret = _G.issecretvalue
+    if secret and secret(v) then return nil end
+    return type(v) == "number" and v or nil
+end
+
+local function plainText(v)
+    local secret = _G.issecretvalue
+    if secret and secret(v) then return nil end
+    return type(v) == "string" and v or nil
+end
+
+-- One line of the scoreboard as a table: name and killingBlows ... healingDone,
+-- as C_PvP.GetScoreInfo gives it, or from the old global on older clients.
+local function scoreLine(n)
+    local pvp = _G.C_PvP
+    if pvp and pvp.GetScoreInfo then
+        local info = pvp.GetScoreInfo(n)
+        return type(info) == "table" and info or nil
+    end
+    local get = _G.GetBattlefieldScore
+    if type(get) ~= "function" then return nil end
+    local name, kbs, hks, deaths, honor, _, _, _, _, damDone, healDone = get(n)
+    return {
+        name = name, killingBlows = kbs, honorableKills = hks, deaths = deaths,
+        honorGained = honor, damageDone = damDone, healingDone = healDone,
+    }
+end
+
+local function readOwnLine()
+    local pvp = _G.C_PvP
+    if pvp and pvp.GetScoreInfoByPlayerGuid then
+        local info = pvp.GetScoreInfoByPlayerGuid(_G.UnitGUID("player"))
+        return type(info) == "table" and info or nil
+    end
+    local count = _G.GetNumBattlefieldScores
+    if type(count) ~= "function" then return nil end
+    local plName = _G.UnitName("player")
+    for n = 1, plain(count()) or 0 do
+        local line = scoreLine(n)
+        if line and plainText(line.name) == plName then return line end
+    end
+    return nil
+end
+
+--- The player's own line of the scoreboard, with plain numbers only: KBs,
+--- HKs, Deaths, Honor, DamDone, HealDone, each nil when unreadable. Nil when
+--- the game gives no line. Never throws.
+function CombatStats:ReadOwnScore()
+    local ok, line = pcall(readOwnLine)
+    if not ok or not line then return nil end
+    local honor = plain(line.honorGained)
+    return {
+        KBs      = plain(line.killingBlows),
+        HKs      = plain(line.honorableKills),
+        Deaths   = plain(line.deaths),
+        Honor    = honor and math.floor(honor) or nil,    -- the game gives odd fractions
+        DamDone  = plain(line.damageDone),
+        HealDone = plain(line.healingDone),
+    }
+end
+
+local function kbRank()
+    local count = _G.GetNumBattlefieldScores
+    if type(count) ~= "function" then return 1 end
     local plName = _G.UnitName("player")
     local rank = 1
-    for n = 1, _G.GetNumBattlefieldScores() do
-        local name, kbs = _G.GetBattlefieldScore(n)
-        if name ~= plName and (kbs or 0) > stats.KBs then rank = rank + 1 end
+    for n = 1, plain(count()) or 0 do
+        local line = scoreLine(n)
+        if line then
+            local name, kbs = plainText(line.name), plain(line.killingBlows)
+            if not name or not kbs then return nil end
+            if name ~= plName and kbs > stats.KBs then rank = rank + 1 end
+        end
     end
     return rank
 end
 
--- Pull the latest scores. Returns true if anything changed.
+-- Returns the player's killing-blow rank in the current battlefield
+-- (1 = best), or nil while the others' numbers are secret.
+function CombatStats:GetKBRank()
+    local ok, rank = pcall(kbRank)
+    return ok and rank or nil
+end
+
+-- Pull the latest scores. Returns true if anything changed. With the
+-- scoreboard secret the numbers stay as they were.
 function CombatStats:Refresh()
-    if not _G.GetNumBattlefieldScores or not _G.GetBattlefieldScore then return false end
-    local plName = _G.UnitName("player")
+    local s = self:ReadOwnScore()
+    if not s then return false end
     local changed = false
 
-    for n = 1, _G.GetNumBattlefieldScores() do
-        local name, kbs, hks, deaths, honor, _, _, _, _, damDone, healDone = _G.GetBattlefieldScore(n)
-        if name == plName then
-            honor = math.floor(honor or 0)    -- V4 returns weird fractions
-            local any = (kbs or 0) + (deaths or 0) + (hks or 0) + honor
-            if any > 0 and
-               (stats.KBs ~= kbs or stats.Deaths ~= deaths or stats.HKs ~= hks or stats.Honor ~= honor) then
-                stats.KBs    = kbs    or 0
-                stats.Deaths = deaths or 0
-                stats.HKs    = hks    or 0
-                stats.Honor  = honor
-                changed = true
-            end
-            stats.DamDone  = damDone  or 0
-            stats.HealDone = healDone or 0
-            break
+    if s.KBs and s.HKs and s.Deaths and s.Honor then
+        local any = s.KBs + s.Deaths + s.HKs + s.Honor
+        if any > 0 and
+           (stats.KBs ~= s.KBs or stats.Deaths ~= s.Deaths or stats.HKs ~= s.HKs or stats.Honor ~= s.Honor) then
+            stats.KBs    = s.KBs
+            stats.Deaths = s.Deaths
+            stats.HKs    = s.HKs
+            stats.Honor  = s.Honor
+            changed = true
         end
     end
+    if s.DamDone then stats.DamDone = s.DamDone end
+    if s.HealDone then stats.HealDone = s.HealDone end
 
     if changed then
         mirrorToLegacy()

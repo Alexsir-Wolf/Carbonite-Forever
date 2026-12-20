@@ -34,4 +34,7 @@ Nx.GuideData[L["Anvil"]] = {
     [1455] = "1,49.78,43.67|1,52.42,42.04",
     [1456] = "2,38.77,56.1",
     [1458] = "2,76.43,75.5",
+    -- Shen'dralas (#252): QuestieDB (GPL-3.0), Forever zone
+    -- coordinates, not yet checked in game (provisional).
+    [2652] = "0,42.00,78.93",
 }
