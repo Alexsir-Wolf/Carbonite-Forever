@@ -374,8 +374,14 @@ function Nx.Quest:PlaySound (sndI)
     end
 
     if sndI then
-        local snd = Nx.OptsDataSounds[sndI]
-        Nx:PlaySoundFile (snd)
+        -- Since 8.2 PlaySoundFile only takes a FileDataID or a path inside an
+        -- addon: the game's own paths in Nx.OptsDataSounds stay silent, so
+        -- every sound but Carbonite's own goes by its ID (#354).
+        local ids = Nx.OptsDataSoundsIDs
+        local snd = (ids and ids[sndI]) or Nx.OptsDataSounds[sndI]
+        if snd then
+            Nx:PlaySoundFile (snd)
+        end
     end
 end
 

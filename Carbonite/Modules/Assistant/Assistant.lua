@@ -23,13 +23,16 @@
 -- its own): Map.MaxOverride, MiniMap.Own (with ButOwn and ShowOldNameplate,
 -- as the option does), Skin.Name, Map.QuestGiversAvailable,
 -- Track.Navigator, Map.ClassicIcons with Map.ShowPOI, and Notes.HandyNotes
--- of the notes module (Nx.fdb). The only keys the assistant owns are the "seen" marks in
+-- of the notes module (Nx.fdb). The only keys the assistant owns are the marks in
 -- the profile: Version.Assistant and Version.AssistantSeen (the addon
--- version it was last shown for).
+-- version it was last shown for), and Version.AssistantNever.
 --
 -- It opens on the first run and again on every new version of the addon
 -- (#222), and when the saved navigator is an addon no longer enabled.
 -- "Skip", "Done", the close button and ESC all end it and mark it seen.
+-- "Don't show again", on the last page, ends it as "Done" does and keeps it
+-- from opening by itself from then on, new versions included
+-- (Version.AssistantNever, #367); /carb init still opens it.
 -- Putting the minimap in or out, or changing the navigator, takes a reload:
 -- when one of them changed, ending the assistant asks to reload.
 --
@@ -45,6 +48,7 @@
 --   Assistant:Get(id)               - current value of a page's choice
 --   Assistant:Choose(id, value)     - write a choice to its option key
 --   Assistant:Skip() / :Done(openOptions) / :Finish(openOptions)
+--   Assistant:Never()               - "Don't show again" (#367)
 --   Assistant:Integrations()        - { { addon, what, active } } in order
 --   Assistant.UngroupMapNotes()     - turn MapNotes' grouped town icons off
 --   Assistant:UngroupMapNotesOnce() - the same, once per character (login)
@@ -148,7 +152,7 @@ Assistant.PAGES = {
 -- what it adds to Carbonite. TomTom is only checked by name: without it,
 -- Carbonite creates a TomTom global of its own.
 Assistant.INTEGRATIONS = {
-    { addon = "QuestieDB", global = "LibQuestieDB",
+    { addon = "QuestieDB", global = "GetLibQuestieDB",
       what = L["Givers, turn-ins and objectives of the Forever quests Carbonite does not have."] },
     { addon = "Questie", global = "QuestieLoader",
       what = L["Questie's quest icons on the Carbonite map."] },
@@ -208,6 +212,8 @@ end
 function Assistant:ShouldShow()
     local version = section("Version")
     if version == nil then return false end
+    -- "Don't show again": from then on only /carb init opens it (#367).
+    if version.AssistantNever then return false end
     if (tonumber(version.Assistant) or 0) < self.VERSION then return true end
     -- Every new version of the addon opens it again (#222).
     local current = self:CurrentVersion()
@@ -521,12 +527,24 @@ function Assistant:Skip()
     self:Finish(false)
 end
 
+--- "Don't show again" (#367): ends it as "Done" does, and it no longer opens
+--- by itself, not even on a new version. /carb init still opens it.
+function Assistant:Never()
+    local version = section("Version")
+    if version then version.AssistantNever = true end
+    self:Done(false)
+end
+
 -------------------------------------------------------------------------------
 -- Window
 -------------------------------------------------------------------------------
 
 local WIDTH, HEIGHT = 540, 480
 local TEXT_W = WIDTH - 48
+-- Footer buttons, 16 px from the edges and 8 px apart. The last page holds
+-- four, "Don't show again" at the left (#367), so they are narrower there.
+local BUT_W = 130
+local LAST_W = { never = 160, back = 100, options = 120, done = 100 }
 
 local function fontString(parent, font, width)
     local fs = parent:CreateFontString(nil, "OVERLAY", font)
@@ -539,9 +557,9 @@ local function fontString(parent, font, width)
     return fs
 end
 
-local function button(parent, text, onClick)
+local function button(parent, text, onClick, width)
     local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    b:SetSize(130, 24)
+    b:SetSize(width or BUT_W, 24)
     b:SetText(text)
     b:SetScript("OnClick", onClick)
     return b
@@ -642,10 +660,12 @@ function Assistant:Build()
     self.nextBut:SetPoint("BOTTOMRIGHT", -16, 14)
     self.backBut = button(f, L["Back"], function() Assistant:GoTo(Assistant.page - 1) end)
     self.backBut:SetPoint("RIGHT", self.nextBut, "LEFT", -8, 0)
-    self.doneBut = button(f, L["Done"], function() Assistant:Done(false) end)
+    self.doneBut = button(f, L["Done"], function() Assistant:Done(false) end, LAST_W.done)
     self.doneBut:SetPoint("BOTTOMRIGHT", -16, 14)
-    self.optionsBut = button(f, L["Open options"], function() Assistant:Done(true) end)
+    self.optionsBut = button(f, L["Open options"], function() Assistant:Done(true) end, LAST_W.options)
     self.optionsBut:SetPoint("RIGHT", self.doneBut, "LEFT", -8, 0)
+    self.neverBut = button(f, L["Don't show again"], function() Assistant:Never() end, LAST_W.never)
+    self.neverBut:SetPoint("BOTTOMLEFT", 16, 14)
 end
 
 local function shown(widget, show)
@@ -726,8 +746,11 @@ function Assistant:Render()
     shown(self.optionsBut, last)
     -- On the last page "Back" sits left of "Open options" (it was anchored to
     -- the hidden "Next" and landed on top of it); "Skip" makes room, "Done"
-    -- ends the assistant the same way.
+    -- ends the assistant the same way, and "Don't show again" takes its
+    -- place (#367).
     shown(self.skipBut, not last)
+    shown(self.neverBut, last)
+    self.backBut:SetWidth(last and LAST_W.back or BUT_W)
     self.backBut:ClearAllPoints()
     self.backBut:SetPoint("RIGHT", last and self.optionsBut or self.nextBut, "LEFT", -8, 0)
 end
