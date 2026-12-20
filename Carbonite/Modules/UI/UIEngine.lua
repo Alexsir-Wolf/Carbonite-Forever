@@ -4654,8 +4654,13 @@ Nx.Button.TypeData = {
         SizeDn = 22,
     },
     -- Enemy radar (#352): the red crosshair of Hunter's Mark, in every client.
+    -- The radar's on/off switch (#377): lit while on, dimmed while off.
     ["MapRadar"] = {
+        Bool = true,
         Up = "$Ability_Hunter_SniperShot",
+        Dn = "$Ability_Hunter_SniperShot",
+        AlphaUp = .5,
+        AlphaDn = 1,
         SizeUp = 22,
         SizeDn = 22,
     },

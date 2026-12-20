@@ -412,6 +412,53 @@ end
 -- Turning on and off
 -------------------------------------------------------------------------------
 
+--- True when the radar is on: the Enable option.
+function Radar:IsEnabled()
+    return setting("Enable") and true or false
+end
+
+--- Turns the radar on or off, saved in the Enable option: the radar button
+--- of the map tool bar and the options page are one switch (#377). Returns
+--- whether it runs; without the saved settings yet, nothing changes.
+function Radar:SetEnabled(on)
+    local Nx = _G.Nx
+    local profile = Nx and Nx.db and Nx.db.profile
+    if type(profile) ~= "table" then return self.Running == true end
+    if type(profile.Radar) ~= "table" then profile.Radar = {} end
+    profile.Radar.Enable = on and true or false
+    return self:Apply()
+end
+
+--- The radar button of the map tool bar (#377): turns the whole radar on
+--- and off. Off, nothing sounds, warns or opens; on, the window opens too,
+--- as the button did before.
+function Radar:ToggleByButton()
+    local on = self:SetEnabled(not self:IsEnabled())
+    if on and self.Window then self.Window:Open() end
+    return on
+end
+
+--- The look of a radar button: lit (the tool bar's toggle glow) while the
+--- radar is on, and a tooltip with its state and what a click does.
+function Radar:StyleButton(but)
+    if type(but) ~= "table" then return end
+    local on = self:IsEnabled()
+    local tip = L["Enemy Radar"] .. "\n" .. (on and L["On: click to turn it off."] or L["Off: click to turn it on."])
+    but.Tip = tip
+    if type(but.Frm) == "table" then but.Frm.NxTip = tip end
+    if but.SetPressed then but:SetPressed(on) end
+end
+
+--- Brings the radar button of every map up to date.
+function Radar:SyncButtons()
+    local Nx = _G.Nx
+    local maps = Nx and Nx.Map and Nx.Map.Maps
+    if type(maps) ~= "table" then return end
+    for _, map in pairs(maps) do
+        if type(map) == "table" and map.ButRadar then self:StyleButton(map.ButRadar) end
+    end
+end
+
 --- Follows the Enable option: on, it listens to the unit events and scans
 --- every TICK seconds; off, it lets go of all of it, empties the list and
 --- closes the window.
@@ -446,6 +493,7 @@ function Radar:Apply()
         for key in pairs(self.Plates) do self.Plates[key] = nil end
         if self.Window then self.Window:Close() end
     end
+    self:SyncButtons()
     return self.Running == true
 end
 

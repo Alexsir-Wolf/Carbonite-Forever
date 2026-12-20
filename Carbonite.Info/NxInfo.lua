@@ -1776,6 +1776,55 @@ function Nx.Info.Combat:OpenGraph()
 end
 
 --------
+-- XP lines: the game's own first-person XP messages, read in the client's
+-- language and turned into Lua patterns. The English "gain (%d+) ex" matched
+-- nothing in pt-BR ("Você ganha 120 de experiência.") (#373).
+
+local XP_GAIN_STRINGS = { "COMBATLOG_XPGAIN_QUEST" }
+for _, base in ipairs ({ "FIRSTPERSON", "FIRSTPERSON_UNNAMED", "EXHAUSTION1", "EXHAUSTION2", "EXHAUSTION4", "EXHAUSTION5" }) do
+	for _, suffix in ipairs ({ "", "_GROUP", "_RAID" }) do
+		XP_GAIN_STRINGS[#XP_GAIN_STRINGS + 1] = "COMBATLOG_XPGAIN_" .. base .. suffix
+	end
+end
+
+-- "%s dies, you gain %d experience." -> "^(.-) dies, you gain (%d+) experience%."
+-- Numbered arguments (%1$s, %2$d), which some languages use, too.
+function Nx.Info.Combat.XPPattern (fmt)
+	local pat = fmt:gsub ("%%%d*%$?([sd])", function (c) return c == "d" and "\1" or "\2" end)
+	pat = pat:gsub ("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+	pat = pat:gsub ("\1", "(%%d+)")
+	pat = pat:gsub ("\2", "(.-)")
+	return "^" .. pat
+end
+
+local xpGainPatterns
+
+-- Whether a CHAT_MSG_COMBAT_XP_GAIN message is one of the player's XP gains.
+function Nx.Info.Combat.IsXPGain (msg)
+	if type (msg) ~= "string" then
+		return false
+	end
+	if not xpGainPatterns then
+		xpGainPatterns = {}
+		for _, name in ipairs (XP_GAIN_STRINGS) do
+			local fmt = _G[name]
+			if type (fmt) == "string" and fmt ~= "" then
+				xpGainPatterns[#xpGainPatterns + 1] = Nx.Info.Combat.XPPattern (fmt)
+			end
+		end
+		if #xpGainPatterns == 0 then
+			xpGainPatterns[1] = "gain (%d+) ex"		-- no strings in the client: the old English test
+		end
+	end
+	for _, pat in ipairs (xpGainPatterns) do
+		if msg:find (pat) then
+			return true
+		end
+	end
+	return false
+end
+
+--------
 
 function Nx.Info.Combat:OnEvent (event, ...)
 
@@ -1866,8 +1915,8 @@ function Nx.Info.Combat:OnEvent (event, ...)
 			end
 		end
 	elseif event == "CHAT_MSG_COMBAT_XP_GAIN" then
-		local s1, s2, name = strfind (arg1, "gain (%d+) ex")
-		if s1 then
+		local ok, gain = pcall (Combat.IsXPGain, arg1)
+		if ok and gain then
 			Combat:SetLine (-1, "20e020", arg1)
 		end
 	elseif event == "PLAYER_REGEN_DISABLED" then
