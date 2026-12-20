@@ -978,9 +978,19 @@ end
 -- the player hasn't reached yet (e.g. "Worgen in the Woods (Part 2/3/4)" while
 -- still on Part 1). Completion is read from C_QuestLog.IsQuestFlaggedCompleted
 -- (reliable on retail AND classic) with a fallback to Carbonite's own status.
+--
+-- QuestieDB's prerequisites decide when it lists any (#337,
+-- Nx.Quest:QuestiePrereqMet in QuestieSource.lua): it has the ones Nx.QuestPrev
+-- lacks, and all of them, where one of several or all of a group may be asked.
 -------------------------------------------------------------------------------
 
 function Nx.Quest:PrereqMet (qId)
+    if self.QuestiePrereqMet then
+        local met = self:QuestiePrereqMet (qId)
+        if met ~= nil then
+            return met
+        end
+    end
     local prev = Nx.QuestPrev and Nx.QuestPrev[qId]
     if not prev then
         return true
