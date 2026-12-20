@@ -7,9 +7,9 @@
 -- the test): no game frame, no border, the theme's panel color behind it.
 --
 -- It opens by itself with the first alert (AutoOpen option) and then closes
--- by itself when the list empties; opened by hand, it stays. /carb radar,
--- the minimap button menu and the radar button of the map tool bar open and
--- close it.
+-- by itself when the list empties; opened by hand, it stays. /carb radar
+-- and the minimap button menu open and close it; the radar button of the
+-- map tool bar turns the whole radar on and off (EnemyRadar.lua, #377).
 
 local Carbonite = _G.Carbonite
 local L = LibStub("AceLocale-3.0"):GetLocale("Carbonite")
@@ -195,13 +195,24 @@ function Window:IsShown()
 end
 
 --- Opened by hand: it stays open with an empty list.
-function Window:ToggleShow()
+function Window:Open()
     if not self.Win then self:Create() end
     if not self.Win then return end
-    local show = not self.Win:IsShown()
-    self.Win:Show(show)
+    self.Win:Show(true)
     self.AutoOpened = false
-    if show then self:Update() end
+    self:Update()
+end
+
+--- Opens and closes the window by hand. Opening it with the radar off turns
+--- the radar on: the window of a stopped radar would list nothing (#377).
+--- Closing it leaves the radar on.
+function Window:ToggleShow()
+    if self:IsShown() then
+        self:Close()
+        return
+    end
+    if not Radar:IsEnabled() then Radar:SetEnabled(true) end
+    self:Open()
 end
 
 --- Opened by an alert: it closes by itself when the list empties.

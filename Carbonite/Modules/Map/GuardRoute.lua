@@ -4,7 +4,9 @@
 -- answers, but this client gives no position for it (GetPoiForUiMapID is nil
 -- on every map), so the spot comes from the Guide: the option the player
 -- chose in the talk ("Cooking", "Banker"...) names a Guide type, and the
--- nearest NPC of that type on the player's map is the target.
+-- nearest NPC of that type on the player's map is the target. Options that
+-- name the place and not the NPC ("The bank", "O banco") go by words of the
+-- guard, in the game's language through the locale (#373).
 --
 --   GR:Remember(options)  options of the talk on screen (GOSSIP_SHOW)
 --   GR:Chosen(optionID)   the option the player picked (SelectOption hook)
@@ -12,6 +14,7 @@
 --   GR:Target(map)        target the Guide NPC of the last choice; true if set
 
 local Nx = _G.Nx
+local L = _G.LibStub("AceLocale-3.0"):GetLocale("Carbonite")
 local GR = {}
 _G.Carbonite.Modules.Map.GuardRoute = GR
 
@@ -47,21 +50,46 @@ function GR:ChosenIndex(index)
     end
 end
 
--- The Guide type an option names: the same name ("Banqueiro"), or the
--- shortest type holding it ("Culinária" -> "Culinária Treinador").
+-- Words of a guard's option for a Guide type the Guide names otherwise ("The
+-- bank" for "Banker"). Both go through L, so the words are those of the
+-- game's language: "O banco", "A estalagem" in pt-BR.
+local WORDS = {
+    { "Bank", "Banker" },
+    { "Inn", "Innkeeper" },
+    { "Auction House", "Auctioneer" },
+    { "Gryphon", "Flight Master" },
+    { "Wind Rider", "Flight Master" },
+    { "Hippogryph", "Flight Master" },
+    { "Bat Handler", "Flight Master" },
+}
+
+-- The Guide type an option names: the same name ("Banqueiro"), the shortest
+-- type holding it ("Culinária" -> "Culinária Treinador"), the longest type it
+-- holds ("A caixa de correio" -> "Caixa de Correio"), or the type of a guard's
+-- word it holds ("O banco" -> "Banqueiro").
 function GR:GuideKey(text)
     local data = Nx.GuideData
     local want = plain(text)
     if type(data) ~= "table" or want == "" then return nil end
-    local best
+    local best, held
     for key in pairs(data) do
         local k = plain(key)
         if k == want then return key end
         if k:find(want, 1, true) and (not best or #key < #best) then
             best = key
         end
+        if k ~= "" and want:find(k, 1, true) and (not held or #key > #held) then
+            held = key
+        end
     end
-    return best
+    if best or held then return best or held end
+    for _, pair in ipairs(WORDS) do
+        local word, key = plain(L[pair[1]]), L[pair[2]]
+        if word ~= "" and data[key] and want:find(word, 1, true) then
+            return key
+        end
+    end
+    return nil
 end
 
 -- Player's faction as the Guide writes it: 1 Alliance, 2 Horde (0 is both).

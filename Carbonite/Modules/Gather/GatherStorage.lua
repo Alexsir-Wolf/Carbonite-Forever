@@ -327,6 +327,24 @@ addGatherNameAliases(
     "Umbral Tin", "Rich Umbral Tin", "Lightfused Umbral Tin",
     "Primal Umbral Tin", "Voidbound Umbral Tin", "Wild Umbral Tin")
 
+-- The same node by another name, both read through L in the game's language
+-- (#373): the Forever calls the herb of item 3819 by its old name, Wintersbite
+-- ("Boquinha-do-inverno"), and a vein covered in ooze is that vein, with the
+-- words in another order in pt-BR ("Veio de Tório Abundante e Coberto de
+-- Gosma"). IsGathering only knows the names of the data.
+local function addLocalizedGatherAlias(baseName, aliasName)
+    if type(baseName) == "string" and type(aliasName) == "string" and aliasName ~= baseName then
+        GatherNameAliases[aliasName] = baseName
+    end
+end
+addLocalizedGatherAlias(L["Dragon's Teeth"], L["Wintersbite"])
+addLocalizedGatherAlias(L["Silver Vein"], L["Ooze Covered Silver Vein"])
+addLocalizedGatherAlias(L["Gold Vein"], L["Ooze Covered Gold Vein"])
+addLocalizedGatherAlias(L["Mithril Deposit"], L["Ooze Covered Mithril Deposit"])
+addLocalizedGatherAlias(L["Truesilver Deposit"], L["Ooze Covered Truesilver Deposit"])
+addLocalizedGatherAlias(L["Small Thorium Vein"], L["Ooze Covered Thorium Vein"])
+addLocalizedGatherAlias(L["Rich Thorium Vein"], L["Ooze Covered Rich Thorium Vein"])
+
 local function getGatherNameAlias(name)
     return GatherNameAliases[name]
 end
