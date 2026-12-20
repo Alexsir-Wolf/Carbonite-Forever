@@ -361,3 +361,6 @@ L["Seen now"] = "Visto agora"
 L["Seen %d s ago"] = "Visto há %d s"
 L["Show Enemy Radar"] = "Mostrar radar de inimigos"
 L["open the enemy radar"] = "abre o radar de inimigos"
+-- Radar button of the map tool bar, the radar's on/off switch (#377)
+L["On: click to turn it off."] = "Ligado: clique para desligar."
+L["Off: click to turn it on."] = "Desligado: clique para ligar."

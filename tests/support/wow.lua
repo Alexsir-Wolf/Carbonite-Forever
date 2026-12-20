@@ -132,4 +132,36 @@ function W.searchBox(overrides)
     return env.Carbonite.UI.SearchBox, env
 end
 
+-- The Carbonite locale a client in `lang` gets, read from the real files in
+-- Carbonite/Locales (names such as "Guide" or "HarvestNodes"): enUS first, then `lang`
+-- over it, as AceLocale does. A key set to true reads as itself, and so does a key that no
+-- file has.
+function W.locale(lang, names)
+    local L = {}
+    local proxy = setmetatable({}, { __newindex = function(_, k, v) rawset(L, k, v == true and k or v) end })
+    local function run(locale)
+        for _, name in ipairs(names) do
+            local src = require("loader").read("Carbonite/Locales/" .. locale .. "/" .. name .. ".lua")
+            src = src:gsub("^\239\187\191", "")
+            local env = setmetatable({
+                GetLocale = function() return lang end,
+                LibStub = function()
+                    return { NewLocale = function(_, _, loc) return (loc == "enUS" or loc == lang) and proxy or nil end }
+                end,
+            }, { __index = _G })
+            local f
+            if setfenv then
+                f = assert(loadstring(src, "=" .. name))
+                setfenv(f, env)
+            else
+                f = assert(load(src, "=" .. name, "t", env))
+            end
+            f()
+        end
+    end
+    run("enUS")
+    if lang ~= "enUS" then run(lang) end
+    return setmetatable(L, { __index = function(_, k) return k end })
+end
+
 return W

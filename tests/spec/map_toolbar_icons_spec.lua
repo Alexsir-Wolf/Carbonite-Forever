@@ -95,21 +95,23 @@ describe("uma definição só da barra", function()
         expect(ids(Nx.BarData)).toBe("Map3D,MapZIn,MapZOut,MapGuide,MapRadar,NxAddonBut_Questie")
     end)
 
-    it("o botão do radar abre e fecha a janela do radar (#352)", function()
+    -- No #352 o botão abria e fechava a janela; desde o #377 liga e desliga
+    -- o radar inteiro (radar_desligar_spec.lua).
+    it("o botão do radar liga e desliga o radar (#377)", function()
         local src = loader.read("Carbonite/Modules/Map/MapEngine.lua")
         local first = assert(src:find("function Nx.Map:OnButToggleRadar", 1, true))
         local last = src:find("\nend", first, true)
         local chunk = assert(loadstring(src:sub(first, last + 4)))
-        local window = { ToggleShow = function(self) self.toggled = (self.toggled or 0) + 1 end }
-        local env = { Nx = { Map = {} }, Carbonite = { Modules = { Radar = { Window = window } } } }
+        local radar = { ToggleByButton = function(self) self.toggled = (self.toggled or 0) + 1 end }
+        local env = { Nx = { Map = {} }, Carbonite = { Modules = { Radar = radar } } }
         setfenv(chunk, env)
         chunk()
         env.Nx.Map:OnButToggleRadar()
-        expect(window.toggled).toBe(1)
+        expect(radar.toggled).toBe(1)
         -- sem o radar, o clique não faz nada (e não dá erro)
         env.Carbonite.Modules.Radar = nil
         env.Nx.Map:OnButToggleRadar()
-        expect(window.toggled).toBe(1)
+        expect(radar.toggled).toBe(1)
     end)
 
     it("o Notes não põe botão na barra do mapa (#356)", function()
