@@ -312,6 +312,7 @@ L["Next"] = true
 L["Back"] = true
 L["Done"] = true
 L["Open options"] = true
+L["Don't show again"] = true
 L["Carbonite-Forever setup - step %d of %d"] = true
 L["Active"] = true
 L["Not installed"] = true
