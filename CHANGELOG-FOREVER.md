@@ -4,6 +4,9 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ## Em desenvolvimento
 
+### Melhorias
+- **Zonas novas no mapa:** com o MapUtils instalado, Guilnéas aparece no mapa dos Reinos do Leste, ao sul da Floresta de Pinhaprata, com as imagens do MapUtils. No mapa mundial, o Monte Hyjal, Shen'dralas, as Sendas do Rio e a Ilha de Zefras passam a ser escolhidos pela forma da zona ao passar o mouse, e não mais por um retângulo no meio dela. O Guia ganha as estalagens e as caixas de correio do Monte Hyjal e a estalagem, a forja e a bigorna de Shen'dralas, com dados do QuestieDB que ainda não foram conferidos no jogo. A Ilha de Zefras continua sem mestre de voo: não há nenhum no jogo.
+
 ### Correções
 - **Progresso das missões no chat do grupo:** em grupo, o Carbonite mandava avisos de missões para o chat a todo momento e, ao mudar de zona, o progresso de quase todas as missões de uma vez. O diário de missões muda de ordem ao mudar de zona, e o Carbonite comparava cada objetivo com o de outra missão. Agora ele confere a missão e só avisa quando você conclui um objetivo (ou a cada tantos itens, se você escolher em "Anunciar após número de mudanças"). A opção desses avisos, "Anunciar Mudanças de Missões", passa a vir desligada. A opção "Compartilhar Progresso de Missões" não escreve no chat: só troca dados com quem também usa o Carbonite.
 - **HUD em voo apontava para o destino final:** em voos para pontos novos do Forever, como Rog'mar, em Sendas do Rio, o HUD seguia mostrando o destino final da rota, com um tempo calculado pela velocidade do grifo. O Carbonite procurava o ponto de pouso pelo nome, e o nome em português desses pontos não estava nas traduções. Agora, quando o nome não bate, ele acha o pouso pelo lugar do ponto no mapa de voo, em qualquer idioma: o HUD mostra o ponto de pouso e o tempo que falta para pousar, e a rota volta a usar esses voos. Em voo sem pouso conhecido, o HUD não mostra tempo.
