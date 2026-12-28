@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.7.1
 
 ### Correções
 - **Tecla L com um toque:** às vezes era preciso apertar L duas vezes para abrir o diário de missões do Carbonite. Depois de fechar o diário pelo X, o primeiro L não fazia nada. Agora o L abre o diário fechado e fecha o aberto com um toque só. "Mostrar missão", no menu do Monitor e dos ícones do mapa, abre o diário na missão sem fechá-lo quando ele já está aberto.
