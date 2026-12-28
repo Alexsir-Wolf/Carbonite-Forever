@@ -2,6 +2,11 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Correções
+- **Radar que não via inimigos sem PvP:** alguns jogadores da outra facção passavam por perto sem aparecer no radar e só entravam na lista depois de um clique. Com o PvP desligado, eles não podem ser atacados, e o jogo mostra a placa de nome deles com as dos jogadores aliados, que vêm desligadas. Agora, enquanto o radar lista os inimigos sem PvP, o Carbonite liga também as placas dos jogadores aliados, só com o nome, e o radar passa a ver esses inimigos. Quem já usa as placas de aliados não tem o estilo trocado. Ao desligar o radar, a opção "Mostrar as placas dos inimigos fora de combate" ou a opção "Mostrar inimigos sem PvP", as suas configurações de placas voltam.
+
 ## v1.7.1
 
 ### Correções
