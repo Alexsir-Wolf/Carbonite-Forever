@@ -988,7 +988,7 @@ end
 
 function Nx.Quest.Watch:Menu_OnShowQuest()
 
-    Nx.Quest:ToggleQuestWindow()
+    Nx.Quest:ShowQuestWindow()    -- opens it, or keeps it open (#389)
     --ShowUIPanel (QuestMapFrame)
 
     Nx.Quest.List.Bar:Select (1)
@@ -3407,7 +3407,7 @@ function Nx.Quest.Watch:OnListEvent (eventName, val1, val2, click, but)
 
                 if IsAltKeyDown() then
                     Quest.IgnoreAlt = true
-                    Nx.Quest:ToggleQuestWindow()
+                    Nx.Quest:ShowQuestWindow()
                     Quest.IgnoreAlt = nil
                     Quest.List.Bar:Select (1)
                     Quest.List:Select (qId, qIndex)

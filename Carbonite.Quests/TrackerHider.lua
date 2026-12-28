@@ -582,13 +582,8 @@ function Nx.Quest:Init()
             end
             if not testAlt then
                 HideUIPanel(QuestLogFrame)
-                if self.InShowUIPanel then
-                    Nx.Quest:HideUIPanel(QuestMapFrame)
-                    self.InShowUIPanel = false
-                else
-                    Nx.Quest:ShowUIPanel(QuestMapFrame)
-                    self.InShowUIPanel = true
-                end
+                -- By what is on screen, as the L key does (#389).
+                Nx.Quest:ToggleQuestWindow()
             end
         end
         QuestLogFrame:HookScript("OnShow", func)
