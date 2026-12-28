@@ -458,7 +458,7 @@ end
 
 function Nx.Quest:Menu_OnShowQuest()
 
-    self:ToggleQuestWindow()
+    self:ShowQuestWindow()    -- opens it, or keeps it open (#389)
     --ShowUIPanel (QuestMapFrame)
 
     self.List.Bar:Select (1)

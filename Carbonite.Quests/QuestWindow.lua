@@ -1098,13 +1098,32 @@ end
 
 -------------------------------------------------------------------------------
 
+-- The quest window opens and closes by what is on screen (#389). The toggle
+-- used to keep its own flag, InShowUIPanel, which is also ShowUIPanel's guard;
+-- closing the window by its X button, or opening it from a menu, left the
+-- flag wrong, and the next L did nothing (L had to be pressed twice).
+
+--- True when the Carbonite quest window is on screen.
+function Nx.Quest:IsQuestWindowShown()
+    local win = self.List and self.List.Win
+    if type(win) ~= "table" or type(win.IsShown) ~= "function" then
+        return false
+    end
+    return win:IsShown() and true or false
+end
+
 function Nx.Quest:ToggleQuestWindow()
-    if self.InShowUIPanel then
+    if self:IsQuestWindowShown() then
         self:HideUIPanel (QuestMapFrame)
-        self.InShowUIPanel = false
     else
         self:ShowUIPanel (QuestMapFrame)
-        self.InShowUIPanel = true
+    end
+end
+
+--- Opens the quest window, or keeps it open: for "show this quest".
+function Nx.Quest:ShowQuestWindow()
+    if not self:IsQuestWindowShown() then
+        self:ShowUIPanel (QuestMapFrame)
     end
 end
 
