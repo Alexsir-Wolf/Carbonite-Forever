@@ -43,12 +43,22 @@ Radar.DEFAULTS = {
 -- enemy only once targeted. While it runs with ShowPlates on, it sets these
 -- game variables, keeping the player's values in Radar.PlateCVars to put
 -- them back. `raise` ones only go up; the game keeps what it accepts.
+--
+-- An enemy with PvP off cannot be attacked, so the game gives it the
+-- friendly player plate, off by default (#392): the radar saw it only once
+-- clicked. `noPvP` ones are set only with ShowNoPvP on too. A `follows` one
+-- changes only while the radar keeps the original of the one it names: the
+-- friendly plates the radar turns on show the name only, and a player who
+-- already uses them keeps their own style.
 Radar.PLATE_RANGE = 60
 Radar.PLATE_CVARS = {
     { name = "nameplateShowEnemies", value = "1" },
     { name = "nameplateShowAll", value = "1" },
     { name = "nameplateMaxDistance", value = Radar.PLATE_RANGE, raise = true },
     { name = "nameplatePlayerMaxDistance", value = Radar.PLATE_RANGE, raise = true },
+    { name = "nameplateShowFriendlyPlayers", value = "1", noPvP = true },
+    { name = "nameplateShowOnlyNameForFriendlyPlayerUnits", value = "1", noPvP = true,
+      follows = "nameplateShowFriendlyPlayers" },
 }
 
 Radar.Active = {}           -- "Name-Realm" -> entry
@@ -482,9 +492,17 @@ function Radar:PlatesOff()
     return call((api and api.GetCVarBool) or _G.GetCVarBool, "nameplateShowEnemies") == false
 end
 
+--- True when the radar wants the game variable `cv` of PLATE_CVARS now.
+function Radar:WantsPlate(cv)
+    if not (self.Running and setting("ShowPlates")) then return false end
+    if cv.noPvP and not setting("ShowNoPvP") then return false end
+    return true
+end
+
 --- Sets the nameplates the radar wants while it runs with ShowPlates on,
---- and puts the player's values back otherwise. In combat it waits for the
---- end of it: the game may refuse nameplate variables then.
+--- and puts the player's value back for each one it no longer wants. In
+--- combat it waits for the end of it: the game may refuse nameplate
+--- variables then.
 function Radar:ApplyPlates()
     local Nx = _G.Nx
     local profile = Nx and Nx.db and Nx.db.profile
@@ -500,12 +518,12 @@ function Radar:ApplyPlates()
         return
     end
 
-    if want then
-        local saved = type(s.PlateCVars) == "table" and s.PlateCVars or {}
-        for _, cv in ipairs(self.PLATE_CVARS) do
+    local saved = type(s.PlateCVars) == "table" and s.PlateCVars or {}
+    for _, cv in ipairs(self.PLATE_CVARS) do
+        if self:WantsPlate(cv) then
             local current = cvarGet(cv.name)
             local change
-            if current == nil then
+            if current == nil or (cv.follows and saved[cv.follows] == nil) then
                 change = false
             elseif cv.raise then
                 change = (tonumber(current) or 0) < cv.value
@@ -517,14 +535,17 @@ function Radar:ApplyPlates()
                 if saved[cv.name] == nil then saved[cv.name] = current end
                 cvarSet(cv.name, cv.value)
             end
+        elseif saved[cv.name] ~= nil then
+            cvarSet(cv.name, saved[cv.name])
+            saved[cv.name] = nil
         end
-        if next(saved) then s.PlateCVars = saved end
-    else
-        for name, value in pairs(s.PlateCVars) do
-            cvarSet(name, value)
-        end
-        s.PlateCVars = nil
     end
+    if not want then
+        -- Anything else kept goes back too.
+        for name, value in pairs(saved) do cvarSet(name, value) end
+        saved = {}
+    end
+    s.PlateCVars = next(saved) and saved or nil
 end
 
 -------------------------------------------------------------------------------
