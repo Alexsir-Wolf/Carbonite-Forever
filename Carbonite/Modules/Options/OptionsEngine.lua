@@ -3249,7 +3249,7 @@ local function trackConfig()
                     order = 9.5,
                     type = "select",
                     name = L["Distance unit"],
-                    desc = L["Automatic follows the game language: meters in Portuguese, yards in the others. One yard counts as one meter, as in spell ranges."],
+                    desc = L["Automatic follows the game language: meters in Portuguese and Spanish, yards in the others. One yard counts as one meter, as in spell ranges."],
                     values = function()
                         return { auto = L["Automatic"], yd = L["Yards"], m = L["Meters"] }
                     end,

@@ -3242,16 +3242,43 @@ routes[14] = {
 	},
 }
 
--- Vessel names in pt-BR (MapUtils locale names).
-Nx.TransportNamesPtBR = {
-    ["Deeprun Tram North"] = "Metrô Correfundo Norte",
-    ["Deeprun Tram South"] = "Metrô Correfundo Sul",
-    ["Feathermoon Ferry"] = "Barco de Plumaluna",
-    ["The Bravery"] = "O Bravura",
-    ["The Iron Eagle"] = "Águia de Ferro",
-    ["The Lady Mehley"] = "O Lady Mehley",
-    ["The Maiden's Fancy"] = "O Capricho da Donzela",
-    ["The Moonspray"] = "O Asperluna",
-    ["The Purple Princess"] = "O Princesa Púrpura",
-    ["The Thundercaller"] = "O Arauto do Trovão",
+-- Vessel names by client language (pt-BR from the MapUtils locale names); the others
+-- keep the English name.
+Nx.TransportNames = {
+    ptBR = {
+        ["Deeprun Tram North"] = "Metrô Correfundo Norte",
+        ["Deeprun Tram South"] = "Metrô Correfundo Sul",
+        ["Feathermoon Ferry"] = "Barco de Plumaluna",
+        ["The Bravery"] = "O Bravura",
+        ["The Iron Eagle"] = "Águia de Ferro",
+        ["The Lady Mehley"] = "O Lady Mehley",
+        ["The Maiden's Fancy"] = "O Capricho da Donzela",
+        ["The Moonspray"] = "O Asperluna",
+        ["The Purple Princess"] = "O Princesa Púrpura",
+        ["The Thundercaller"] = "O Arauto do Trovão",
+    },
+    esES = {
+        ["Deeprun Tram North"] = "Tranvía Subterráneo Norte",
+        ["Deeprun Tram South"] = "Tranvía Subterráneo Sur",
+        ["Feathermoon Ferry"] = "Transbordador de Plumaluna",
+        ["The Bravery"] = "El Bravura",
+        ["The Iron Eagle"] = "El Águila de Hierro",
+        ["The Lady Mehley"] = "El Lady Mehley",
+        ["The Maiden's Fancy"] = "El Capricho de la Doncella",
+        ["The Moonspray"] = "El Espuma de la Luna",
+        ["The Purple Princess"] = "El Princesa Púrpura",
+        ["The Thundercaller"] = "El Clamatruenos",
+    },
+    esMX = {
+        ["Deeprun Tram North"] = "Tranvía Subterráneo Norte",
+        ["Deeprun Tram South"] = "Tranvía Subterráneo Sur",
+        ["Feathermoon Ferry"] = "Ferry Plumaluna",
+        ["The Bravery"] = "El Bravura",
+        ["The Iron Eagle"] = "El Águila de Hierro",
+        ["The Lady Mehley"] = "El Lady Mehley",
+        ["The Maiden's Fancy"] = "El Capricho de la Doncella",
+        ["The Moonspray"] = "El Espuma de la Luna",
+        ["The Purple Princess"] = "El Princesa Púrpura",
+        ["The Thundercaller"] = "El Clamatruenos",
+    },
 }

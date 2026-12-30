@@ -3,9 +3,9 @@
 -- cursor and target tips, the Guide, the destination list and the quest
 -- watch. Distances are kept in yards everywhere; only the text changes.
 --
--- Unit: Track.DistUnit = "auto" (the game language: pt-BR shows meters, the
--- others yards), "yd" or "m". One yard is shown as one meter, as the pt-BR
--- client does with spell ranges ("30 m"), so the arrow agrees with them.
+-- Unit: Track.DistUnit = "auto" (the game language: Portuguese and Spanish show
+-- meters, the others yards), "yd" or "m". One yard is shown as one meter, as those
+-- clients do with spell ranges ("30 m"), so the arrow agrees with them.
 -- Meters: "290 m" below 1000, then "1,3 km" (one decimal, with the decimal
 -- comma of the game language).
 --
@@ -26,9 +26,12 @@ local floor = math.floor
 -- Languages that write 1.3 rather than 1,3.
 local DECIMAL_POINT = { enUS = true, enGB = true, koKR = true, zhCN = true, zhTW = true }
 
+-- Languages whose client writes spell ranges in meters.
+local METERS = { ptBR = true, esES = true, esMX = true }
+
 function Distance.Unit(setting, locale)
     if setting == "m" or setting == "yd" then return setting end
-    return locale == "ptBR" and "m" or "yd"
+    return METERS[locale] and "m" or "yd"
 end
 
 --- `labels` = { yd = "yds", m = "m", km = "km" } (translated by the caller).

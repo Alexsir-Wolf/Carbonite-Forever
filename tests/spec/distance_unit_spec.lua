@@ -1,4 +1,4 @@
--- Distance in meters and kilometers with the game in pt-BR (#245)
+-- Distance in meters and kilometers with the game in pt-BR (#245) and in Spanish (#397)
 
 local LABELS_PT = { yd = "jd", m = "m", km = "km" }
 local LABELS_EN = { yd = "yds", m = "m", km = "km" }
@@ -22,10 +22,14 @@ describe("unidade de distância", function()
         expect(Distance.Unit("auto", "ptBR")).toBe("m")
         expect(Distance.Unit("auto", "enUS")).toBe("yd")
         expect(Distance.Unit(nil, "ptBR")).toBe("m")
+        expect(Distance.Unit("auto", "esES")).toBe("m")
+        expect(Distance.Unit("auto", "esMX")).toBe("m")
+        expect(Distance.Unit("auto", "deDE")).toBe("yd")
     end)
 
     it("a escolha do jogador vale sobre o idioma", function()
         expect(Distance.Unit("yd", "ptBR")).toBe("yd")
+        expect(Distance.Unit("yd", "esES")).toBe("yd")
         expect(Distance.Unit("m", "enUS")).toBe("m")
     end)
 end)

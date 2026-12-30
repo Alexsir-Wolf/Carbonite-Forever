@@ -302,7 +302,10 @@ describe("transportes: dados do Forever", function()
         -- Rotas do Forever por cima das do Classic.
         expect(Nx.TransportRoutes[5].platforms[3]).toBe("Auberdine, Darkshore")
         expect(Nx.TransportRoutes[14].platforms[1]).toBe("Powderfuse Port, Riverglades")
-        expect(Nx.TransportNamesPtBR["The Bravery"]).toBe("O Bravura")
+        expect(Nx.TransportNames.ptBR["The Bravery"]).toBe("O Bravura")
+        for _, names in pairs(Nx.TransportNames) do
+            for name in pairs(Nx.TransportNames.ptBR) do expect(type(names[name])).toBe("string") end
+        end
     end)
 end)
 

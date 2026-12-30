@@ -1,164 +1,28 @@
-if ( GetLocale() ~= "esMX" ) then
-	return;
-end
+-- Spanish of the esMX client: only what it words differently from the esES files.
+if GetLocale() ~= "esMX" then return end
 
 local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite", "esMX")
 if not L then return end
 
-NXClassLocToCap = {		-- Convert localized class name to generic caps
-	["Caballero de la muerte"] = "DEATHKNIGHT",
-	["Druida"] = "DRUID",
-	["Cazador"] = "HUNTER",
-	["Cazadora"] = "HUNTER",
-	["Mago"] = "MAGE",
-	["Maga"] = "MAGE",
---	["??"] = "MONK",
-	["Palad\195\173n"] = "PALADIN",
-	["Sacerdote"] = "PRIEST",
-	["Sacerdotisa"] = "PRIEST",
-	["P\195\173caro"] = "ROGUE",
-	["P\195\173cara"] = "ROGUE",
-	["Cham\195\161n"] = "SHAMAN",
-	["Brujo"] = "WARLOCK",
-	["Bruja"] = "WARLOCK",
-	["Guerrero"] = "WARRIOR",
-	["Guerrera"] = "WARRIOR",
-}
-
--- Main Carbonite
-L["CARBONITE"] = true
-L["Loading"] = "Cargando"
-L["Loading Done"] = "Carga completada"
-L["None"] = true
-L["Goto"] = true
-L["Show Player Zone"] = true
-L["Menu"] = true
-L["Show Selected Zone"] = true
-L["Add Note"] = "Añadir nota"
-L["TopRight"] = "Arriba derecha"
-L["Help"] = true
-L["Options"] = "Opciones"
-L["Toggle Map"] = "Alternar mapa"
-L["Toggle Combat Graph"] = "Alternar gráfico de combate"
-L["Left-Click to Toggle Map"] = "Clic izquierdo para alternar el mapa"
-L["Shift Left-Click to Toggle Minimize"] = "Mayús + clic izquierdo para alternar minimizar"
-L["Middle-Click to Toggle Guide"] = "Clic central para alternar la guía"
-L["Right-Click for Menu"] = "Clic derecho para el menú"
-L["Gather"] = "Recolección"
-L["Level"] = "Nivel"
-L["Deaths"] = "Muertes"
-L["Bonus"] = "Bonificación"
-L["Reset old data"] = "Datos antiguos restablecidos"
-L["Reset old global options"] = "Opciones globales antiguas restablecidas"
-L["Options have been reset for the new version."] = "Las opciones se han restablecido para la nueva versión."
-L["Privacy or other settings may have changed."] = "La privacidad u otros ajustes pueden haber cambiado."
-L["Cleaned"] = "Limpiados"
-L["items"] = "objetos"
-L["Reset old HUD options"] = "Opciones de HUD antiguas restablecidas"
-L["Reset old travel data"] = "Datos de viaje antiguos restablecidos"
-L["Reset old gather data"] = "Datos de recolección antiguos restablecidos"
-L["Missing character data!"] = "¡Faltan datos del personaje!"
-L["Deathknight"] = "Caballero de la Muerte"
-L["Death Knight"] = "Caballero de la Muerte"
-L["Version"] = "Versión"
-L["crit"] = "crítico"
-L["hit"] = "golpe"
-L["Killed"] = "Muerto"
-L["Hit"] = "Golpe"
-L["Peak"] = "Pico"
-L["Best"] = "Mejor"
-L["Total"] = true
-L["Time"] = "Tiempo"
-L["Event"] = "Evento"
-L["Unknown herb"] = "Hierba desconocida"
-L["Unknown ore"] = "Mineral desconocido"
-L["Delete visited vendor data?"] = "¿Borrar los datos de vendedores visitados?"
-L["This will stop the attempted retrieval of items on login."] = "Esto detendrá el intento de obtener objetos al iniciar sesión."
-L["Delete"] = true
-L["Cancel"] = true
-L["items retrieved"] = "objetos obtenidos"
-L["Item retrieval from server complete"] = "Obtención de objetos del servidor completada"
-L["Show Map"] = "Mostrar mapa"
-L["Show Combat Graph"] = "Mostrar gráfico de combate"
-L["Show Auction Buyout Per Item"] = "Mostrar precio de compra por objeto en subasta"
-L["Toggle Profiling"] = "Alternar perfilado"
-L["Left click toggle Map"] = "Clic izquierdo: alternar mapa"
-L["Shift left click toggle minimize"] = "Mayús + clic izquierdo: alternar minimizar"
-L["Alt left click toggle Watch List"] = "Alt + clic izquierdo: alternar lista de seguimiento"
-L["Middle click toggle Guide"] = "Clic central: alternar guía"
-L["Right click for Menu"] = "Clic derecho: menú"
-L["Hide In Combat"] = "Ocultar en combate"
-L["Lock"] = "Bloquear"
-L["Layer"] = "Capa"
-L["Scale"] = true
-L["Transparency"] = true
-L["Reset Layout"] = "Restablecer disposición"
-
--- UI Tooltips
-L["Close/Menu"] = "Cerrar/Menú"
-L["Pick Color"] = "Elegir color"
-L["Unlock"] = "Desbloquear"
-L["Maximize"] = "Maximizar"
-L["Restore"] = "Restaurar"
-L["Minimize"] = "Minimizar"
-L["Auto Scale"] = "Escala automática"
-
--- Stuff from old localization
-L["Searching for Artifacts"] = "B\195\186squeda de artefactos"		-- NXlARTIFACTS
-L["Extract Gas"] = "Extraer gas"					-- NXlEXTRACTGAS
-L["Herb Gathering"] = "Recolectar hierbas"				-- NXlHERBGATHERING
-L["In Conflict"] = "En conflicto"					-- NXlINCONFLICT
-L["Everfrost Chip"] = "Esquirla de siemprescarcha"			-- NXlEverfrost
-
-L["yds"] = "m"
-L["secs"] = "s"
-L["mins"] = "min"
-
--- NxUI.lua
-L[" Frame: %s Shown%d Vis%d P>%s"] = " Marco: %s Mostrado%d Vis%d P>%s"
-L[" EScale %f, Lvl %f"] = " EScale %f, Nvl %f"
-L[" LR %f, %f"] = true
-L[" BT %f, %f"] = true
-L["%s#%d %s ID%s (%s) show%d l%d x%d y%d"] = "%s#%d %s ID%s (%s) mostrar%d l%d x%d y%d"
-L["%.1f days"] = "%.1f días"
-L["%.1f hours"] = "%.1f horas"
-L["%d mins"] = "%d min"
-L["Reset old layout data"] = "Datos de disposición antiguos restablecidos"
-L["Window version mismatch!"] = "¡Versión de ventana no coincide!"
-L["XY missing (%s)"] = "Falta XY (%s)"
-L["Window not found (%s)"] = "Ventana no encontrada (%s)"
-L["Detach %s"] = "Separar %s"
-L["Detach found %s"] = "Separación encontrada %s"
-L["Reset old list data"] = "Datos de lista antiguos restablecidos"
-L["!BUT %s"] = true
-L["Key %s transfered to Watch List Item"] = "Tecla %s transferida al objeto de la lista de seguimiento"
-L["Key %s %s #%s %s"] = "Tecla %s %s #%s %s"
-L["shift left/right click to change size"] = "Mayús + clic izquierdo/derecho para cambiar el tamaño"
-L["Reset old tool bar data"] = "Datos de barra de herramientas antiguos restablecidos"
-
--- NxTravel.lua
-L["Connection: %s to %s"] = "Conexión: %s a %s"
-L["Fly: %s to %s"] = "Vuelo: %s a %s"
-
--- NxHud.lua
-L[" %.1f deg"] = " %.1f grados"
-L[" %d deg"] = " %d grados"
-L["Remove Current Point"] = "Eliminar punto actual"
-L["Remove All Points"] = "Eliminar todos los puntos"
-
--- Carbonite.Info kill-marker tooltip
-L["kill"] = "muerte"
-L["death"] = "fallecimiento"
-L["NPC ID: %s"] = "ID PNJ: %s"
-
--- AddonButtons toolbar tooltips (Questie / HandyNotes / RareScanner)
-L["Left click"] = "Clic izquierdo"
-L["Right click"] = "Clic derecho"
-L["Toggle icons"] = "Alternar iconos"
-L["Toggle integration"] = "Alternar integración"
-L["Context menu"] = "Menú contextual"
-L["Open settings"] = "Abrir ajustes"
-L["Whats New!"] = "¡Novedades!"
-L["Don't show for this update again"] = "No volver a mostrar en esta actualización"
-L["Carbonite What's New"] = "Novedades de Carbonite"
-L["Health"] = "Salud"
+L["Live minimap in dungeons: the map window shows Blizzard's minimap with the dungeon name instead of a blank or wrong map."] = "Minimapa en vivo en los calabozos: la ventana del mapa muestra el minimapa de Blizzard con el nombre del calabozo, en lugar de un mapa vacío o equivocado."
+L["Dungeons"] = "Calabozos"
+L["When enabled, records level ups, completed quests, first visits to zones, deaths and dungeons of each character (/carb jornada)."] = "Cuando está activado, registra las subidas de nivel, las misiones completadas, las primeras visitas a zonas, las muertes y los calabozos de cada personaje (/carb jornada)."
+L["Dungeon maps with their bosses in the map window inside dungeons."] = "Mapas de calabozos con sus jefes en la ventana del mapa, dentro de los calabozos."
+L["Dungeon Maps..."] = "Mapas de calabozos..."
+L["Show In Dungeons"] = "Mostrar en calabozos"
+L["Choose Dungeon..."] = "Elegir calabozo..."
+L["No dungeon map addon is loaded"] = "No hay ningún addon de mapas de calabozos cargado"
+L["The game now provides a map for this dungeon (map %d)"] = "El juego ya tiene un mapa para este calabozo (mapa %d)"
+L["No boss data for this dungeon"] = "No hay datos de jefes para este calabozo"
+L["Quests in this dungeon"] = "Misiones en este calabozo"
+L["Dungeon Routes..."] = "Rutas de calabozo..."
+L["Dungeon routes are not installed (Carbonite.Dungeons)"] = "Las rutas de calabozos no están instaladas (Carbonite.Dungeons)"
+L["Enable Dungeon Finder Minimap Button"] = "Activar el botón del buscador de calabozos en el minimapa"
+L["Shows the dungeon finder minimap button in the button panel"] = "Muestra el botón de minimapa del buscador de calabozos en el panel de botones"
+L["Size of your arrow on dungeon maps."] = "Tamaño de tu flecha en los mapas de calabozo."
+L["Size of your group members on dungeon maps."] = "Tamaño de los miembros del grupo en los mapas de calabozo."
+L["Size of the other icons on dungeon maps."] = "Tamaño de los demás iconos en los mapas de calabozo."
+L["Dungeon"] = "Calabozo"
+L["Mythic Dungeon"] = "Calabozo mítico"
+L["Broken Isles"] = "Islas Quebradas"
+L["The Shadowlands"] = "Las Tierras de las Sombras"

@@ -2,10 +2,14 @@
 ## X-Camelot-Toc: dash
 ## Title: Carbonite-Forever Quests
 ## Title-ptBR: Carbonite-Forever Quests
+## Title-esES: Carbonite-Forever Misiones
+## Title-esMX: Carbonite-Forever Misiones
 ## Version: @project-version@
 ## Author: Alexsir-Wolf (Forever edition), IrcDirk and the Carbonite contributors
 ## Notes: Quest database and tracking for Carbonite
 ## Notes-ptBR: Base e acompanhamento de quests do Carbonite
+## Notes-esES: Base de datos y seguimiento de misiones de Carbonite
+## Notes-esMX: Base de datos y seguimiento de misiones de Carbonite
 ## X-License: GPL-3.0
 ## IconTexture: Interface\AddOns\Carbonite\Gfx\Logo.tga
 ## DefaultState: Enabled

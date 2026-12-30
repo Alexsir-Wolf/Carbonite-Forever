@@ -134,14 +134,18 @@ end
 
 -- The Carbonite locale a client in `lang` gets, read from the real files in
 -- Carbonite/Locales (names such as "Guide" or "HarvestNodes"): enUS first, then `lang`
--- over it, as AceLocale does. A key set to true reads as itself, and so does a key that no
--- file has.
+-- over it, as AceLocale does. An esMX client gets esES and then its own differences. A key
+-- set to true reads as itself, and so does a key that no file has.
 function W.locale(lang, names)
     local L = {}
     local proxy = setmetatable({}, { __newindex = function(_, k, v) rawset(L, k, v == true and k or v) end })
     local function run(locale)
         for _, name in ipairs(names) do
-            local src = require("loader").read("Carbonite/Locales/" .. locale .. "/" .. name .. ".lua")
+            local path = "Carbonite/Locales/" .. locale .. "/" .. name .. ".lua"
+            local file = io.open(path, "r")
+            if file then file:close() end
+            -- Only esMX may lack a file: what it words as esES is not repeated.
+            local src = (file or locale ~= "esMX") and require("loader").read(path) or ""
             src = src:gsub("^\239\187\191", "")
             local env = setmetatable({
                 GetLocale = function() return lang end,
@@ -160,6 +164,7 @@ function W.locale(lang, names)
         end
     end
     run("enUS")
+    if lang == "esMX" then run("esES") end
     if lang ~= "enUS" then run(lang) end
     return setmetatable(L, { __index = function(_, k) return k end })
 end

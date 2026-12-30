@@ -10,7 +10,7 @@ L["A Brewing Storm"] = "Cervezas y Truenos"				-- http://es.wowhead.com/zone=610
 L["A Little Patience"] = "Templanza"					-- http://es.wowhead.com/zone=6616
 L["Abyssal Depths"] = "Profundidades Abisales"
 L["Ahn'kahet: The Old Kingdom"] = "Ahn'kahet: El Antiguo Reino"
-L["Temple of Ahn'Qiraj"] = "Ahn'Qiraj"					-- http://es.wowhead.com/zone=3428
+L["Temple of Ahn'Qiraj"] = "Templo de Ahn'Qiraj"					-- http://es.wowhead.com/zone=3428
 L["Ahn'Qiraj: The Fallen Kingdom"] = "Ahn'Qiraj: El Reino Caído"
 L["Alterac Mountains"] = "Montañas de Alterac"
 L["Alterac Valley"] = "Valle de Alterac"
@@ -41,7 +41,7 @@ L["Blackrock Depths"] = "Profundidades de Roca Negra"
 L["Blackrock Foundry"] = "Fundición Roca Negra"				-- http://es.wowhead.com/zone=6967
 L["Blackrock Spire"] = "Cumbre de Roca Negra"
 L["Blackwing Descent"] = "Descenso de Alanegra"
-L["Blackwing Lair"] = "Guarida de Alanegra"
+L["Blackwing Lair"] = "Guarida Alanegra"
 L["Blade's Edge Arena"] = "Arena Filospada"
 L["Blade's Edge Mountains"] = "Montañas Filospada"
 L["Blasted Lands"] = "Las Tierras Devastadas"
@@ -61,7 +61,6 @@ L["Crypt of Forgotten Kings"] = "Cripta de los Reyes Olvidados"		-- http://es.wo
 L["Crystalsong Forest"] = "Bosque Canto de Cristal"
 L["Dagger in the Dark"] = "Una Daga en la Oscuridad"			-- http://es.wowhead.com/zone=6565
 L["Dalaran Underbelly"] = true
-L["Dalaran"] = "Dalaran"
 L["Dark Heart of Pandaria"] = "Valle de la Flor Eterna"			-- http://es.wowhead.com/zone=6733
 L["Darkmoon Island"] = "Isla Luna Negra"				-- http://es.wowhead.com/zone=5861
 L["Darkshore"] = "Costa Oscura"
@@ -122,7 +121,7 @@ L["Hillsbrad Foothills"] = "Laderas de Trabalomas"
 L["Hour of Twilight"] = "Hora del Crepúsculo"				-- http://es.wowhead.com/zone=5844
 L["Howling Fjord"] = "Fiordo Aquilonal"
 L["Hrothgar's Landing"] = "Desembarco de Hrothgar"
-L["Hyjal Summit"] = "La Cima Hyjal"
+L["Hyjal Summit"] = "Cima Hyjal"
 L["Icecrown Citadel"] = "Ciudadela de la Corona de Hielo"
 L["Icecrown"] = "Corona de Hielo"
 L["Iron Docks"] = "Puerto de Hierro"					-- http://es.wowhead.com/zone=6951
@@ -150,7 +149,6 @@ L["Mardum, the Shattered Abyss"] = "Mardum, el Abismo Devastado"
 L["Mogu'shan Palace"] = "Palacio Mogu'shan"				-- http://es.wowhead.com/zone=6182
 L["Mogu'shan Vaults"] = "Cámaras Mogu'shan"				-- http://es.wowhead.com/zone=6125
 L["Molten Front"] = "Frente de Magma"					-- http://es.wowhead.com/zone=5733
-L["Moonglade"] = "Claro de la Luna"
 L["Mount Hyjal"] = "Monte Hyjal"
 L["Mulgore"] = "Mulgore"
 L["Nagrand Arena"] = "Arena de Nagrand"
@@ -167,7 +165,6 @@ L["Old Hillsbrad Foothills"] = "Antiguas Laderas de Trabalomas"
 L["Onyxia's Lair"] = "Guarida de Onyxia"
 L["Orgrimmar"] = "Orgrimmar"
 L["Outland"] = "Terrallende"
-L["Pandaria"] = "Pandaria"
 L["Pit of Saron"] = "Foso de Saron"
 L["Plaguelands: The Scarlet Enclave"] = "Tierras de la Peste: El Enclave Escarlata"
 L["Ragefire Chasm"] = "Sima Ígnea"
@@ -198,11 +195,10 @@ L["Shrine of Two Moons"] = "Santuario de las Dos Lunas"
 L["Siege of Niuzao Temple"] = "Asedio del Templo de Niuzao"		-- http://es.wowhead.com/zone=6214
 L["Siege of Orgrimmar"] = "Asedio de Orgrimmar"				-- http://es.wowhead.com/zone=6738
 L["Silithus"] = "Silithus"
-L["Silvermoon City"] = "Ciudad de Lunargenta"
 L["Silverpine Forest"] = "Bosque de Argénteos"
 L["Silvershard Mines"] = "Minas Lonjaplata"				-- http://es.wowhead.com/zone=6126
 L["Skyreach"] = "Trecho Celestial"					-- http://es.wowhead.com/zone=6988
-L["Southern Barrens"] = "Los Baldíos del Sur"
+L["Southern Barrens"] = "Baldíos del Sur"
 L["Spires of Arak"] = "Cumbres de Arak"					-- http://es.wowhead.com/zone=6722
 L["Stonetalon Mountains"] = "Sierra Espolón"
 L["Stormshield"] = "Escudo de Tormenta"					-- http://es.wowhead.com/zone=7332
@@ -230,14 +226,13 @@ L["Terrace of Endless Spring"] = "Veranda de la Primavera Eterna"	-- http://es.w
 L["The Arcatraz"] = "El Arcatraz"
 L["The Bastion of Twilight"] = "El Bastión del Crepúsculo"
 L["The Battle for Gilneas"] = "La Batalla por Gilneas"
-L["The Black Morass"] = "La Ciénaga Negra"
+L["The Black Morass"] = "Ciénaga Negra"
 L["The Blood Furnace"] = "El Horno de Sangre"
 L["The Botanica"] = "El Invernáculo"
 L["The Cape of Stranglethorn"] = "El Cabo de Tuercespina"
 L["The Culling of Stratholme"] = "La Matanza de Stratholme"
 L["The Deadmines"] = "Las Minas de la Muerte"
 L["The Everbloom"] = "El Vergel Eterno"					-- http://es.wowhead.com/zone=7109
-L["The Exodar"] = "El Exodar"
 L["The Eye of Eternity"] = "El Ojo de la Eternidad"
 L["The Forge of Souls"] = "La Forja de Almas"
 L["The Hinterlands"] = "Tierras del Interior"
@@ -285,7 +280,7 @@ L["Uldum"] = "Uldum"
 L["Undercity"] = "Entrañas"
 L["Unga Ingoo"] = "Unga Ingoo"
 L["Un'Goro Crater"] = "Cráter de Un'Goro"
-L["Unknown Zone"] = true
+L["Unknown Zone"] = "Zona desconocida"
 L["Upper Blackrock Spire"] = "Cumbre de Roca Negra Superior"		-- http://es.wowhead.com/zone=7307
 L["Utgarde Keep"] = "Fortaleza de Utgarde"
 L["Utgarde Pinnacle"] = "Pináculo de Utgarde"
@@ -485,3 +480,23 @@ L["The Ring of Glory"] = "Círculo de la Gloria"
 L["Venomfall Deeps"] = "Cascadas Llueveneno"
 L["Gnarldor Isle"] = "Isla Gnarldor"
 L["Tempest Keep"] = "El Castillo de la Tempestad"
+
+-- WoW Forever
+L["Zephras Isle"] = "Isla de Zephras"
+L["Darkspear Islands"] = "Islas Lanza Negra"
+L["Riverglades"] = "Clarofluvial"
+L["Shen'dralas"] = true
+L["Excavation Site: Wetlands"] = "Excavación: Los Humedales"
+L["City of Dalaran"] = "Ciudad de Dalaran"
+L["The Hall of Thanes"] = "El Salón de los Feudales"
+L["Krol'dok Stronghold"] = "Bastión Krol'dok"
+L["The Drowned City"] = "La Ciudad Sumergida"
+L["Blackmaw Hold"] = "Bastión Faucenegra"
+L["Alcaz Prison"] = "Prisión de Alcaz"
+L["The Shaper's Terrace"] = "El Bancal del Creador"
+L["The Barrens"] = "Los Baldíos"
+L["Boat to Menethil Harbor"] = "Barco a Puerto de Menethil"
+L["Zeppelin to Howling Fjord"] = "Zepelín a Fiordo Aquilonal"
+L["Quel'Danas"] = true
+L["Throne of Tides"] = "Trono de las Mareas"
+L["Silvermoon"] = "Lunargenta"

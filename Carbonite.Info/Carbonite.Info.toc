@@ -1,10 +1,14 @@
 ## Interface: 16001, 11508, 20506, 30403, 40402, 50504
 ## Title: Carbonite-Forever Info
 ## Title-ptBR: Carbonite-Forever Info
+## Title-esES: Carbonite-Forever Información
+## Title-esMX: Carbonite-Forever Información
 ## Version: @project-version@
 ## Author: Alexsir-Wolf (Forever edition), IrcDirk and the Carbonite contributors
 ## Notes: Information windows for Carbonite
 ## Notes-ptBR: Janelas de informação do Carbonite
+## Notes-esES: Ventanas de información de Carbonite
+## Notes-esMX: Ventanas de información de Carbonite
 ## X-License: GPL-3.0
 ## DefaultState: Enabled
 ## LoadOnDemand: 0

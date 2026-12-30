@@ -2,10 +2,14 @@
 ## X-Camelot-Toc: dash
 ## Title: Carbonite-Forever Maps
 ## Title-ptBR: Carbonite-Forever Mapas
+## Title-esES: Carbonite-Forever Mapas
+## Title-esMX: Carbonite-Forever Mapas
 ## Version: @project-version@
 ## Author: Alexsir-Wolf (Forever edition), IrcDirk and the Carbonite contributors
 ## Notes: Map with quests, routes and guides (Forever edition)
 ## Notes-ptBR: Mapa com quests, rotas e guias (edição Forever)
+## Notes-esES: Mapa con misiones, rutas y guías (edición Forever)
+## Notes-esMX: Mapa con misiones, rutas y guías (edición Forever)
 ## X-License: GPL-3.0
 ## IconTexture: Interface\AddOns\Carbonite\Gfx\Logo.tga
 ## DefaultState: Enabled

@@ -1,8 +1,8 @@
-if ( GetLocale() ~= "esES" ) then
-	return;
-end
+-- Spanish of both clients, esES and esMX.
+local locale = GetLocale()
+if locale ~= "esES" and locale ~= "esMX" then return end
 
-local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite.Info", "esES")
+local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite.Info", locale)
 if not L then return end
 
 L["Info Options"] = "Opciones de información"
@@ -24,10 +24,11 @@ L["Show"] = "Mostrar"
 L["New Info Window"] = "Nueva ventana de información"
 L["Delete This Window"] = "Borrar esta ventana"
 L["Options"] = "Opciones"
-L["Info"] = true
+L["Info"] = "Info"
 L["Edit View"] = "Editar vista"
 L["Stop Edit"] = "Dejar de editar"
 L["Change Text"] = "Cambiar texto"
+L["Right-click to configure"] = "Clic derecho para configurar"
 L["Delete Info Window"] = "Borrar ventana de información"
 L["Delete"] = "Borrar"
 L["Cancel"] = "Cancelar"
@@ -39,10 +40,8 @@ L["Fifteen seconds until the Arena"] = "Quince segundos para que comience la bat
 L["Reset old info data %f"] = "Restablecidos datos de información antiguos %f"
 L[" begins? in (%d+) "] = " comenzará en (%d+) "
 L["(%d+) minutes? until the battle"] = "(%d+) minutos? para"
-L["Info"] = true
-L["Info"] = "Info"
--- Kill marker icons (Carbonite map skull/seal markers)
 
+-- Kill marker icons (Carbonite map skull/seal markers)
 
 -- Font outline/shadow options
 L["Font Outline"] = "Contorno de la fuente"
@@ -54,7 +53,7 @@ L["Outline"] = "Contorno"
 L["Thick Outline"] = "Contorno grueso"
 L["Best"] = "Mejor"
 L["Hit"] = "Golpe"
-L["Killed"] = "Muertos"
+L["Killed"] = "Derrotado"
 L["Peak"] = "Pico"
 L["Show Combat Graph"] = "Mostrar gráfico de combate"
 L["Time"] = "Tiempo"
@@ -62,3 +61,17 @@ L["Toggle Combat Graph"] = "Alternar gráfico de combate"
 L["Total"] = "Total"
 L["crit"] = "crítico"
 L["hit"] = "golpe"
+-- Options: basic mode, sections and help (#64)
+L["Background color of the info windows."] = "Color de fondo de las ventanas de información."
+L["HP"] = "PS"
+L["MP"] = "PM"
+L["Durability"] = "Durabilidad"
+L["Lvl"] = "Niv"
+L["hours"] = "horas"
+L["BG start"] = "Inicio del CB"
+L["BG duration"] = "Duración del CB"
+L["Wing"] = "Conquista del Invierno"
+L["Honor"] = "Honor"
+L["Stats"] = "Estadísticas"
+L["%a %m/%d %I:%M %p"] = "%a %d/%m %H:%M"
+L["Rest"] = "Descanso"

@@ -393,7 +393,8 @@ function Transports:VesselName(route)
     if route.vessel == "Unnamed Vessel" or not route.vessel then
         return route.kind == "zeppelin" and L["Zeppelin"] or route.kind == "tram" and L["Tram"] or L["Ship"]
     end
-    local names = _G.GetLocale and _G.GetLocale() == "ptBR" and _G.Nx and _G.Nx.TransportNamesPtBR
+    local byLocale = _G.Nx and _G.Nx.TransportNames
+    local names = byLocale and _G.GetLocale and byLocale[_G.GetLocale()]
     return names and names[route.vessel] or route.vessel
 end
 
