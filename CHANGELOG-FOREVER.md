@@ -2,7 +2,7 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
-## Em desenvolvimento
+## v1.8.0
 
 ### Melhorias
 - **Carbonite em espanhol:** com o jogo em espanhol, da Espanha ou da América Latina, o Carbonite aparece inteiro em espanhol. Antes faltavam 617 textos, um terço da interface, que apareciam em inglês: o assistente de configuração, o radar, as rotas das masmorras, a Jornada, os destinos e a maior parte das opções novas. Os textos antigos foram revisados com os termos do próprio jogo (JcJ, PE, hermandad, banda). Os nomes de zonas, voos, ervas, minérios, masmorras e chefes são os que cada cliente usa, incluindo as zonas novas do Forever; alguns chefes novos continuam em inglês, porque ainda não têm nome oficial conhecido em espanhol. Com isso, o Carbonite reconhece a coleta de ervas e minérios e as falas dos guardas também em espanhol. As distâncias aparecem em metros, como no resto do jogo, e `/carb ayuda` lista os comandos. A tradução ainda não foi revisada por alguém que fale espanhol como primeira língua: avise se algo soar estranho.
