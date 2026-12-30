@@ -149,7 +149,7 @@ local ALLOWED = {
 -- patterns matched against chat text of the English client.
 local SAME = {}
 for _, key in ipairs({
-    "Everfrost", "Grace Loom", "Zandalar", "Nazjatar", "Khaz Algar", "CARBONITE", "Forever", "Blizzard",
+    "Everfrost", "Grace Loom", "Zandalar", "Nazjatar", "Khaz Algar", "CARBONITE", "Forever", "Blizzard", "DaylightUI",
     "Ogri'la", "Kirin Tor", "frFR - powerstrk", "deDE - atl77 & samyonair", "itIT - ThorwaldOdin",
     "ruRU - NotDead", "zhCN - Raka-loah", "zhTW - kc305chen",
     "Solo", "Menu", "Menus", "Total", "arena", "Ok", "Neon", "Bronze", "Item %d",

@@ -183,6 +183,7 @@ local function confirmSkin(f)
     end
     f.NxBand = game and (spec.band or 24) or 26
     if game then
+        if Skin.DressShell then Skin:DressShell(f) end        -- Takes another theme's border off
         f:SetBackdrop(spec.backdrop)
         f.NxStrip:Hide()
         Skin:PaintText(f.NxTitle, "frameTitle")

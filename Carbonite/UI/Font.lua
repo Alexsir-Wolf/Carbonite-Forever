@@ -228,12 +228,14 @@ end
 
 -- Theme "Blizzard" (#42): every Carbonite font is the game's own, Friz
 -- Quadrata, whatever face a slot saved (the quest watch defaulted to Arial).
--- The other themes keep the face picked in the options.
+-- The theme "DaylightUI" brings the font picked there (fontFace, #394). The
+-- other themes keep the face picked in the options.
 Font.GAME_FACE = "Fonts\\FRIZQT__.TTF"
 
 function Font:GameFace()
     local Skin = Carbonite.UI and Carbonite.UI.Skin
     if Skin and Skin.GameStyle and Skin:GameStyle() then return self.GAME_FACE end
+    return Skin and Skin.GetActive and Skin:GetActive().fontFace or nil
 end
 
 function Font:GetFacePath(name)

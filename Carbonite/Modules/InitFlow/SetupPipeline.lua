@@ -35,6 +35,10 @@ function Nx:SetupEverything()
 
     Nx:InitEvents()
 
+    -- DaylightUI's look joins the themes before the options list them (#394).
+    local daylightTheme = Carbonite.Modules.Integrations.DaylightTheme
+    if daylightTheme then daylightTheme:Register() end
+
     Nx.Opts:Init()
 
     Nx:UIInit()

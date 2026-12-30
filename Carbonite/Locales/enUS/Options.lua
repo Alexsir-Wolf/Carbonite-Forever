@@ -423,6 +423,7 @@ L["Simple Blue"] = true
 L["Stone"] = true
 L["Tool Blue"] = true
 L["Modern Dark"] = true
+L["DaylightUI"] = true
 L["Modern Light"] = true
 L["Glass"] = true
 L["Class Color"] = true

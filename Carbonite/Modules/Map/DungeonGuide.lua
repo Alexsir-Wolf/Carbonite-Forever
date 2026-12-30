@@ -755,6 +755,7 @@ local function ThemeFrame(parent)
     if layout and util and pcall(util.ApplyLayoutByName, f, layout) then
         return f
     end
+    if Skin and Skin.DressShell and Skin:DressShell(f) then return f end
     local bd = Skin and Skin.GetBackdrop and Skin:GetBackdrop()
     if bd and bd.edgeFile and f.SetBackdrop then
         f:SetBackdrop({ edgeFile = bd.edgeFile, edgeSize = bd.edgeSize or 16 })

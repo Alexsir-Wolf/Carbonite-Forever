@@ -1822,6 +1822,19 @@ function Nx.Window:CreateBorders()
 
     local bk = Nx.Skin:GetBackdrop()
     self.Frm:SetBackdrop (bk)
+    self:DressSkinShell()
+end
+
+Nx.Window.SkinShell = false      -- border drawn by another addon (DressSkinShell)
+Nx.Window.BorderFade = 1         -- last fade of the border
+
+--- The border of the theme "DaylightUI" (#394), drawn by that addon on a
+--- child frame. In the other themes the child goes away.
+function Nx.Window:DressSkinShell()
+    self.SkinShell = Carbonite.UI.Skin:DressShell (self.Frm, { line = true }) or false
+    if self.SkinShell then
+        self.SkinShell:SetAlpha (self.BorderFade)
+    end
 end
 
 ---
@@ -1868,6 +1881,11 @@ function Nx.Window:SetBordersFade (fade)
         self.Frm:SetBackdropBorderColor (col[1], col[2], col[3], edge)
     end
 
+    self.BorderFade = fade
+    if self.SkinShell then
+        self.SkinShell:SetAlpha (fade)
+    end
+
     -- The title strip comes and goes with the border, as the game's frame.
     if self.GameFrame then
         self.GameFrame:SetAlpha (fade)
@@ -1904,6 +1922,7 @@ function Nx.Window:ResetBackdrops()
                     win:PlaceTitleBar()        -- The new border may be thicker
                     win:PlaceFootBar()
                 end
+                win:DressSkinShell()
                 win.BackgndFade = win.BackgndFadeTarget + .0001        -- Cause refresh
             end
         end
@@ -5859,6 +5878,8 @@ end
 function Nx.Menu:SetSkin()
 
     local f = self.MainFrm
+
+    Carbonite.UI.Skin:DressShell (f)
 
     -- The Blizzard theme dresses menus as the game's tooltip (#42, R11).
     local tip = Carbonite.UI.Skin:GetActive().menu

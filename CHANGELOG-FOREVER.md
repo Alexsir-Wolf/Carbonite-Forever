@@ -6,6 +6,7 @@ O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warc
 
 ### Melhorias
 - **Carbonite junto com o DaylightUI:** os dois addons disputavam o minimapa e mostravam dois rastreadores de missões. Com o minimapa combinado ao mapa do Carbonite, o painel do DaylightUI agora aparece sem o minimapa, e a configuração dele não é alterada. Com o minimapa separado, ele e os botões ficam com o DaylightUI. Na primeira vez com os dois rastreadores na tela, o assistente pergunta qual fica: o Monitor de missões ou o do DaylightUI. Depois dá para trocar em Opções > Missões, em "Rastreador de missões na tela". Se o rastreador do DaylightUI for desligado ou o addon for removido, o Monitor volta sozinho.
+- **Tema DaylightUI:** com o DaylightUI ativo, as opções de Aparência e o assistente oferecem o tema "DaylightUI". As janelas, os menus e os diálogos do Carbonite passam a usar a borda, as cores, a opacidade e a fonte que você escolheu no DaylightUI, e acompanham o que você mudar lá, sem recarregar. Ninguém muda de tema sozinho. Se o DaylightUI for desativado, o Carbonite usa o tema Blizzard e volta ao seu quando ele for ativado de novo.
 
 ### Correções
 - **Monitor de missões que reaparecia:** com a opção de esconder o Monitor em raide ligada, um Monitor que você tinha escondido voltava a cada mudança no grupo. Agora ele continua escondido.
