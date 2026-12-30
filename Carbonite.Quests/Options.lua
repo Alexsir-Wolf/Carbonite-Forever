@@ -1014,6 +1014,29 @@ function Nx.Quest:GetOptionsConfig()
                                 end
                             end,
                         },
+                        -- Only beside DaylightUI's quest module (#394).
+                        qwdaylight = {
+                            order = 6.5,
+                            type = "select",
+                            width = "double",
+                            name = L["Quest tracker on screen"],
+                            desc = L["Carbonite's Quest Watch or DaylightUI's tracker: the other one is hidden. DaylightUI asks to reload when its own changes."],
+                            hidden = function()
+                                local integrations = Carbonite.Modules.Integrations
+                                local daylight = integrations and integrations.DaylightUI
+                                return not (daylight and daylight:TrackerAvailable())
+                            end,
+                            values = {
+                                carbonite = L["Carbonite's Quest Watch"],
+                                daylightui = "DaylightUI",
+                            },
+                            get = function()
+                                return Carbonite.Modules.Integrations.DaylightUI:Tracker()
+                            end,
+                            set = function(_, value)
+                                Carbonite.Modules.Integrations.DaylightUI:SetTracker(value)
+                            end,
+                        },
                         qwblizzauto = {
                             order = 7,
                             type = "toggle",

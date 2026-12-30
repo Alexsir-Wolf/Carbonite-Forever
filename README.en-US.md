@@ -115,6 +115,7 @@ Carbonite's windows follow the game's own look. New installs start with the Bliz
   - **[GatherLite](https://www.curseforge.com/wow/addons/gatherlite):** provides the terrain data used by the walking route around the terrain. Without it, the route is a straight line.
   - **[HandyNotes](https://www.curseforge.com/wow/addons/handynotes)** with **[HandyNotes: MapNotes](https://www.curseforge.com/wow/addons/mapnotes):** the points of HandyNotes plugins show on the Carbonite map. With MapNotes, its icons can be picked in the setup assistant. Carbonite does not copy the art: without both, Carbonite's own icons stay.
   - **[MapUtils](https://www.curseforge.com/projects/1463967):** dungeon art when neither ForeverDungeonJournal nor FojjiCore has the dungeon. Without any of the three, the **M** key shows the live minimap and the boss panel (Carbonite's boss data comes from MapUtils and does not need it installed).
+  - **[DaylightUI](https://www.curseforge.com/wow/addons/daylightui):** a full UI suite with its own minimap and quest tracker. With the minimap combined into the Carbonite map, DaylightUI's panel goes without it; with the minimap apart, it and its buttons stay with DaylightUI. You pick the quest tracker (Carbonite's Quest Watch or DaylightUI's) in the setup assistant or the Quest options. Carbonite only uses its public API and copies no code or art. Without it, nothing changes.
 
 ## Installation
 

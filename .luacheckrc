@@ -51,6 +51,7 @@ include_files = {
     "Carbonite/Modules/Comm/VersionCheck.lua",
     "Carbonite/Modules/Map/TargetsWindow.lua",
     "Carbonite/Modules/Assistant/Assistant.lua",
+    "Carbonite/Modules/Integrations/DaylightUI.lua",
     "Carbonite/UI/SearchBox.lua",
     "Carbonite/Modules/Map/GroundRoute.lua",
     "Carbonite/Modules/Travel/Teleports.lua",

@@ -3073,7 +3073,9 @@ function Nx.Quest.Watch:ShowUpdate()
             self.Win.Frm:Hide()
             self.Win.RaidHid = true
         else
-            self.Win.Frm:Show()
+            -- A watch the player hid stays hidden (#394).
+            local _, saved = self.Win:IsShown()
+            if saved then self.Win.Frm:Show() end
         end
     end
 end

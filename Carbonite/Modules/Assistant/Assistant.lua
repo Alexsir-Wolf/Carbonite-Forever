@@ -13,6 +13,8 @@
 --                  not installed is shown but cannot be picked
 --   givers       - quest givers on the map: all, or only the quests the
 --                  player can take now
+--   tracker      - Carbonite's Quest Watch or DaylightUI's tracker (#394);
+--                  only with DaylightUI's quest module on
 --   navigator    - who guides to the destinations: Carbonite, TomTom or
 --                  Shortest Path Forever (#222/#223); addons not installed
 --                  are shown but cannot be picked
@@ -33,6 +35,8 @@
 -- "Don't show again", on the last page, ends it as "Done" does and keeps it
 -- from opening by itself from then on, new versions included
 -- (Version.AssistantNever, #367); /carb init still opens it.
+-- With two quest trackers on screen it opens once on the tracker page, even
+-- after "Don't show again" (Version.DaylightTracker, #394).
 -- Putting the minimap in or out, or changing the navigator, takes a reload:
 -- when one of them changed, ending the assistant asks to reload.
 --
@@ -41,6 +45,8 @@
 -- question and reloaded right away.
 --
 -- Public API:
+--   Assistant:QuestWatchReady()     - the quest module is loaded: ask which
+--                                     quest tracker stays, once (#394)
 --   Assistant:ShouldShow()          - true while this profile has not seen it
 --   Assistant:MarkSeen()
 --   Assistant:AutoShow()            - open it when ShouldShow (login)
@@ -170,6 +176,22 @@ Assistant.INTEGRATIONS = {
       what = L["The points of HandyNotes plugins, such as MapNotes, on the Carbonite map."] },
     { addon = "MapUtils", global = "MAUTTAB",
       what = L["Ship and zeppelin departure times shared by other MapUtils players."] },
+    { addon = "DaylightUI",
+      what = L["A single minimap and a single quest tracker on screen, instead of one from each addon."] },
+}
+
+-- Joins PAGES, after the quest givers, only while there are two trackers to
+-- pick from (Assistant:SyncPages, #394).
+local TRACKER_PAGE = {
+    id = "tracker",
+    title = L["Which quest tracker stays on screen?"],
+    text = L["Carbonite and DaylightUI each show a list of the quests you follow. Pick one: the other is hidden. DaylightUI asks to reload when its own changes."],
+    choices = {
+        { value = "carbonite", label = L["Carbonite's Quest Watch"],
+          desc = L["Quests by distance, with the route on the map. DaylightUI's tracker is turned off in its options."] },
+        { value = "daylightui", label = "DaylightUI",
+          desc = L["DaylightUI's tracker. The Quest Watch is hidden and comes back if DaylightUI's tracker is turned off."] },
+    },
 }
 
 -------------------------------------------------------------------------------
@@ -194,6 +216,11 @@ local function navigator()
     return integrations and integrations.Navigator
 end
 
+local function daylight()
+    local integrations = Carbonite.Modules.Integrations
+    return integrations and integrations.DaylightUI
+end
+
 --- The addon version the assistant is shown for: the TOC version of a
 --- release, or the newest What's New entry on a development build.
 function Assistant:CurrentVersion()
@@ -207,6 +234,12 @@ function Assistant:CurrentVersion()
         if ok and type(stamp) == "number" and stamp > 0 then return "dev-" .. stamp end
     end
     return nil
+end
+
+--- Two quest trackers on screen and the player never picked one (#394).
+function Assistant:TrackerDue()
+    local dui = daylight()
+    return dui ~= nil and dui:ShouldAsk()
 end
 
 function Assistant:ShouldShow()
@@ -255,6 +288,10 @@ local getters = {
     navigator = function()
         local nav = navigator()
         return nav and nav:Saved() or "carbonite"
+    end,
+    tracker = function()
+        local dui = daylight()
+        return Assistant.trackerPick or dui and dui:Tracker()
     end,
     icons = function()
         local map = section("Map")
@@ -312,6 +349,12 @@ end
 function setters.navigator(value)
     local nav = navigator()
     if nav then nav:Set(value) end
+end
+
+-- Options > Quest Watch > Quest tracker on screen (#394). DaylightUI asks for
+-- its reload at once, so the pick is only made when the assistant ends (Finish).
+function setters.tracker(value)
+    Assistant.trackerPick = value
 end
 
 -- Options > Map > Classic icons and Show Map POI; with MapNotes, also
@@ -448,10 +491,33 @@ end
 -- Flow
 -------------------------------------------------------------------------------
 
+function Assistant:PageIndex(id)
+    for i, page in ipairs(self.PAGES) do
+        if page.id == id then return i end
+    end
+end
+
+-- The tracker page comes and goes with the choice it asks for (#394).
+function Assistant:SyncPages()
+    local dui = daylight()
+    local wanted = dui ~= nil and dui:TrackerAvailable()
+    local index = self:PageIndex("tracker")
+    if wanted and not index then
+        index = self:PageIndex("givers") + 1
+        tinsert(self.PAGES, index, TRACKER_PAGE)
+        if self.page and self.page >= index then self.page = self.page + 1 end
+    elseif index and not wanted then
+        tremove(self.PAGES, index)
+        if self.page and self.page > index then self.page = self.page - 1 end
+    end
+end
+
 function Assistant:Open(page)
     if not profile() then return end
     if not self.active then
         self.active = true
+        self.trackerPick = nil
+        self:SyncPages()
         self.startMinimap = self:Get("minimap")
         self.startNavigator = self:Get("navigator")
         local nav = navigator()
@@ -469,6 +535,37 @@ function Assistant:AutoShow()
         return true
     end
     return false
+end
+
+--- The quest module loads seconds after the login, sometimes with the
+--- assistant already open: the tracker page joins it then (#394).
+function Assistant:QuestWatchReady()
+    local dui = daylight()
+    if not dui then return end
+    dui:RestoreWatch()
+    if self.active then
+        self:SyncPages()
+        self:Render()
+    else
+        self:AskTracker()
+    end
+end
+
+--- Opens on the tracker page, once. Not while the whole assistant is due: it
+--- has the page too.
+function Assistant:AskTracker()
+    if self.active or self:ShouldShow() or not self:TrackerDue() then return false end
+    -- DaylightUI's setup guide asks about its modules too: after it.
+    if daylight():AfterSetup(function() Assistant:AskTracker() end) then return false end
+    -- One window at a time: What's New comes back after the answer.
+    local news = _G.Nx.Whatsnew
+    if news and news.Win and news.Win:IsShown() then
+        news:ToggleShow()
+        self.afterFinish = function() news:ToggleShow() end
+    end
+    self:SyncPages()
+    self:Open(self:PageIndex("tracker"))
+    return true
 end
 
 function Assistant:GoTo(page)
@@ -490,6 +587,12 @@ function Assistant:Finish(openOptions)
         if self:Get("icons") == "mapnotes" then Assistant.UngroupMapNotes() end
         self:MarkSeen()
         if self.frame then self.frame:Hide() end
+        local dui = daylight()
+        if dui and self:PageIndex("tracker") then
+            dui:MarkAsked()
+            if self.trackerPick then dui:SetTracker(self.trackerPick) end
+        end
+        self.trackerPick = nil
         local minimapChanged = self.startMinimap ~= nil and self:Get("minimap") ~= self.startMinimap
         local navigatorChanged = self.startNavigator ~= nil and self:Get("navigator") ~= self.startNavigator
         -- SPF's routes went on or off with the choice (#333).

@@ -108,7 +108,7 @@ local BASIC = {
     ["Quest Module"] = {
         "quest.qtool", "quest.qauto", "quest.qautoturn", "quest.qobjareas", "quest.qiconscale",
         "watch.qwhide", "watch.qwlock", "watch.qwautonew", "watch.qwremovecomplete", "watch.qwshowdist",
-        "watch.qwhideblizz", "watch.QuestWatchFontSize", "sounds.sndEnable",
+        "watch.qwhideblizz", "watch.qwdaylight", "watch.QuestWatchFontSize", "sounds.sndEnable",
     },
     ["Guide & Gather"] = { "gatherOpts.gatherEnable" },
     ["Notes Module"] = { "notemap", "handy", "rarescanner", "questie", "questieSE", "rxp", "gatherlite", "tomtomarrow" },

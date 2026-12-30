@@ -2,6 +2,14 @@
 
 O Carbonite-Forever é a edição não oficial do Carbonite para o World of Warcraft: Forever. Veja o [README](https://github.com/Alexsir-Wolf/Carbonite-Forever#readme) para saber o que o addon faz e como instalar.
 
+## Em desenvolvimento
+
+### Melhorias
+- **Carbonite junto com o DaylightUI:** os dois addons disputavam o minimapa e mostravam dois rastreadores de missões. Com o minimapa combinado ao mapa do Carbonite, o painel do DaylightUI agora aparece sem o minimapa, e a configuração dele não é alterada. Com o minimapa separado, ele e os botões ficam com o DaylightUI. Na primeira vez com os dois rastreadores na tela, o assistente pergunta qual fica: o Monitor de missões ou o do DaylightUI. Depois dá para trocar em Opções > Missões, em "Rastreador de missões na tela". Se o rastreador do DaylightUI for desligado ou o addon for removido, o Monitor volta sozinho.
+
+### Correções
+- **Monitor de missões que reaparecia:** com a opção de esconder o Monitor em raide ligada, um Monitor que você tinha escondido voltava a cada mudança no grupo. Agora ele continua escondido.
+
 ## v1.7.1
 
 ### Correções
