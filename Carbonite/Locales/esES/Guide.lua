@@ -1,16 +1,18 @@
-if ( GetLocale() ~= "esES" ) then
-	return;
-end
+-- Spanish of both clients, esES and esMX.
+local locale = GetLocale()
+if locale ~= "esES" and locale ~= "esMX" then return end
 
-local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite", "esES")
+local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite", locale)
 if not L then return end
 
 -- Main Guide
 L["All"] = "Todo"
-L["Quest Givers"] = "Dadores de misiones"
+L["Quest Givers"] = "Asignadores de misiones"
 L["Stable Master"] = "Maestro de establos"
 L["Flight Master"] = "Maestro de vuelo"
 L["Common Place"] = "Lugares comunes"
+L["Spirit Healer"] = "Ángel de resurrección"
+L["Meeting Stone"] = "Roca de encuentro"
 L["Auctioneer"] = "Subastador"
 L["Banker"] = "Banquero"
 L["Innkeeper"] = "Tabernero"
@@ -19,6 +21,15 @@ L["Transmogrifier"] = "Transfigurador"
 L["Battle Pet Trainer"] = "Instructor de mascotas de duelo"
 L["Barber"] = "Barbero"
 L["Mailbox"] = "Buzón"
+-- Words of a city guard's option for a Guide type (GuardRoute), looked for
+-- inside the option: "bank" in "The bank"
+L["Bank"] = "Banco"
+L["Inn"] = "Posada"
+L["Auction House"] = "Casa de subastas"
+L["Gryphon"] = "Grifo"
+L["Wind Rider"] = "del viento"
+L["Hippogryph"] = "Hipogrifo"
+L["Bat Handler"] = "Murciélago"
 L["Anvil"] = "Yunque"
 L["Forge"] = "Forja"
 L["Class Trainer"] = "Instructor de clase"
@@ -43,23 +54,23 @@ L["Engineering"] = "Ingeniería"
 L["First Aid"] = "Primeros auxilios"
 L["Fishing"] = "Pesca"
 L["Flying"] = "Vuelo"
-L["Herbalism"] = true
+L["Herbalism"] = "Herboristería"
 L["Inscription"] = "Inscripción"
 L["Jewelcrafting"] = "Joyería"
 L["Leatherworking"] = "Peletería"
-L["Mining"] = "Miner\195\173a"
-L["Riding"] = "Equitaci\195\179n"
+L["Mining"] = "Minería"
+L["Riding"] = "Equitación"
 L["Skinning"] = "Desuello"
 L["Tailoring"] = "Sastrería"
 L["Travel"] = "Viaje"
 L["Visited Vendor"] = "Vendedores visitados"
 L["All Items"] = "Todos los objetos"
-L["Gather"] = true
+L["Gather"] = "Recolección"
 L["Herb"] = "Hierba"
 L["Ore"] = "Mineral"
 L["Artifacts"] = "Artefactos"
-L["Everfrost"] = true
-L["Gas"] = true
+L["Everfrost"] = "Siemprescarcha"
+L["Gas"] = "Gas"
 L["Instances"] = "Instancias"
 L["Zone"] = "Zona"
 L["Trade Skill"] = "Habilidad comercial"
@@ -72,12 +83,12 @@ L["Name"] = "Nombre"
 L["Info"] = "Info"
 
 -- Menus
-L["Delete"] = true
-L["Add Goto Quest"] = "Añadir misión a ir"
+L["Delete"] = "Borrar"
+L["Add Goto Quest"] = "Añadir misión como destino"
 L["Show On All Continents"] = "Mostrar en todos los continentes"
-L["Show Completed Quest Givers"] = "Mostrar dadores de misiones completadas"
+L["Show Completed Quest Givers"] = "Mostrar asignadores de misiones completadas"
 L["Clear Selection"] = "Borrar selección"
-L["Options..."] = true
+L["Options..."] = "Opciones..."
 L["Skill"] = "Habilidad"
 L["Connection to"] = "Conexión a"
 L["Portal to"] = "Portal a"
@@ -91,6 +102,7 @@ L["Raid"] = "Banda"
 L["Scenario"] = "Gesta"
 L["Solo"] = "Solo"
 L["Mythic Dungeon"] = "Mazmorra mítica"
+L["Grace Loom"] = "Telar de gracia"
 L["Broken Isles"] = "Islas Abruptas"
 L["Zandalar"] = "Zandalar"
 L["Kul Tiras"] = "Kul Tiras"
@@ -98,3 +110,14 @@ L["Nazjatar"] = "Nazjatar"
 L["The Shadowlands"] = "Tierras Sombrías"
 L["Dragon Isles"] = "Islas Dragón"
 L["Khaz Algar"] = "Khaz Algar"
+L["Quel'Talas"] = "Quel'Thalas"
+L["Demon Hunter Trainer"] = "Instructor de cazadores de demonios"
+L["Evoker Trainer"] = "Instructor de evocadores"
+L["Players"] = "Jugadores"
+L["Repair"] = "Reparación"
+L["Price"] = "Precio"
+L["Type"] = "Tipo"
+L["Source"] = "Origen"
+L["Group"] = "Grupo"
+L["Found"] = "Encontrado"
+L["%d players"] = "%d jugadores"

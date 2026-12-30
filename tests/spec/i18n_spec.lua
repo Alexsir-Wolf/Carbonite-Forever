@@ -1,9 +1,9 @@
--- Addon in pt-BR and en-US by the client language (#50): every visible text goes through the
--- module's AceLocale, every key used in the code exists in enUS and ptBR, and enUS has no
--- key the code does not use.
+-- Addon in pt-BR, Spanish and en-US by the client language (#50, #397): every visible text
+-- goes through the module's AceLocale, every key used in the code exists in enUS, ptBR and
+-- esES (which esMX loads too), and enUS has no key the code does not use.
 
 -- Namespace -> locale files. Zones, HarvestNodes and FlightMasters hold names from the game
--- client: pt-BR falls back to English where the translated name is not known.
+-- client: pt-BR and Spanish fall back to English where the translated name is not known.
 local NAMESPACES = {
     ["Carbonite"] = {
         ui = { "Bindings", "Com", "Guide", "Main", "Map", "Options" },
@@ -159,6 +159,16 @@ for _, key in ipairs({
     " begins? in (%d+) ", "(%d+) minutes? until the battle",
     "PvP", "Radar (%d)",
 }) do SAME[key] = true end
+
+-- The same for Spanish.
+local SAME_ES = {}
+for _, key in ipairs({
+    "Gas", "Info", "Solo", "Zandalar", "Kul Tiras", "Nazjatar", "Khaz Algar", "Ogri'la", "Kirin Tor",
+    "CARBONITE", "Forever", "Blizzard", "DaylightUI", "Total", "Vertical", "General", "No", "Honor",
+    "arena", "km", "Radar (%d)", "Ctrl+C:", "Wowhead (Ctrl+C):", "%s\\nObj: %s",
+    " LR %f, %f", " BT %f, %f", "!BUT %s", "XOff", "YOff", "PXOff", "PYOff", "ZWOff", "ZHOff",
+    "LOOT_OPENED %s (%s %s)",
+}) do SAME_ES[key] = true end
 
 -- Blocks of dead code, from the line matching the first pattern to the line matching the
 -- second: the guide's item browser needs the CarboniteItems addon, which no longer exists,
@@ -340,14 +350,30 @@ for _, path in ipairs(FILES) do
     LITERALS[path] = literals(SOURCES[path])
 end
 
-local EN, PT, NAMES = {}, {}, {}
+local EN, PT, ES, NAMES = {}, {}, {}, {}
 for ns, def in pairs(NAMESPACES) do
     EN[ns], PT[ns] = localeKeys(ns, "enUS", "ui"), localeKeys(ns, "ptBR", "ui")
+    ES[ns] = localeKeys(ns, "esES", "ui")
     NAMES[ns] = def.names and localeKeys(ns, "enUS", "names") or {}
 end
 
+local TRANSLATIONS = {
+    { name = "ptBR", keys = PT, same = SAME },
+    { name = "esES", keys = ES, same = SAME_ES },
+}
+
+-- Locales of TRANSLATIONS without a text for the key.
+local function untranslated(ns, key)
+    local out = ""
+    for _, tr in ipairs(TRANSLATIONS) do
+        local value = tr.keys[ns][key]
+        if not value or value == "true" then out = out .. " [" .. tr.name .. "]" end
+    end
+    return out
+end
+
 local function translated(ns, key)
-    return ns and EN[ns][key] and PT[ns][key] and PT[ns][key] ~= "true"
+    return ns and EN[ns][key] and untranslated(ns, key) == ""
 end
 
 -- Text a player would read: words with spaces, or a capitalized word in a visible call or
@@ -414,7 +440,7 @@ describe("chaves de tradução", function()
         used[ns][key] = true
         if not NAMES[ns][key] and not translated(ns, key) then
             missing[#missing + 1] = ns .. " " .. path .. ":" .. lit.line .. ": " .. key
-                .. (EN[ns][key] and "" or " [enUS]") .. ((PT[ns][key] and PT[ns][key] ~= "true") and "" or " [ptBR]")
+                .. (EN[ns][key] and "" or " [enUS]") .. untranslated(ns, key)
         end
     end
     for _, path in ipairs(FILES) do
@@ -435,7 +461,7 @@ describe("chaves de tradução", function()
         expect(table.concat(unknown, "\n")).toBe("")
     end)
 
-    it("toda chave usada existe em enUS e ptBR", function()
+    it("toda chave usada existe em enUS, ptBR e esES", function()
         table.sort(missing)
         expect(table.concat(missing, "\n")).toBe("")
     end)
@@ -456,29 +482,31 @@ describe("chaves de tradução", function()
         expect(table.concat(unused, "\n")).toBe("")
     end)
 
-    it("ptBR só repete o inglês em nomes, siglas e palavras iguais nas duas línguas", function()
-        local english = {}
-        for ns in pairs(NAMESPACES) do
-            for key, value in pairs(PT[ns]) do
-                local en = EN[ns][key]
-                local text = en == "true" and key or en and en:match('^"(.*)"$')
-                if text and value == '"' .. text .. '"' and text:find("%a%a") and not SAME[key] then
-                    english[#english + 1] = ns .. ": " .. key
+    for _, tr in ipairs(TRANSLATIONS) do
+        it(tr.name .. " só repete o inglês em nomes, siglas e palavras iguais nas duas línguas", function()
+            local english = {}
+            for ns in pairs(NAMESPACES) do
+                for key, value in pairs(tr.keys[ns]) do
+                    local en = EN[ns][key]
+                    local text = en == "true" and key or en and en:match('^"(.*)"$')
+                    if text and value == '"' .. text .. '"' and text:find("%a%a") and not tr.same[key] then
+                        english[#english + 1] = ns .. ": " .. key
+                    end
                 end
             end
-        end
-        table.sort(english)
-        expect(table.concat(english, "\n")).toBe("")
-    end)
+            table.sort(english)
+            expect(table.concat(english, "\n")).toBe("")
+        end)
 
-    it("ptBR não tem chave que o enUS não tem", function()
-        local extra = {}
-        for ns in pairs(NAMESPACES) do
-            for key in pairs(PT[ns]) do
-                if not EN[ns][key] and not NAMES[ns][key] then extra[#extra + 1] = ns .. ": " .. key end
+        it(tr.name .. " não tem chave que o enUS não tem", function()
+            local extra = {}
+            for ns in pairs(NAMESPACES) do
+                for key in pairs(tr.keys[ns]) do
+                    if not EN[ns][key] and not NAMES[ns][key] then extra[#extra + 1] = ns .. ": " .. key end
+                end
             end
-        end
-        table.sort(extra)
-        expect(table.concat(extra, "\n")).toBe("")
-    end)
+            table.sort(extra)
+            expect(table.concat(extra, "\n")).toBe("")
+        end)
+    end
 end)

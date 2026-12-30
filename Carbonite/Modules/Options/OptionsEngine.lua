@@ -306,7 +306,8 @@ local function radarToggle(order, key, name, desc)
         set = function(_, value)
             Nx.db.profile.Radar[key] = value and true or false
             local mod = radarModule()
-            if (key == "Enable" or key == "ShowPlates") and mod and mod.Apply then mod:Apply() end
+            -- ShowNoPvP decides the friendly player nameplates (#392).
+            if (key == "Enable" or key == "ShowPlates" or key == "ShowNoPvP") and mod and mod.Apply then mod:Apply() end
         end,
     }
 end
@@ -324,7 +325,7 @@ local function radarConfig()
                 Enable = radarToggle(1, "Enable", L["Turn on the enemy radar"],
                     L["Lists the enemy players the game shows around you (nameplates, target, focus and mouseover), with level, class and PvP, and warns when a new one arrives."]),
                 ShowPlates = radarToggle(1.5, "ShowPlates", L["Show enemy nameplates out of combat"],
-                    L["The radar only sees the enemies the game shows: with nameplates only in combat, it sees an enemy only as your target or under the mouse. While the radar is on, this shows the enemy nameplates out of combat too, at the longest range the game allows (the monsters' too). Off, or with the radar off, your own nameplate settings come back."]),
+                    L["The radar only sees the enemies the game shows: with nameplates only in combat, it sees an enemy only as your target or under the mouse. While the radar is on, this shows the enemy nameplates out of combat too, at the longest range the game allows (the monsters' too). Enemies with PvP off get the friendly player nameplates instead: while the radar lists the enemies without PvP, it shows those too, name only, unless you already use them. Off, or with the radar off, your own nameplate settings come back."]),
                 ScreenAlert = radarToggle(2, "ScreenAlert", L["Alert on screen"],
                     L["Writes the new enemies in the middle of the screen, like a raid warning."]),
                 SoundAlert = radarToggle(3, "SoundAlert", L["Alert with a sound"],
@@ -3248,7 +3249,7 @@ local function trackConfig()
                     order = 9.5,
                     type = "select",
                     name = L["Distance unit"],
-                    desc = L["Automatic follows the game language: meters in Portuguese, yards in the others. One yard counts as one meter, as in spell ranges."],
+                    desc = L["Automatic follows the game language: meters in Portuguese and Spanish, yards in the others. One yard counts as one meter, as in spell ranges."],
                     values = function()
                         return { auto = L["Automatic"], yd = L["Yards"], m = L["Meters"] }
                     end,

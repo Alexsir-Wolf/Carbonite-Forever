@@ -1,12 +1,12 @@
-if ( GetLocale() ~= "esES" ) then
-	return;
-end
+-- Spanish of both clients, esES and esMX.
+local locale = GetLocale()
+if locale ~= "esES" and locale ~= "esMX" then return end
 
-local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite", "esES")
+local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite", locale)
 if not L then return end
 
 L["reached level"] = "alcanzó el nivel"
-L["Monitor Error: All 10 chat channels are in use"] = "Error de Monitor: los 10 canales de chat están en uso"
+L["Monitor Error: All 10 chat channels are in use"] = "Error del monitor: los 10 canales de chat están en uso"
 L["This will disable some communication features"] = "Esto desactivará algunas funciones de comunicación"
 L["You may free channels using the chat tab"] = "Puedes liberar canales usando la pestaña de chat"
 L["chat channel(s)!"] = "canal(es) de chat!"
@@ -21,11 +21,11 @@ L["Rogue"] = "Pícaro"
 L["Shaman"] = "Chamán"
 L["Warlock"] = "Brujo"
 L["Warrior"] = "Guerrero"
-L["Deathknight"] = true
+L["Deathknight"] = "Caballero de la Muerte"
 L["Monk"] = "Monje"
 
 L["Com options reset (%f, %f)"] = "Opciones de comunicación restablecidas (%f, %f)"
 L["Disabling com functions!"] = "¡Desactivando funciones de comunicación!"
-L["JoinChan Err %s"] = "Error JoinChan %s"
+L["JoinChan Err %s"] = "Error al unirse al canal: %s"
 L[" %s (pending)"] = " %s (pendiente)"
 L["Com %d Bytes sec %d"] = "Com %d bytes seg %d"

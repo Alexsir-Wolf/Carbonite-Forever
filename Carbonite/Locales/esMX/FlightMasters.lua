@@ -779,3 +779,16 @@ L["Warfang Hold, Stormsong Valley"] = "Fuerte Guerracolmillo, Valle Canto Tormen
 L["Tazavesh, K'aresh"] = "Tazavesh, K'aresh"
 L["Skyguard Outpost, Blade's Edge Mountains"] = "Avanzada de la Guardia del Cielo, Montañas Filospada"
 L["Blackwind Landing, Terokkar Forest"] = "Alto de los Vientonegro, Bosque de Terokkar"
+
+-- WoW Forever
+L["Boat to Southshore"] = "Barco a Costasur"
+L["Boat to Mulgore"] = "Barco a Mulgore"
+L["Boat to Dalaran"] = "Barco a Dalaran"
+L["Boat to Zephras Isle"] = "Barco a Isla Zephras"
+L["Darnassus Flight Master"] = "Maestro de vuelo de Darnassus"
+L["Thunder Bluff Flight Master"] = "Maestro de vuelo de Cima del Trueno"
+L["Farholde Keep, Riverglades"] = "Fortaleza de Farholde, Claros del Río"
+L["Rog'mar, Riverglades"] = "Rog'mar, Claros del Río"
+L["Summit of Eternity, Mount Hyjal"] = "Cima de la Eternidad, Monte Hyjal"
+L["Tainted Foothills, Mount Hyjal"] = "Laderas Maculadas, Monte Hyjal"
+L["Thondoril River, Western Plaguelands"] = "Río Thondroril, Tierras de la Peste del Oeste"

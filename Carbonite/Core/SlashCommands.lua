@@ -38,7 +38,7 @@ local function printList(title, list, prefix)
     end
 end
 
-local HELP = { [""] = true, ["?"] = true, help = true, ajuda = true }
+local HELP = { [""] = true, ["?"] = true, help = true, ajuda = true, ayuda = true }
 
 local function run(list, cmd, rest)
     local entry = list[cmd]

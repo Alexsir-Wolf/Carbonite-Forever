@@ -1,8 +1,8 @@
-if ( GetLocale() ~= "esES" ) then
-	return;
-end
+-- Spanish of both clients, esES and esMX.
+local locale = GetLocale()
+if locale ~= "esES" and locale ~= "esMX" then return end
 
-local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite.Notes", "esES")
+local L = LibStub("AceLocale-3.0"):NewLocale("Carbonite.Notes", locale)
 if not L then return end
 
 L["Note Options"] = "Opciones de notas"
@@ -16,7 +16,7 @@ L["Record"] = "Grabar"
 L["Up"] = "Subir"
 L["Down"] = "Bajar"
 L["Delete Item"] = "Borrar elemento"
-L["Name"] = true
+L["Name"] = "Nombre"
 L["Type"] = "Tipo"
 L["Value"] = "Valor"
 L["Location"] = "Ubicación"
@@ -30,7 +30,6 @@ L["Paste"] = "Pegar"
 L["Options"] = "Opciones"
 L["Add Comment"] = "Añadir comentario"
 L["Set Icon"] = "Fijar icono"
-L["Name"] = "Nombre"
 L["Nothing to paste"] = "Nada que pegar"
 L["Can't paste that on the left side"] = "No se puede pegar eso en el lado izquierdo"
 L["Can't paste that on the right side"] = "No se puede pegar eso en el lado derecho"
@@ -38,33 +37,60 @@ L["Note"] = "Nota"
 L["Notes"] = "Notas"
 L["Note Addons"] = "Addons de notas"
 L["My Notes"] = "Mis notas"
+L["All notes"] = "Todas las notas"
+L["No notes yet. Right-click the map and choose \"%s\" to create one."] = "Todavía no hay notas. Haz clic derecho en el mapa y elige \"%s\" para crear una."
 
 L["Reset old notes data"] = "Restablecidos datos de notas antiguos"
 L["Display Handynotes On Map"] = "Mostrar HandyNotes en el mapa"
-L["If you have HandyNotes installed, allows them on the Carbonite map"] = "Si tienes HandyNotes instalado, permite mostrarlas en el mapa de Carbonite"
+L["If you have HandyNotes installed, allows them on the Carbonite map"] = "Si tienes HandyNotes instalado, muestra sus notas en el mapa de Carbonite"
 L["Handnotes Icon Size"] = "Tamaño de iconos de HandyNotes"
 
 L["Display RareScanner icons On Map"] = "Mostrar iconos de RareScanner en el mapa"
 L["If you have RareScanner installed, allows its icons on the Carbonite map"] = "Si tienes RareScanner instalado, permite mostrar sus iconos en el mapa de Carbonite"
 L["RareScanner Icon Size"] = "Tamaño de iconos de RareScanner"
 
-L["Display RXPGuides waypoints On Map"] = "Mostrar puntos de ruta RXPGuides en el mapa"
-L["If you have RXPGuides installed, mirrors its active-step waypoint pins onto the Carbonite map"] = "Si tienes RXPGuides instalado, refleja sus marcadores de paso activo en el mapa de Carbonite"
-L["RXPGuides Icon Size"] = "Tamaño del icono de RXPGuides"
-L["Route RXPGuides arrow through Carbonite"] = "Dirigir la flecha de RXPGuides a través de Carbonite"
-L["Step"] = "Paso"
-L["Replaces the RXPGuides navigation arrow with Carbonite's own HUD travel arrow, pointing at the current step"] = "Reemplaza la flecha de navegación de RXPGuides con la propia flecha de viaje (HUD) de Carbonite, que apunta al paso actual"
-L["Route ZygorGuides arrow through Carbonite"] = "Dirigir la flecha de ZygorGuides a través de Carbonite"
-L["Replaces the ZygorGuides navigation arrow with Carbonite's own HUD travel arrow, pointing at the current step"] = "Reemplaza la flecha de navegación de ZygorGuides con la propia flecha de viaje (HUD) de Carbonite, que apunta al paso actual"
-
--- Keybinds
-L["Carbonite Notes"] = "Carbonite Notes"
-L["NxTOGGLEFAV"] = "show/hide Notes"
 L["Display Questie quest objective icons On Map (Beware: might cause lags and fps loss)"] = "Mostrar iconos de objetivos de misión de Questie en el mapa (Cuidado: puede causar lag y pérdida de FPS)"
 L["If you have Questie installed, allows its icons for quest objectives on the Carbonite map"] = "Si tienes Questie instalado, permite mostrar sus iconos de objetivos de misión en el mapa de Carbonite"
 L["Display icons for Available quests from Questie on Carbonite Map"] = "Mostrar iconos de misiones disponibles de Questie en el mapa de Carbonite"
 L["If you have Questie installed, allows its icons for available quests on the Carbonite map"] = "Si tienes Questie instalado, permite mostrar sus iconos de misiones disponibles en el mapa de Carbonite"
 L["Questie Icon Size"] = "Tamaño de iconos de Questie"
+
+L["Display RXPGuides waypoints On Map"] = "Mostrar puntos de ruta de RXPGuides en el mapa"
+L["If you have RXPGuides installed, mirrors its active-step waypoint pins onto the Carbonite map"] = "Si tienes RXPGuides instalado, refleja sus marcadores de paso activo en el mapa de Carbonite"
+L["RXPGuides Icon Size"] = "Tamaño de iconos de RXPGuides"
+L["Route RXPGuides arrow through Carbonite"] = "Dirigir la flecha de RXPGuides a través de Carbonite"
+L["Step"] = "Paso"
+L["Replaces the RXPGuides navigation arrow with Carbonite's own HUD travel arrow, pointing at the current step"] = "Reemplaza la flecha de navegación de RXPGuides con la propia flecha de viaje (HUD) de Carbonite, que apunta al paso actual"
 L["Display GatherLite nodes On Map"] = "Mostrar nodos de GatherLite en el mapa"
+L["Color gathering node names by skill-up chance"] = "Colorear los nombres de recolección según la posibilidad de subir habilidad"
+L["Red: skill too low. Orange, yellow, green and gray: the chance of a skill point, as in the game"] = "Rojo: habilidad insuficiente. Naranja, amarillo, verde y gris: la posibilidad de ganar un punto de habilidad, como en el juego"
 L["If you have GatherLite installed, shows its gathering nodes on the Carbonite map"] = "Si tienes GatherLite instalado, muestra sus nodos de recolección en el mapa de Carbonite"
 L["GatherLite Icon Size"] = "Tamaño de iconos de GatherLite"
+L["Route ZygorGuides arrow through Carbonite"] = "Dirigir la flecha de ZygorGuides a través de Carbonite"
+L["Replaces the ZygorGuides navigation arrow with Carbonite's own HUD travel arrow, pointing at the current step"] = "Reemplaza la flecha de navegación de ZygorGuides con la propia flecha de viaje (HUD) de Carbonite, que apunta al paso actual"
+L["Route TomTom arrow through Carbonite"] = "Dirigir la flecha de TomTom a través de Carbonite"
+L["With TomTom installed, Carbonite's HUD travel arrow points at TomTom's destination and TomTom's arrow is hidden"] = "Con TomTom instalado, la flecha de viaje (HUD) de Carbonite apunta al destino de TomTom y la flecha de TomTom se oculta"
+
+-- Keybinds
+L["Carbonite Notes"] = "Carbonite-Forever Notas"
+L["NxTOGGLEFAV"] = "Mostrar/ocultar notas"
+
+
+L["Ctrl+C:"] = "Ctrl+C:"
+L["Library book"] = "Libro de la biblioteca"
+L["Convergence"] = "Convergencia"
+L["Show library books still to find"] = "Mostrar los libros de la biblioteca que faltan"
+L["Show convergences (Skyborne)"] = "Mostrar convergencias (cielonatos)"
+L["Show convergences for every character"] = "Mostrar convergencias para todos los personajes"
+-- Options: basic mode, sections and help (#64)
+L["Size of the HandyNotes icons on the map."] = "Tamaño de los iconos de HandyNotes en el mapa."
+L["Size of the RareScanner icons on the map."] = "Tamaño de los iconos de RareScanner en el mapa."
+L["Size of the Questie icons on the map."] = "Tamaño de los iconos de Questie en el mapa."
+L["Size of the RXPGuides icons on the map."] = "Tamaño de los iconos de RXPGuides en el mapa."
+L["Size of the GatherLite icons on the map."] = "Tamaño de los iconos de GatherLite en el mapa."
+L["Marks on the map the library books you have not found yet."] = "Marca en el mapa los libros de la biblioteca que aún no has encontrado."
+L["Shows the Skyborne convergences on the map."] = "Muestra en el mapa las convergencias de los cielonatos."
+L["Shows the convergences of all your characters, not only this one."] = "Muestra las convergencias de todos tus personajes, no solo de este."
+L["Map Pin"] = "Marcador del mapa"
+L["NPC ID: %s"] = "ID de PNJ: %s"
+L["Note:"] = "Nota:"

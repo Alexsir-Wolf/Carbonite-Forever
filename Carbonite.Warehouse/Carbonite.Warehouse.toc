@@ -1,10 +1,14 @@
 ## Interface: 16001, 50504, 11508, 20506, 120007, 120100
 ## Title: Carbonite-Forever Warehouse
 ## Title-ptBR: Carbonite-Forever Armazém
+## Title-esES: Carbonite-Forever Almacén
+## Title-esMX: Carbonite-Forever Almacén
 ## Version: @project-version@
 ## Author: Alexsir-Wolf (Forever edition), IrcDirk and the Carbonite contributors
 ## Notes: Your characters' items for Carbonite
 ## Notes-ptBR: Itens dos seus personagens no Carbonite
+## Notes-esES: Objetos de tus personajes en Carbonite
+## Notes-esMX: Objetos de tus personajes en Carbonite
 ## X-License: GPL-3.0
 ## IconTexture: Interface\AddOns\Carbonite\Gfx\Logo.tga
 ## DefaultState: Enabled

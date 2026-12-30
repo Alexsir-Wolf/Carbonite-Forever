@@ -1,10 +1,14 @@
 ## Interface: 16001, 50504, 11508, 20506, 120007, 120100
 ## Title: Carbonite-Forever Notes
 ## Title-ptBR: Carbonite-Forever Notas
+## Title-esES: Carbonite-Forever Notas
+## Title-esMX: Carbonite-Forever Notas
 ## Version: @project-version@
 ## Author: Alexsir-Wolf (Forever edition), IrcDirk and the Carbonite contributors
 ## Notes: Map notes for Carbonite
 ## Notes-ptBR: Notas no mapa do Carbonite
+## Notes-esES: Notas en el mapa de Carbonite
+## Notes-esMX: Notas en el mapa de Carbonite
 ## X-License: GPL-3.0
 ## IconTexture: Interface\AddOns\Carbonite\Gfx\Logo.tga
 ## DefaultState: Enabled
