@@ -3860,7 +3860,8 @@ function Nx.Opts:NXCmdQWFadeAll (item, var)
 end
 
 function Nx.Opts:NXCmdQWHideRaid()
-    Nx.Quest.Watch.Win.Frm:Show()
+    local _, saved = Nx.Quest.Watch.Win:IsShown()
+    if saved then Nx.Quest.Watch.Win.Frm:Show() end
 end
 
 function Nx.Opts:NXCmdImportCharSettings()

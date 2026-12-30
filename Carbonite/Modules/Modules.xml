@@ -199,6 +199,8 @@
     <Script file="Integrations\TomTom.lua" />
     <Script file="Integrations\TomTomWaypoints.lua" />
     <Script file="Integrations\Spy.lua" />
+    <!-- One minimap and one quest tracker beside DaylightUI (#394). -->
+    <Script file="Integrations\DaylightUI.lua" />
     <!-- Optional quest/map measurements; loaded by Carbonite itself. -->
     <Script file="Diagnostics\QuestProfiler.lua" />
     <Script file="Diagnostics\DiagnosticDisplay.lua" />

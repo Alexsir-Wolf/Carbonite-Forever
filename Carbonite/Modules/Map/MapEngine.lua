@@ -16859,9 +16859,15 @@ end
 --
 -- MinimapButtonButton gathers the minimap buttons too; with it loaded the
 -- two would pull the same buttons back and forth, so the Dock stays off (#86).
+-- The same goes for the drawer of DaylightUI's minimap (#394).
 function Nx.Map.Dock:OtherCollector()
     local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
-    return loaded and loaded ("MinimapButtonButton") and true or false
+    if loaded and loaded ("MinimapButtonButton") then
+        return true
+    end
+    local integrations = Carbonite.Modules.Integrations
+    local daylight = integrations and integrations.DaylightUI
+    return daylight and daylight:CollectsButtons() or false
 end
 
 function Nx.Map.Dock:Create()

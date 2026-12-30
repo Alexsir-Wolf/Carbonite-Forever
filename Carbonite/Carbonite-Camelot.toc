@@ -10,6 +10,7 @@
 ## IconTexture: Interface\AddOns\Carbonite\Gfx\Logo.tga
 ## DefaultState: Enabled
 ## LoadOnDemand: 0
+## OptionalDeps: DaylightUI, DaylightUI_InfoPanel, DaylightUI_Quests
 ## SavedVariables: CarbData
 ## SavedVariablesPerCharacter: CarbMigr
 

@@ -422,6 +422,11 @@ function CarboniteQuest:OnInitialize()
     Nx.qdb.RegisterCallback(Nx.Quest, "OnProfileChanged", "OnProfileChanged")
     Nx.qdb.RegisterCallback(Nx.Quest, "OnProfileCopied", "OnProfileChanged")
     Nx.qdb.RegisterCallback(Nx.Quest, "OnProfileReset", "OnProfileChanged")
+
+    -- DaylightUI draws a quest tracker too (#394). Only now, seconds after the
+    -- login, is there a Quest Watch to bring back or to ask about.
+    local Assistant = Carbonite.Modules.Assistant
+    if Assistant then Assistant:QuestWatchReady() end
 end
 
 ---

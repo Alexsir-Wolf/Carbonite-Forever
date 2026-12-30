@@ -34,6 +34,10 @@ function Nx:OnInitialize()
     Nx.MigrateGeneralKeys(Nx.db.profile.General)
     Nx.Map.MigrateButtonFuncs(Nx.db.profile.Map)
     tinsert(Nx.dbs,Nx.db)
+    -- The combined minimap stays out of DaylightUI's panel (#394): asked now,
+    -- before PLAYER_LOGIN, its panel is already built without it.
+    local daylight = Carbonite.Modules.Integrations.DaylightUI
+    if daylight then daylight:HoldMinimap() end
     Nx.db.RegisterCallback(self, "OnProfileChanged", "OnProfileChanged")
     Nx.db.RegisterCallback(self, "OnProfileCopied", "OnProfileChanged")
     Nx.db.RegisterCallback(self, "OnProfileReset", "OnProfileChanged")

@@ -84,6 +84,9 @@ L["When enabled, objectives and quests get added in an upward direction instead 
 L["Use A Fixed Size for Quest Watch"] = true
 L["When enabled, the carbonite quest watch window does not allow resizing, just movement (RELOAD REQUIRED)"] = true
 L["Hide Blizzards Quest Track Window"] = true
+L["Quest tracker on screen"] = true
+L["Carbonite's Quest Watch or DaylightUI's tracker: the other one is hidden. DaylightUI asks to reload when its own changes."] = true
+L["Carbonite's Quest Watch"] = true
 L["When enabled, hides blizzards version of the track window"] = true
 L["Disable Blizzards Auto Quest Tracking"] = true
 L["When enabled, turns off blizzards quest watch window auto adding new quests (RELOAD REQUIRED)"] = true
