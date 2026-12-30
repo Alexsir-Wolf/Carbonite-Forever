@@ -309,6 +309,7 @@ L["The look of every Carbonite window. Other themes and colors are in the Appear
 L["The game's own window look: stone background and gold border."] = "O visual das janelas do próprio jogo: fundo de pedra e borda dourada."
 L["Dark"] = "Escuro"
 L["A dark, plain background with a thin border."] = "Fundo escuro e liso, com borda fina."
+L["The border, colors and font of DaylightUI. It follows what you change there."] = "A borda, as cores e a fonte do DaylightUI. Acompanha o que você mudar lá."
 L["Quest givers on the map"] = "Quem dá quests no mapa"
 L["Carbonite marks on the map the characters who give quests. The Show menu of the map changes this later."] = "O Carbonite marca no mapa os personagens que dão quests. Depois dá para mudar isso no menu Mostrar do mapa."
 L["Only quests I can take now"] = "Só as quests que posso pegar agora"

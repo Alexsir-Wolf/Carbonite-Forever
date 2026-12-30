@@ -3020,7 +3020,8 @@ local function skinConfig()
                     get    = function()
                         local vals = Nx.Opts:CalcChoices("Skins")
                         for a,b in pairs(vals) do
-                          if (b == Nx.db.profile.Skin.Name) then
+                          -- The one in use: a saved one may wait for its addon (#394).
+                          if (b == Carbonite.UI.Skin.activeName) then
                              return a
                           end
                         end
@@ -3045,6 +3046,8 @@ local function skinConfig()
                     desc = L["Color of the window borders."],
                     name = L["Border Color of Windows"],
                     hasAlpha = true,
+                    -- That border is DaylightUI's, with the color picked there (#394).
+                    disabled = function() return Carbonite.UI.Skin:GetActive().shell ~= nil end,
                     get = function()
                         return unpack(Carbonite.UI.Skin:GetBorderColor())
                     end,

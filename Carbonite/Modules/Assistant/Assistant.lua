@@ -180,6 +180,12 @@ Assistant.INTEGRATIONS = {
       what = L["A single minimap and a single quest tracker on screen, instead of one from each addon."] },
 }
 
+-- Joins the theme page while DaylightUI is on (Assistant:SyncPages, #394).
+local DAYLIGHT_THEME = {
+    value = "DaylightUI", label = "DaylightUI",
+    desc = L["The border, colors and font of DaylightUI. It follows what you change there."],
+}
+
 -- Joins PAGES, after the quest givers, only while there are two trackers to
 -- pick from (Assistant:SyncPages, #394).
 local TRACKER_PAGE = {
@@ -497,8 +503,18 @@ function Assistant:PageIndex(id)
     end
 end
 
--- The tracker page comes and goes with the choice it asks for (#394).
+-- The tracker page and DaylightUI's theme come and go with that addon (#394).
 function Assistant:SyncPages()
+    local Skin = Carbonite.UI and Carbonite.UI.Skin
+    local offered = Skin ~= nil and Skin.themes ~= nil and Skin.themes[DAYLIGHT_THEME.value] ~= nil
+    local themes = self.PAGES[self:PageIndex("theme")].choices
+    local listed = themes[#themes] == DAYLIGHT_THEME
+    if offered and not listed then
+        tinsert(themes, DAYLIGHT_THEME)
+    elseif listed and not offered then
+        tremove(themes)
+    end
+
     local dui = daylight()
     local wanted = dui ~= nil and dui:TrackerAvailable()
     local index = self:PageIndex("tracker")

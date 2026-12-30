@@ -295,6 +295,7 @@ L["The look of every Carbonite window. Other themes and colors are in the Appear
 L["The game's own window look: stone background and gold border."] = true
 L["Dark"] = true
 L["A dark, plain background with a thin border."] = true
+L["The border, colors and font of DaylightUI. It follows what you change there."] = true
 L["Quest givers on the map"] = true
 L["Carbonite marks on the map the characters who give quests. The Show menu of the map changes this later."] = true
 L["Only quests I can take now"] = true

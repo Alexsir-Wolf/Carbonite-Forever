@@ -218,6 +218,10 @@ Skin.themes = {
 
 Skin.activeName = "Blizzard"
 
+-- Themes that come from another addon and are only there while it is on
+-- (Integrations/DaylightTheme.lua, #394).
+Skin.ADDON_THEMES = { DaylightUI = true }
+
 -- Colors of the parts every window shares. A theme overrides the ones it
 -- needs in its own `tokens`; the rest come from here (the dark look).
 --   hover       mouse-over glow of a button (added on top, ADD blend)
@@ -355,7 +359,7 @@ function Skin:GetBackgroundColor()
 end
 
 function Skin:GetFixedBackgroundColor()
-    return { parseColor(saved("WinFixedBgColor") or ".5|.5|.5|.5") }
+    return { parseColor(saved("WinFixedBgColor") or self:GetActive().fixedBgColor or ".5|.5|.5|.5") }
 end
 
 --- r, g, b, a of a shared color (Skin.tokens) in the active theme.
@@ -504,9 +508,35 @@ function Skin:AddHeaderRule(frame, y, inset)
     return t
 end
 
+-- Child frames that wear the border another addon draws, by their frame.
+local shells = setmetatable({}, { __mode = "k" })
+
+--- The border of a theme that brings its own drawing (`shell`, #394), on a
+--- child of `frame`; other themes hide that child. opts.line: the accent line
+--- along the top of a window. Returns the child while it is worn.
+function Skin:DressShell(frame, opts)
+    local shell = self:GetActive().shell
+    local holder = shells[frame]
+    if not shell then
+        if holder then holder:Hide() end
+        return nil
+    end
+    if not holder then
+        holder = CreateFrame("Frame", nil, frame)
+        holder:SetAllPoints(frame)
+        holder:EnableMouse(false)
+        shells[frame] = holder
+    end
+    holder:SetFrameLevel(frame:GetFrameLevel() + 1)
+    local ok, worn = pcall(shell, holder, opts)
+    holder:SetShown(ok and worn == true)
+    return ok and worn == true and holder or nil
+end
+
 -- Apply current theme's backdrop to a frame in one call.
 function Skin:Apply(frame)
     if not frame or not frame.SetBackdrop then return end
+    self:DressShell(frame, { line = true })
     frame:SetBackdrop(self:GetActive().backdrop)
     local r, g, b, a = unpack(self:GetBorderColor())
     if frame.SetBackdropBorderColor then frame:SetBackdropBorderColor(r, g, b, a) end
@@ -523,12 +553,15 @@ local OLD_BACKGROUNDS = {
 }
 
 function Skin:Set(name, init)
+    -- The theme of an addon that is off now: the choice stays saved, with its
+    -- colors, and comes back with the addon (#394).
+    local waiting = init and not self.themes[name] and self.ADDON_THEMES[name]
     -- A profile that never picked a theme gets the game's own look.
     if not self.themes[name] then name = "Blizzard" end
     self.activeName = name
     local skin = _G.Nx and _G.Nx.db and _G.Nx.db.profile and _G.Nx.db.profile.Skin
     if skin then
-        skin.Name = name
+        if not waiting then skin.Name = name end
         if not init then
             -- A new theme brings its own colors; the pickers start from them.
             skin.WinBdColor, skin.WinFixedBgColor, skin.WinSizedBgColor = nil, nil, nil
